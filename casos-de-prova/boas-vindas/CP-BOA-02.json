@@ -1,0 +1,33 @@
+{
+  "id": "CP-BOA-02",
+  "contrato": "boas-vindas",
+  "regra": "Sem seções do manual o bloco do manual não sai; conta sem nome pergunta o nome; o programa que não é claude, codex nem agy sai como veio",
+  "relogio": "2026-11-29T10:00:00-03:00",
+  "fuso": "America/Maceio",
+  "entrada": {
+    "pedido": "  Oi.\n",
+    "manual": [],
+    "contextos": {
+      "contaSemNome": {
+        "conta": true,
+        "nome": "  ",
+        "ia": "outra",
+        "notas": "novas",
+        "linhas": [
+          "Ateliê",
+          "Cursos"
+        ],
+        "espacos": [
+          "Ateliê de exemplo"
+        ],
+        "sistema": "Linux"
+      }
+    }
+  },
+  "esperado": {
+    "montados": {
+      "contaSemNome": "Oi.\n\n## O que o app já sabe\n- Nome: a conta do Tenancy não tem nome; pergunte o nome.\n- A sua IA: outra.\n- Suas notas: a pasta Pessoal foi criada agora e ainda não tem notas.\n- Linhas: Ateliê e Cursos.\n- Espaços: Ateliê de exemplo.\n- Sistema: Linux.\n"
+    }
+  },
+  "mac": "passa"
+}

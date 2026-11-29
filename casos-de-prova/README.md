@@ -52,19 +52,27 @@ Quando o `esperado` traz `arquivos`, valem os arquivos que o contrato do caso to
 
 Os casos `CP-EST`, `CP-PER` e `CP-BOA` são da spec do onboarding conversado (brain da Novasce, `produtos/tenancy-onboarding-conversado-spec.md`, seção 7). A spec chamava o terceiro de `CP-BV-01`; aqui ele é `CP-BOA-01`, porque o id tem três letras. O Mac lê uma cópia deles (`Tests/Referencias/casos-de-prova/` no novasce-tenancy-macos, trazida pelo `Scripts/casos-do-instalavel.sh`).
 
-**Estrutura (`CP-EST`).** O que vai à IA da Novasce quando a pessoa não tem assinatura. A entrada são os arquivos da pasta, com o texto e a hora em que mudaram; a saída é o objeto `estrutura`.
-- Entra todo arquivo cujo caminho não tem parte que começa com ponto (`.ia`, `.obsidian`, `.trash`, `.rascunho.md`) nem parte na lista fixa `node_modules`, `.build`, `.next`, `.venv`, `.worktrees`.
-- `notas`: os `.md` que entram. `canvas`: os `.canvas` que entram.
+**Estrutura (`CP-EST`).** O que vai à IA da Novasce quando a pessoa não tem assinatura. A entrada são todos os arquivos da pasta (não só os que o índice das notas conhece), com o texto e a hora em que mudaram; a saída é o objeto `estrutura`.
+- O caminho chega relativo à pasta, sempre com `/` (a casca do Windows troca a `\`), e se compara em NFC: o disco pode devolver o nome decomposto (`Dia\u0301rio`), e ele é a mesma pasta que `Diário`. O alvo do link também se compara em NFC.
+- O fim de linha `\r\n` vale como `\n` antes de ler a nota.
+- Entra todo arquivo cujo caminho não tem parte que começa com ponto (`.ia`, `.obsidian`, `.trash`, `.rascunho.md`) nem parte igual a `node_modules`. A lista é desta regra e só muda aqui.
+- `notas`: os arquivos que entram com a extensão `.md`, em qualquer caixa (`Outra.MD` conta). `canvas`: os `.canvas`.
 - `pastas`: as pastas, em qualquer nível, no caminho de um arquivo que entra (a raiz não conta).
 - `pastasMaisCheias`: até 20, com as notas que moram direto na pasta (sem as das pastas de dentro), sem as pastas sem nota; mais notas primeiro e, no empate, o caminho pela ordem dos pontos de código (`Zebra` antes de `abc`, que vem antes de `Água`). O nome é o caminho relativo, com `/`.
 - `notasPorMes`: os 12 meses que terminam no mês do relógio, do mais antigo ao mais novo, no fuso do caso, cada nota no mês em que mudou pela última vez; mês sem nota leva 0.
-- `links`: os pares distintos (nota de origem, nota de destino) em que a origem liga a outra nota que existe. Vale o link do Obsidian (`[[nome]]`, `[[caminho]]`, `[[nome#seção|apelido]]`, `![[nota]]`) e o de Markdown para `.md`, fora do bloco e do código em linha; o destino se acha pelo caminho, depois pelo nome (o mais perto da raiz) e depois pelo apelido, sem diferença de maiúscula. Link para a própria nota, para anexo ou para nota que não existe não conta.
+- `links`: os pares distintos (nota de origem, nota de destino), com destino diferente da origem, entre notas que entram. Vale o link do Obsidian (`[[alvo]]`, `[[alvo#seção|apelido]]`, `![[alvo]]`) e o de Markdown `[texto](caminho.md)` sem `://`, com o `%20` decodificado. Não vale o que está no cabeçalho `---`, no bloco entre linhas de três crases nem no código em linha.
+- O alvo do link (sem a seção, sem o apelido, sem o `.md`, sem os espaços das pontas) acha a nota sem diferença de maiúscula, nesta ordem: o caminho inteiro a partir da raiz; senão, as notas com o nome do arquivo igual à última parte do alvo e, quando o alvo tem `/`, só as que terminam com `/alvo.md` (`[[Ateliê/Peças]]` acha `Projetos/Ateliê/Peças.md`; `[[eria/Peças]]` não acha `Projetos/Galeria/Peças.md`), ficando a de menos pastas e, no empate, o caminho menor; senão, o apelido da propriedade `aliases`, ficando, no apelido repetido, a nota de caminho menor. O caminho do link de Markdown é lido a partir da raiz: `../` não acha nada.
 - `diario`: alguma nota tem o nome `AAAA-MM-DD`.
-- Nada mais sai: nenhum nome de arquivo, nenhum texto de nota. O `CP-EST-02` lista em `naoAparece` o que não pode estar no JSON da saída.
+- Nada mais sai: nenhum nome de arquivo, nenhum texto de nota. Só o nome de pasta sai, como a spec permite. O `CP-EST-02` lista em `naoAparece` o que não pode estar no JSON da saída.
 
-**Persona (`CP-PER`).** A nota `.ia/persona.md` ganha o campo `nivel` (`nuncaUsei`, `navegador` ou `terminal`, os do passo 2 do Começar), escrito logo depois do `artigo` e só quando existe. Ler a nota com ou sem ele dá o mesmo nome, jeito, artigo e dono; nível de fora dos três é lido como nenhum e não volta na escrita.
+**Persona (`CP-PER`).** A nota `.ia/persona.md` ganha o campo `nivel` (`nuncaUsei`, `navegador` ou `terminal`, os do passo 2 do Começar, com a caixa exata), escrito logo depois do `artigo` e só quando existe. Ler a nota com ou sem ele dá o mesmo nome, jeito, artigo e dono; nível de fora dos três (`Terminal` também) é lido como nenhum e não volta na escrita. A nota com `\r\n` lê igual e se escreve com `\n`. Até a 1.5.3, guardar a persona pelos Ajustes apaga o `nivel`: só as versões que leem o campo o guardam.
 
-**Boas-vindas (`CP-BOA`).** O pedido que abre a sessão de boas-vindas: o texto da casa (sem os espaços das pontas), uma linha em branco, `## O que o app já sabe` com uma linha por fato (nome, a sua IA pelo nome do produto, as notas novas ou que já existiam, linhas, espaços e sistema) e, havendo seções do manual, `## O manual do Tenancy` com cada seção em `### título`. Sem conta, o nome vira pergunta e linhas e espaços saem numa linha só; com conta e sem nome, o nome também vira pergunta ("a conta do Tenancy não tem nome"). Lista vazia com conta é "nenhuma" (linhas) e "nenhum" (espaços); com dois ou mais, "A, B e C". Termina com uma quebra de linha.
+**Boas-vindas (`CP-BOA`).** O pedido que abre a sessão de boas-vindas: o texto da casa (sem os espaços das pontas), uma linha em branco, `## O que o app já sabe` com uma linha por fato e, havendo seções do manual, uma linha em branco e `## O manual do Tenancy` com cada seção em `### título` (o texto dela sem os espaços das pontas). Termina com uma quebra de linha. As linhas dos fatos, na ordem:
+- Nome: `- Nome: <nome>, da conta do Tenancy.`; sem conta, `- Nome: sem conta do Tenancy; pergunte o nome.`; com conta e nome vazio, `- Nome: a conta do Tenancy não tem nome; pergunte o nome.`
+- `- A sua IA: <produto>.`, com `claude` como Claude, `codex` como ChatGPT, `agy` como Gemini e outro id como veio.
+- Notas: `novas` é `- Suas notas: a pasta Pessoal foi criada agora e ainda não tem notas.`; `existentes` é `- Suas notas: a pasta Pessoal já existia, com as notas da pessoa.`
+- Com conta, `- Linhas: <lista>.` e `- Espaços: <lista>.`, com a lista vazia como `nenhuma` (linhas) e `nenhum` (espaços), um item sozinho e dois ou mais como `A, B e C`; sem conta, uma linha só: `- Linhas e espaços: nenhum, sem conta do Tenancy.`
+- `- Sistema: <sistema>.`
 
 ## Regras
 

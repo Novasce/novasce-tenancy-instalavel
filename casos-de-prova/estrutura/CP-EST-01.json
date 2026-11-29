@@ -1,7 +1,7 @@
 {
   "id": "CP-EST-01",
   "contrato": "estrutura",
-  "regra": "A estrutura das notas, contada no computador: notas, pastas, as 20 pastas mais cheias, notas por mês em 12 meses, links entre notas, diário e canvas",
+  "regra": "A estrutura das notas, contada no computador: notas, pastas, as 20 pastas mais cheias, notas por mês em 12 meses, links entre notas, diário e canvas; caminho e link em NFC, e o fim de linha do Windows igual ao \\n",
   "relogio": "2026-11-29T10:00:00-03:00",
   "fuso": "America/Maceio",
   "entrada": {
@@ -44,8 +44,12 @@
         "modificado": "2026-06-15T14:00:00-03:00"
       },
       "Casa/Contas.md": {
-        "texto": "",
+        "texto": "Nota do Windows:\r\n```\r\n[[Sobre mim]]\r\n```\r\n",
         "modificado": "2026-09-10T12:00:00-03:00"
+      },
+      "Diário/2026-11-26.md": {
+        "texto": "Ontem: [[Diário/2026-11-27]] e [[Diário/2026-11-28]].\n",
+        "modificado": "2026-11-26T21:00:00-03:00"
       },
       "Casa/Receitas.md": {
         "texto": "Ver [[casa/contas]].\n",
@@ -87,19 +91,19 @@
   },
   "esperado": {
     "estrutura": {
-      "notas": 10,
+      "notas": 11,
       "pastas": 5,
       "pastasMaisCheias": [
+        {
+          "pasta": "Diário",
+          "notas": 3
+        },
         {
           "pasta": "Projetos",
           "notas": 3
         },
         {
           "pasta": "Casa",
-          "notas": 2
-        },
-        {
-          "pasta": "Diário",
           "notas": 2
         },
         {
@@ -154,10 +158,10 @@
         },
         {
           "mes": "2026-11",
-          "notas": 4
+          "notas": 5
         }
       ],
-      "links": 6,
+      "links": 8,
       "diario": true,
       "canvas": 2
     }
