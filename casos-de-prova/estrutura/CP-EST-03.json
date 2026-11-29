@@ -1,0 +1,242 @@
+{
+  "id": "CP-EST-03",
+  "contrato": "estrutura",
+  "regra": "As pastas mais cheias são no máximo 20, pelas notas que moram direto nelas; no empate, pela ordem dos pontos de código do nome",
+  "relogio": "2026-11-29T10:00:00-03:00",
+  "fuso": "America/Maceio",
+  "entrada": {
+    "raiz": "/home/lia/Notas da Lia",
+    "arquivos": {
+      "Mais cheia/Um.md": {
+        "texto": "",
+        "modificado": "2026-11-20T09:00:00-03:00"
+      },
+      "Mais cheia/Dois.md": {
+        "texto": "",
+        "modificado": "2026-11-20T09:00:00-03:00"
+      },
+      "Pasta 01/Nota.md": {
+        "texto": "",
+        "modificado": "2026-11-20T09:00:00-03:00"
+      },
+      "Pasta 02/Nota.md": {
+        "texto": "",
+        "modificado": "2026-11-20T09:00:00-03:00"
+      },
+      "Pasta 03/Nota.md": {
+        "texto": "",
+        "modificado": "2026-11-20T09:00:00-03:00"
+      },
+      "Pasta 04/Nota.md": {
+        "texto": "",
+        "modificado": "2026-11-20T09:00:00-03:00"
+      },
+      "Pasta 05/Nota.md": {
+        "texto": "",
+        "modificado": "2026-11-20T09:00:00-03:00"
+      },
+      "Pasta 06/Nota.md": {
+        "texto": "",
+        "modificado": "2026-11-20T09:00:00-03:00"
+      },
+      "Pasta 07/Nota.md": {
+        "texto": "",
+        "modificado": "2026-11-20T09:00:00-03:00"
+      },
+      "Pasta 08/Nota.md": {
+        "texto": "",
+        "modificado": "2026-11-20T09:00:00-03:00"
+      },
+      "Pasta 09/Nota.md": {
+        "texto": "",
+        "modificado": "2026-11-20T09:00:00-03:00"
+      },
+      "Pasta 10/Nota.md": {
+        "texto": "",
+        "modificado": "2026-11-20T09:00:00-03:00"
+      },
+      "Pasta 11/Nota.md": {
+        "texto": "",
+        "modificado": "2026-11-20T09:00:00-03:00"
+      },
+      "Pasta 12/Nota.md": {
+        "texto": "",
+        "modificado": "2026-11-20T09:00:00-03:00"
+      },
+      "Pasta 13/Nota.md": {
+        "texto": "",
+        "modificado": "2026-11-20T09:00:00-03:00"
+      },
+      "Pasta 14/Nota.md": {
+        "texto": "",
+        "modificado": "2026-11-20T09:00:00-03:00"
+      },
+      "Pasta 15/Nota.md": {
+        "texto": "",
+        "modificado": "2026-11-20T09:00:00-03:00"
+      },
+      "Pasta 16/Nota.md": {
+        "texto": "",
+        "modificado": "2026-11-20T09:00:00-03:00"
+      },
+      "Pasta 17/Nota.md": {
+        "texto": "",
+        "modificado": "2026-11-20T09:00:00-03:00"
+      },
+      "Zebra/Nota.md": {
+        "texto": "",
+        "modificado": "2026-11-20T09:00:00-03:00"
+      },
+      "abc/Nota.md": {
+        "texto": "",
+        "modificado": "2026-11-20T09:00:00-03:00"
+      },
+      "Água/Nota.md": {
+        "texto": "",
+        "modificado": "2026-11-20T09:00:00-03:00"
+      }
+    }
+  },
+  "esperado": {
+    "estrutura": {
+      "notas": 22,
+      "pastas": 21,
+      "pastasMaisCheias": [
+        {
+          "pasta": "Mais cheia",
+          "notas": 2
+        },
+        {
+          "pasta": "Pasta 01",
+          "notas": 1
+        },
+        {
+          "pasta": "Pasta 02",
+          "notas": 1
+        },
+        {
+          "pasta": "Pasta 03",
+          "notas": 1
+        },
+        {
+          "pasta": "Pasta 04",
+          "notas": 1
+        },
+        {
+          "pasta": "Pasta 05",
+          "notas": 1
+        },
+        {
+          "pasta": "Pasta 06",
+          "notas": 1
+        },
+        {
+          "pasta": "Pasta 07",
+          "notas": 1
+        },
+        {
+          "pasta": "Pasta 08",
+          "notas": 1
+        },
+        {
+          "pasta": "Pasta 09",
+          "notas": 1
+        },
+        {
+          "pasta": "Pasta 10",
+          "notas": 1
+        },
+        {
+          "pasta": "Pasta 11",
+          "notas": 1
+        },
+        {
+          "pasta": "Pasta 12",
+          "notas": 1
+        },
+        {
+          "pasta": "Pasta 13",
+          "notas": 1
+        },
+        {
+          "pasta": "Pasta 14",
+          "notas": 1
+        },
+        {
+          "pasta": "Pasta 15",
+          "notas": 1
+        },
+        {
+          "pasta": "Pasta 16",
+          "notas": 1
+        },
+        {
+          "pasta": "Pasta 17",
+          "notas": 1
+        },
+        {
+          "pasta": "Zebra",
+          "notas": 1
+        },
+        {
+          "pasta": "abc",
+          "notas": 1
+        }
+      ],
+      "notasPorMes": [
+        {
+          "mes": "2025-12",
+          "notas": 0
+        },
+        {
+          "mes": "2026-01",
+          "notas": 0
+        },
+        {
+          "mes": "2026-02",
+          "notas": 0
+        },
+        {
+          "mes": "2026-03",
+          "notas": 0
+        },
+        {
+          "mes": "2026-04",
+          "notas": 0
+        },
+        {
+          "mes": "2026-05",
+          "notas": 0
+        },
+        {
+          "mes": "2026-06",
+          "notas": 0
+        },
+        {
+          "mes": "2026-07",
+          "notas": 0
+        },
+        {
+          "mes": "2026-08",
+          "notas": 0
+        },
+        {
+          "mes": "2026-09",
+          "notas": 0
+        },
+        {
+          "mes": "2026-10",
+          "notas": 0
+        },
+        {
+          "mes": "2026-11",
+          "notas": 22
+        }
+      ],
+      "links": 0,
+      "diario": false,
+      "canvas": 0
+    }
+  },
+  "mac": "passa"
+}

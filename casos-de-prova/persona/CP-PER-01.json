@@ -1,0 +1,51 @@
+{
+  "id": "CP-PER-01",
+  "contrato": "persona",
+  "regra": "A nota da persona com o nível e sem ele: nome, jeito, artigo e dono lidos igual; o nível só quando é um dos três",
+  "relogio": "2026-11-29T10:00:00-03:00",
+  "fuso": "America/Maceio",
+  "entrada": {
+    "caminho": ".ia/persona.md",
+    "notas": {
+      "comNivel": "---\nnome: Íris\njeito: direta com calor\nartigo: a\nnivel: nuncaUsei\ndono: Lia\nsem_perguntar: []\n---\n\nChama a Lia pelo primeiro nome. Mostra antes de mexer.\n",
+      "semNivel": "---\nnome: Íris\njeito: direta com calor\nartigo: a\ndono: Lia\nsem_perguntar: []\n---\n\nChama a Lia pelo primeiro nome. Mostra antes de mexer.\n",
+      "nivelDesconhecido": "---\nnome: Íris\njeito: direta com calor\nartigo: a\nnivel: avancado\ndono: Lia\nsem_perguntar: []\n---\n\nChama a Lia pelo primeiro nome. Mostra antes de mexer.\n"
+    }
+  },
+  "esperado": {
+    "niveis": [
+      "nuncaUsei",
+      "navegador",
+      "terminal"
+    ],
+    "lidas": {
+      "comNivel": {
+        "nome": "Íris",
+        "jeito": "direta com calor",
+        "artigo": "a",
+        "dono": "Lia",
+        "nivel": "nuncaUsei"
+      },
+      "semNivel": {
+        "nome": "Íris",
+        "jeito": "direta com calor",
+        "artigo": "a",
+        "dono": "Lia",
+        "nivel": null
+      },
+      "nivelDesconhecido": {
+        "nome": "Íris",
+        "jeito": "direta com calor",
+        "artigo": "a",
+        "dono": "Lia",
+        "nivel": null
+      }
+    },
+    "escrita": {
+      "comNivel": "---\nnome: Íris\njeito: direta com calor\nartigo: a\nnivel: nuncaUsei\ndono: Lia\nsem_perguntar: []\n---\n\nChama a Lia pelo primeiro nome. Mostra antes de mexer.\n",
+      "semNivel": "---\nnome: Íris\njeito: direta com calor\nartigo: a\ndono: Lia\nsem_perguntar: []\n---\n\nChama a Lia pelo primeiro nome. Mostra antes de mexer.\n",
+      "nivelDesconhecido": "---\nnome: Íris\njeito: direta com calor\nartigo: a\ndono: Lia\nsem_perguntar: []\n---\n\nChama a Lia pelo primeiro nome. Mostra antes de mexer.\n"
+    }
+  },
+  "mac": "passa"
+}

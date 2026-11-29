@@ -1,5 +1,5 @@
 {
-  "fonte": "Spec do Tenancy instalável v0.1, tabelas 6.3 e 6.5",
+  "fonte": "Spec do Tenancy instalável v0.1, tabelas 6.3 e 6.5; spec do onboarding conversado v0.1, seção 7 (a família formatos do brain)",
   "ids": [
     "CP-API-01",
     "CP-API-02",
@@ -85,6 +85,11 @@
     "CP-LST-02",
     "CP-LST-03",
     "CP-LST-04",
-    "CP-LST-05"
+    "CP-LST-05",
+    "CP-EST-01",
+    "CP-EST-02",
+    "CP-EST-03",
+    "CP-PER-01",
+    "CP-BOA-01"
   ]
 }

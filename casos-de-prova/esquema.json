@@ -31,7 +31,10 @@
         "lote",
         "links",
         "registro",
-        "lista"
+        "lista",
+        "estrutura",
+        "persona",
+        "boas-vindas"
       ]
     },
     "regra": {

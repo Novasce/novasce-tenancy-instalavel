@@ -1,0 +1,75 @@
+{
+  "id": "CP-BOA-01",
+  "contrato": "boas-vindas",
+  "regra": "O pedido de boas-vindas leva, depois do texto da casa, o que o app já sabe e as seções do manual, montado igual com e sem conta e com e sem notas",
+  "relogio": "2026-11-29T10:00:00-03:00",
+  "fuso": "America/Maceio",
+  "entrada": {
+    "pedido": "Você vai receber uma pessoa nova no Tenancy.\nSiga o roteiro, uma pergunta por vez.\n\n",
+    "manual": [
+      {
+        "titulo": "Agora",
+        "texto": "O Agora mostra o que espera você hoje.\n"
+      },
+      {
+        "titulo": "Mensagens",
+        "texto": "As Mensagens juntam as caixas ligadas."
+      }
+    ],
+    "contextos": {
+      "comContaComNotas": {
+        "conta": true,
+        "nome": "Lia",
+        "ia": "claude",
+        "notas": "existentes",
+        "linhas": [
+          "Ateliê",
+          "Cursos",
+          "Loja"
+        ],
+        "espacos": [
+          "Ateliê de exemplo"
+        ],
+        "sistema": "macOS"
+      },
+      "comContaSemNotas": {
+        "conta": true,
+        "nome": "Lia",
+        "ia": "codex",
+        "notas": "novas",
+        "linhas": [
+          "Ateliê"
+        ],
+        "espacos": [],
+        "sistema": "Linux"
+      },
+      "semContaComNotas": {
+        "conta": false,
+        "nome": null,
+        "ia": "agy",
+        "notas": "existentes",
+        "linhas": [],
+        "espacos": [],
+        "sistema": "Windows"
+      },
+      "semContaSemNotas": {
+        "conta": false,
+        "nome": null,
+        "ia": "claude",
+        "notas": "novas",
+        "linhas": [],
+        "espacos": [],
+        "sistema": "macOS"
+      }
+    }
+  },
+  "esperado": {
+    "montados": {
+      "comContaComNotas": "Você vai receber uma pessoa nova no Tenancy.\nSiga o roteiro, uma pergunta por vez.\n\n## O que o app já sabe\n- Nome: Lia, da conta do Tenancy.\n- A sua IA: Claude.\n- Suas notas: a pasta Pessoal já existia, com as notas da pessoa.\n- Linhas: Ateliê, Cursos e Loja.\n- Espaços: Ateliê de exemplo.\n- Sistema: macOS.\n\n## O manual do Tenancy\n\n### Agora\n\nO Agora mostra o que espera você hoje.\n\n### Mensagens\n\nAs Mensagens juntam as caixas ligadas.\n",
+      "comContaSemNotas": "Você vai receber uma pessoa nova no Tenancy.\nSiga o roteiro, uma pergunta por vez.\n\n## O que o app já sabe\n- Nome: Lia, da conta do Tenancy.\n- A sua IA: ChatGPT.\n- Suas notas: a pasta Pessoal foi criada agora e ainda não tem notas.\n- Linhas: Ateliê.\n- Espaços: nenhum.\n- Sistema: Linux.\n\n## O manual do Tenancy\n\n### Agora\n\nO Agora mostra o que espera você hoje.\n\n### Mensagens\n\nAs Mensagens juntam as caixas ligadas.\n",
+      "semContaComNotas": "Você vai receber uma pessoa nova no Tenancy.\nSiga o roteiro, uma pergunta por vez.\n\n## O que o app já sabe\n- Nome: sem conta do Tenancy; pergunte o nome.\n- A sua IA: Gemini.\n- Suas notas: a pasta Pessoal já existia, com as notas da pessoa.\n- Linhas e espaços: nenhum, sem conta do Tenancy.\n- Sistema: Windows.\n\n## O manual do Tenancy\n\n### Agora\n\nO Agora mostra o que espera você hoje.\n\n### Mensagens\n\nAs Mensagens juntam as caixas ligadas.\n",
+      "semContaSemNotas": "Você vai receber uma pessoa nova no Tenancy.\nSiga o roteiro, uma pergunta por vez.\n\n## O que o app já sabe\n- Nome: sem conta do Tenancy; pergunte o nome.\n- A sua IA: Claude.\n- Suas notas: a pasta Pessoal foi criada agora e ainda não tem notas.\n- Linhas e espaços: nenhum, sem conta do Tenancy.\n- Sistema: macOS.\n\n## O manual do Tenancy\n\n### Agora\n\nO Agora mostra o que espera você hoje.\n\n### Mensagens\n\nAs Mensagens juntam as caixas ligadas.\n"
+    }
+  },
+  "mac": "passa"
+}
