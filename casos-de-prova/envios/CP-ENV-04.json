@@ -1,6 +1,7 @@
 {
   "id": "CP-ENV-04",
   "contrato": "envios",
+  "familia": "brain",
   "regra": "LEIA que não diz o que volta: pergunta antes de mover, e a resposta decide",
   "relogio": "2026-10-28T09:00:00-03:00",
   "fuso": "America/Maceio",

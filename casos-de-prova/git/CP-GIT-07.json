@@ -1,6 +1,7 @@
 {
   "id": "CP-GIT-07",
   "contrato": "git",
+  "familia": "instalavel",
   "regra": "Abrir PR vai à página de comparação, sem credencial na URL; fora do GitHub não há página",
   "relogio": "2026-10-28T09:00:00-03:00",
   "fuso": "America/Maceio",
@@ -24,5 +25,5 @@
       null
     ]
   },
-  "mac": "passa"
+  "mac": "fora"
 }

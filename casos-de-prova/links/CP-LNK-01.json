@@ -1,6 +1,7 @@
 {
   "id": "CP-LNK-01",
   "contrato": "links",
+  "familia": "brain",
   "regra": "Renomear reescreve os links pelo nome, guardando apelido e âncora; código fica",
   "relogio": "2026-10-23T09:00:00-03:00",
   "fuso": "America/Maceio",

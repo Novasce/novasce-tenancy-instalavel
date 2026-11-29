@@ -1,6 +1,7 @@
 {
   "id": "CP-GIT-02",
   "contrato": "git",
+  "familia": "instalavel",
   "regra": "Repo de código dentro do brain pergunta: a igualdade com o espaço é exata, não por prefixo",
   "relogio": "2026-10-28T09:00:00-03:00",
   "fuso": "America/Maceio",
@@ -55,5 +56,5 @@
       null
     ]
   },
-  "mac": "passa"
+  "mac": "fora"
 }

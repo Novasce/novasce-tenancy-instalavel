@@ -1,6 +1,7 @@
 {
   "id": "CP-PRC-03",
   "contrato": "processos",
+  "familia": "instalavel",
   "regra": "Órfão com a marca da sessão do app e sem pai vivo é oferecido um por linha, sem argumentos; sem a marca é ignorado; nada é encerrado sozinho",
   "relogio": "2026-10-28T12:00:00-03:00",
   "fuso": "America/Maceio",
@@ -121,5 +122,5 @@
       "--chave"
     ]
   },
-  "mac": "pendente: o Mac lê a marca TENANCY_MACOS_SESSAO e o pacote com.novasce.tenancy fixos; o caso passa marca e pacote como parâmetro"
+  "mac": "fora"
 }

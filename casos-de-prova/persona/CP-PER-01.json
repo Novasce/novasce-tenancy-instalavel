@@ -1,6 +1,7 @@
 {
   "id": "CP-PER-01",
   "contrato": "persona",
+  "familia": "brain",
   "regra": "A nota da persona com o nível e sem ele: nome, jeito, artigo e dono lidos igual; o nível só quando é um dos três, escrito igual (com maiúscula diferente, nenhum); a nota com o fim de linha do Windows lê igual e se escreve com \\n",
   "relogio": "2026-11-29T10:00:00-03:00",
   "fuso": "America/Maceio",

@@ -13,7 +13,8 @@ Um contrato, dois códigos: o Tenancy para Mac (Swift) e este app (TypeScript) p
 | `fuso` | O fuso usado nas contas de data |
 | `entrada` | Arquivos, respostas de rede e parâmetros |
 | `esperado` | O resultado |
-| `mac` | `passa`, ou `pendente: <motivo>` quando o Mac ainda não tem o comportamento |
+| `familia` | Quem lê: `api`, `brain` ou `cli` (as três famílias que o Mac também lê) ou `instalavel` (só este app). Cada contrato tem uma família só |
+| `mac` | Nas três famílias comuns: `passa` (o teste do Mac roda e passa) ou `pendente: <motivo>` (o Mac roda e espera a falha). Na `instalavel`: `fora` |
 
 Telas de terminal ficam em `.txt` ao lado do caso que as usa.
 
@@ -23,7 +24,6 @@ O arquivo se chama `<id>.json` e fica na pasta do contrato. O formato está em [
 |---|---|---|
 | `CP-API` | `api` | `api/` |
 | `CP-PAP` | `papel` | `papel/` |
-| `CP-DIA` | `dia` | `dia/` |
 | `CP-VLT` | `vault` | `vault/` |
 | `CP-ESP` | `espacos` | `espacos/` |
 | `CP-CNV` | `canvas` | `canvas/` |
@@ -34,7 +34,6 @@ O arquivo se chama `<id>.json` e fica na pasta do contrato. O formato está em [
 | `CP-ENV` | `envios` | `envios/` |
 | `CP-ATU` | `versao` | `versao/` |
 | `CP-DES` | `desfazer` | `desfazer/` |
-| `CP-LOT` | `lote` | `lote/` |
 | `CP-LNK` | `links` | `links/` |
 | `CP-REG` | `registro` | `registro/` |
 | `CP-LST` | `lista` | `lista/` |
@@ -42,9 +41,22 @@ O arquivo se chama `<id>.json` e fica na pasta do contrato. O formato está em [
 | `CP-PER` | `persona` | `persona/` |
 | `CP-BOA` | `boas-vindas` | `boas-vindas/` |
 
+## Famílias
+
+Decisão de 28/11/2026 (spec do instalável v0.2, seção 4): só três famílias são comuns ao Tenancy para Mac e a este app, porque mudam pouco e valem igual nos dois códigos.
+
+| Família | Contratos |
+|---|---|
+| `api` | `api`, `papel`, `versao` |
+| `brain` | `vault`, `espacos`, `canvas`, `continuar`, `envios`, `links`, `estrutura`, `persona`, `boas-vindas` |
+| `cli` | `tela` |
+| `instalavel` | `git`, `processos`, `registro`, `desfazer`, `lista` |
+
+O que caducou mora em [arquivados/](arquivados/README.md), fora do conferidor.
+
 ## Conferir
 
-`npm test -w pacotes/casos` lê todos os JSON desta pasta e falha com formato errado, nome de arquivo diferente do id, prefixo de outro contrato, id repetido ou id fora do `ids.json`. Cada pacote de núcleo lê os casos da sua pasta e confere o comportamento.
+`npm test -w pacotes/casos` lê todos os JSON desta pasta, menos os de `arquivados/`, e falha com formato errado, nome de arquivo diferente do id, prefixo de outro contrato, família que não é a do contrato, `mac` que não combina com a família, id repetido ou id fora do `ids.json`. Os arquivados têm conferência própria: cada um leva `familia: "arquivado"` e está no campo `arquivados` do `ids.json`. Cada pacote de núcleo lê os casos da sua pasta e confere o comportamento.
 
 Quando o `esperado` traz `arquivos`, valem os arquivos que o contrato do caso toca. Arquivo que outro contrato grava no mesmo passo (no Mac, a marca `.ia/rotinas-semeadas` e o `rotinas/Leia-me.md` da semeadura das rotinas) fica fora da comparação.
 

@@ -1,6 +1,7 @@
 {
   "id": "CP-LOT-01",
   "contrato": "lote",
+  "familia": "arquivado",
   "regra": "Sem prova fica de fora antes de qualquer chamada",
   "relogio": "2026-10-28T09:00:00-03:00",
   "fuso": "America/Maceio",

@@ -17,7 +17,7 @@ function navegacao(raiz: HTMLElement): string[] {
 }
 
 describe("casca do app (E1, IN04, UC53)", () => {
-  it("de fábrica a navegação mostra Agentes e Ajustes, sem Bancada, e abre em Agentes", async () => {
+  it("de fábrica a navegação mostra Agentes e Ajustes, sem Sessões, e abre em Agentes", async () => {
     m = await montar(<App mao={maoDeEnsaio()} preferencias={preferenciasNaMemoria()} criarTerminal={criarHeadless} />);
     expect(navegacao(m.raiz)).toEqual(["Agentes", "Ajustes"]);
     expect(m.raiz.querySelector("[data-regiao=sessoes]")).toBeNull();
@@ -30,12 +30,12 @@ describe("casca do app (E1, IN04, UC53)", () => {
     for (const t of ["Início", "Mesa", "Rotinas", "Entrada", "Notas", "Em breve", "em breve"]) expect(m.textos()).not.toContain(t);
   });
 
-  it("ligar o modo avançado em Ajustes mostra a Bancada e o bloco das sessões", async () => {
+  it("ligar o modo avançado em Ajustes mostra as Sessões e o bloco das sessões", async () => {
     const preferencias = preferenciasNaMemoria();
     m = await montar(<App mao={maoDeEnsaio()} preferencias={preferencias} criarTerminal={criarHeadless} />);
     await m.clicar("Ajustes");
     await m.clicar(/Modo avançado/);
-    expect(navegacao(m.raiz)).toEqual(["Agentes", "Bancada", "Ajustes"]);
+    expect(navegacao(m.raiz)).toEqual(["Agentes", "Sessões", "Ajustes"]);
     expect(m.raiz.querySelector("[data-regiao=sessoes]")).not.toBeNull();
     expect(m.textos()).toContain("SESSÕES");
     expect(m.temBotao("Para continuar")).toBe(true);
@@ -53,8 +53,8 @@ describe("casca do app (E1, IN04, UC53)", () => {
     await m.clicar("Ajustes");
     await m.clicar(/Modo avançado/);
     expect(m.textos()).toMatch(/continua aberta|continuam abertas/);
-    expect(navegacao(m.raiz)).toEqual(["Agentes", "Bancada", "Ajustes"]);
-    await m.clicar("Esconder a Bancada");
+    expect(navegacao(m.raiz)).toEqual(["Agentes", "Sessões", "Ajustes"]);
+    await m.clicar("Esconder as Sessões");
     expect(navegacao(m.raiz)).toEqual(["Agentes", "Ajustes"]);
     expect(mao.ensaio.sinais).toEqual([]);
     expect(mao.ensaio.vivo(aberta.terminal!.id)).toBe(true);

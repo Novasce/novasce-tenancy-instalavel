@@ -41,11 +41,11 @@ export function Lateral(p: {
       </div>
       <nav className="navegacao" data-regiao="navegacao" aria-label="Navegação">
         {item("agentes", "Agentes")}
-        {p.modoAvancado ? item("bancada", "Bancada") : null}
+        {p.modoAvancado ? item("bancada", "Sessões") : null}
         {item("ajustes", "Ajustes")}
       </nav>
       {p.modoAvancado ? (
-        <section className="sessoes" data-regiao="sessoes" aria-label="Sessões">
+        <section className="sessoes" data-regiao="sessoes" aria-label="Sessões abertas">
           <h2 className="titulo-de-bloco">SESSÕES</h2>
           {item("para-continuar", "Para continuar")}
           {item("fora-da-main", "Trabalho fora da main", { n: p.foraDaMain ?? 0, regiao: "contador-fora-da-main" })}

@@ -1,6 +1,7 @@
 {
   "id": "CP-DIA-01",
   "contrato": "dia",
+  "familia": "arquivado",
   "regra": "Ficha Meu dia = marketing leva o dia de marketing",
   "relogio": "2026-10-26T07:15:00-03:00",
   "fuso": "America/Maceio",

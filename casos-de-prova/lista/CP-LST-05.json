@@ -1,6 +1,7 @@
 {
   "id": "CP-LST-05",
   "contrato": "lista",
+  "familia": "instalavel",
   "regra": "A janela visível sai da altura da linha, da região e da rolagem, com o cabeçalho do grupo preso",
   "relogio": "2026-10-28T09:00:00-03:00",
   "fuso": "America/Maceio",
@@ -20,5 +21,5 @@
       { "inicio": 10, "fim": 17, "grupoPreso": "Mais tarde", "rotulo": "300 itens · 8 à vista" }
     ]
   },
-  "mac": "pendente: o Mac não tem o componente de lista"
+  "mac": "fora"
 }

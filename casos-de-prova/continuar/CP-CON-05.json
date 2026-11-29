@@ -1,6 +1,7 @@
 {
   "id": "CP-CON-05",
   "contrato": "continuar",
+  "familia": "brain",
   "regra": "Confere o --help da CLI antes de abrir, com prazo de 5 s",
   "relogio": "2026-10-28T09:00:00-03:00",
   "fuso": "America/Maceio",

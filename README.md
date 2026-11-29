@@ -2,20 +2,23 @@
 
 ## TLDR
 
-- O Tenancy para Linux e Windows: o dia da pessoa do time, com a IA dela ao lado. Feito pela Novasce.
-- Ainda não há app para usar. Por enquanto este repositório tem a **sonda**, um app de teste que confere, numa máquina Linux, se o pacote, as permissões e o motor da tela se comportam como o app vai precisar.
-- Linux primeiro, em Flatpak. Windows depois.
+- O Tenancy para Windows e Linux, do mesmo código: o mesmo produto do Tenancy para Mac, com a pele de cada sistema. Feito pela Novasce.
+- Ainda não há versão para usar. O app está em construção, mirando a paridade com o app do Mac área por área; a **sonda** é um app de teste das permissões do Flatpak.
+- Windows (instalador por usuário) e Linux (Flatpak) juntos.
 - O código é público para leitura. Não há licença por ora: todos os direitos são reservados à Novasce.
+- Para trabalhar no código: [AGENTS.md](AGENTS.md).
 
 ## O que tem aqui
 
 | Pasta | Para quê |
 |---|---|
-| `apps/sonda/` | A sonda: Tauri 2, React e TypeScript. Só para teste; nunca se passa pelo produto |
-| `pacotes/` | Os núcleos em TypeScript, um por contrato (ainda vazio) |
+| `apps/tenancy/` | O app: Tauri 2, React e TypeScript |
+| `apps/sonda/` | A sonda: só para teste; nunca se passa pelo produto |
+| `pacotes/` | Os núcleos em TypeScript, um por contrato |
+| `crates/maos-host/` | As mãos do host Linux, em Rust |
 | `casos-de-prova/` | Os casos que este app e o Tenancy para Mac passam igual (formato no README da pasta) |
 | `flatpak/` | O manifesto da sonda, o gerador do canal de teste e o script que cria a chave do canal (a parte privada vai direto para os segredos do GitHub) |
-| `.github/workflows/` | Conferência (segredos, tipos, testes) e o canal de teste |
+| `.github/workflows/` | Conferência (segredos, tipos, testes, Linux e Windows), o canal de teste e o pacote Linux de teste |
 
 ## Canal de teste
 

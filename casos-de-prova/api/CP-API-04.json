@@ -1,6 +1,7 @@
 {
   "id": "CP-API-04",
   "contrato": "api",
+  "familia": "api",
   "regra": "Validade pelo exp do token: o portão confere validade, não presença",
   "relogio": "2026-10-28T09:00:00-03:00",
   "fuso": "America/Maceio",

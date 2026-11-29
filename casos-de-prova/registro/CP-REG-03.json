@@ -1,6 +1,7 @@
 {
   "id": "CP-REG-03",
   "contrato": "registro",
+  "familia": "instalavel",
   "regra": "A reversão é uma entrada nova, com hora e autoria; Refazer devolve só a desfeita",
   "relogio": "2026-10-28T10:40:00-03:00",
   "fuso": "America/Maceio",
@@ -40,5 +41,5 @@
     "arquivoDepoisDeRefazer": "# Quarta, 28/10\n\n## O dia\n\nDois cartões de Produto A; o terceiro fica para amanhã.\n",
     "estados": { "a1": "ativa", "a2": "ativa" }
   },
-  "mac": "pendente: o Mac não grava a reversão como entrada nova nem tem Refazer"
+  "mac": "fora"
 }

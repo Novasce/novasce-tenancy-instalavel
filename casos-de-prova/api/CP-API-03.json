@@ -1,6 +1,7 @@
 {
   "id": "CP-API-03",
   "contrato": "api",
+  "familia": "api",
   "regra": "Rede, 401 e 403 são distintos; 403 não desloga",
   "relogio": "2026-10-28T09:00:00-03:00",
   "fuso": "America/Maceio",

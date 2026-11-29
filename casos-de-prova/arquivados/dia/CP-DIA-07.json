@@ -1,6 +1,7 @@
 {
   "id": "CP-DIA-07",
   "contrato": "dia",
+  "familia": "arquivado",
   "regra": "Dia do time pela ficha: o que fecha hoje, o que está parado e o que andou",
   "relogio": "2026-10-26T07:15:00-03:00",
   "fuso": "America/Maceio",

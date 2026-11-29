@@ -1,6 +1,7 @@
 {
   "id": "CP-CNV-02",
   "contrato": "canvas",
+  "familia": "brain",
   "regra": "Escrita canônica: os dois códigos gravam os mesmos bytes",
   "relogio": "2026-10-23T09:00:00-03:00",
   "fuso": "America/Maceio",

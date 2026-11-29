@@ -1,0 +1,43 @@
+name: pacote-linux-teste
+
+# Monta o app (não a sonda) em Flatpak e guarda o .flatpak como artefato. Não assina
+# e não publica: o canal da casa só recebe o app depois dos portões G1 a G9 (spec
+# v0.2, P1). Disparado à mão.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pacote-linux-teste
+  cancel-in-progress: true
+
+jobs:
+  montar:
+    runs-on: ubuntu-24.04
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51
+      options: --privileged
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: true
+
+      - name: montar o app
+        run: |
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          dbus-uuidgen --ensure 2>/dev/null || true
+          flatpak-builder --user --install-deps-from=flathub --force-clean --disable-rofiles-fuse --default-branch=teste \
+            --repo=repo build-dir flatpak/com.novasce.Tenancy.yml
+          flatpak build-bundle repo tenancy-teste.flatpak com.novasce.Tenancy teste
+          ls -l tenancy-teste.flatpak
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: tenancy-linux-flatpak
+          path: tenancy-teste.flatpak
+          retention-days: 14

@@ -1,6 +1,7 @@
 {
   "id": "CP-ENV-03",
   "contrato": "envios",
+  "familia": "brain",
   "regra": "Enviei grava o dia se não existe e move; se mover falha, apaga a data que gravou",
   "relogio": "2026-10-28T09:00:00-03:00",
   "fuso": "America/Maceio",

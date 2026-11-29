@@ -4,9 +4,9 @@
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>LicenseRef-proprietary</project_license>
   <name>Tenancy</name>
-  <summary>A Bancada das sessões de IA e os agentes do Tenancy</summary>
+  <summary>As sessões da sua IA e os agentes do Tenancy</summary>
   <description>
-    <p>Várias sessões de Claude Code, Codex e agy numa tela só, com quem espera você, as guardas do git e a aba dos agentes do Tenancy web.</p>
+    <p>Várias sessões da sua IA numa tela só, com quem espera você, as guardas do git e a aba dos agentes do Tenancy web.</p>
   </description>
   <developer id="com.novasce">
     <name>Novasce</name>

@@ -1,6 +1,7 @@
 {
   "id": "CP-CON-06",
   "contrato": "continuar",
+  "familia": "brain",
   "regra": "Abrir: recusa prompt vazio ou acima de 256 KB, CLI ausente abre a ficha; move para continuados antes da CLI e devolve a pasta se a sessão falhar",
   "relogio": "2026-10-28T09:00:00-03:00",
   "fuso": "America/Maceio",

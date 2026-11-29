@@ -1,6 +1,7 @@
 {
   "id": "CP-VLT-03",
   "contrato": "vault",
+  "familia": "brain",
   "regra": "Desfazer o briefing só tira o bloco que está como o app deixou",
   "relogio": "2026-10-23T09:00:00-03:00",
   "fuso": "America/Maceio",

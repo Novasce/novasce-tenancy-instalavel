@@ -1,6 +1,7 @@
 {
   "id": "CP-ESP-01",
   "contrato": "espacos",
+  "familia": "brain",
   "regra": "Busca e sessão de um espaço não leem o outro",
   "relogio": "2026-10-23T09:00:00-03:00",
   "fuso": "America/Maceio",

@@ -1,6 +1,7 @@
 {
   "id": "CP-DIA-04",
   "contrato": "dia",
+  "familia": "arquivado",
   "regra": "O que a pessoa mudou fica: o-dia.md editado não é reescrito e a habilidade apagada não volta",
   "relogio": "2026-10-26T07:15:00-03:00",
   "fuso": "America/Maceio",

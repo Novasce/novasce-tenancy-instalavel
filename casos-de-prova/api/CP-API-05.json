@@ -1,6 +1,7 @@
 {
   "id": "CP-API-05",
   "contrato": "api",
+  "familia": "api",
   "regra": "Só a rota por linha leva o cabeçalho X-Linha (slug ou todas); a base da API vem da configuração",
   "relogio": "2026-10-28T09:00:00-03:00",
   "fuso": "America/Maceio",

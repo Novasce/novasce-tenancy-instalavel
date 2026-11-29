@@ -1,6 +1,7 @@
 {
   "id": "CP-CON-09",
   "contrato": "continuar",
+  "familia": "brain",
   "regra": "LEIA gravado com \\r\\n: cada \\r\\n conta como uma quebra só, então a frase quebrada segue uma linha lógica",
   "relogio": "2026-10-28T09:00:00-03:00",
   "fuso": "America/Maceio",

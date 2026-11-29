@@ -1,6 +1,7 @@
 {
   "id": "CP-VLT-04",
   "contrato": "vault",
+  "familia": "brain",
   "regra": "O briefing preserva o fim de linha de cada nota; nota nova nasce com LF",
   "relogio": "2026-10-23T09:00:00-03:00",
   "fuso": "America/Maceio",

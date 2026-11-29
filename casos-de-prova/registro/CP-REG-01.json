@@ -1,6 +1,7 @@
 {
   "id": "CP-REG-01",
   "contrato": "registro",
+  "familia": "instalavel",
   "regra": "No mesmo arquivo só a ação mais nova desfaz; a de baixo libera quando a de cima é desfeita",
   "relogio": "2026-10-28T10:40:00-03:00",
   "fuso": "America/Maceio",
@@ -29,5 +30,5 @@
     "antes": { "a1": { "pode": false, "aviso": "depois da de cima", "porCausaDe": "a2" }, "a2": { "pode": true } },
     "depoisDeDesfazerA2": { "a1": { "pode": true } }
   },
-  "mac": "pendente: o Mac desfaz uma ação de cada vez, sem a ordem do Registro"
+  "mac": "fora"
 }

@@ -1,6 +1,7 @@
 {
   "id": "CP-GIT-06",
   "contrato": "git",
+  "familia": "instalavel",
   "regra": "Mesclar só com a pasta principal na principal e limpa; o merge nunca é por avanço rápido e nunca faz push",
   "relogio": "2026-10-28T09:00:00-03:00",
   "fuso": "America/Maceio",
@@ -65,5 +66,5 @@
       }
     ]
   },
-  "mac": "passa"
+  "mac": "fora"
 }

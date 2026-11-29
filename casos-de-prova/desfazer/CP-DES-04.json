@@ -1,6 +1,7 @@
 {
   "id": "CP-DES-04",
   "contrato": "desfazer",
+  "familia": "instalavel",
   "regra": "Restaurar volta ao lugar de origem; rotina volta pausada; pasta que sumiu pede outro destino antes",
   "relogio": "2026-10-28T09:00:00-03:00",
   "fuso": "America/Maceio",
@@ -40,5 +41,5 @@
       { "tipo": "pede-destino", "pasta": "Ateliê de exemplo/Mapas antigos" }
     ]
   },
-  "mac": "pendente: o Mac só tem lixeira para nota do Pessoal; rotina e canvas não"
+  "mac": "fora"
 }

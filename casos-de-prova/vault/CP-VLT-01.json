@@ -1,6 +1,7 @@
 {
   "id": "CP-VLT-01",
   "contrato": "vault",
+  "familia": "brain",
   "regra": "Caminho e título da nota do dia no fuso da casa",
   "relogio": "2026-10-24T01:30:00Z",
   "fuso": "America/Maceio",

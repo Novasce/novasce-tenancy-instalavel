@@ -1,6 +1,7 @@
 {
   "id": "CP-DIA-05",
   "contrato": "dia",
+  "familia": "arquivado",
   "regra": "Leitura da rotina: sem ia, sem avisa e ligada com valor estranho",
   "relogio": "2026-10-26T07:15:00-03:00",
   "fuso": "America/Maceio",

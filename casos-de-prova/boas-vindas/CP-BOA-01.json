@@ -1,6 +1,7 @@
 {
   "id": "CP-BOA-01",
   "contrato": "boas-vindas",
+  "familia": "brain",
   "regra": "O pedido de boas-vindas leva, depois do texto da casa, o que o app já sabe e as seções do manual, montado igual com e sem conta e com e sem notas",
   "relogio": "2026-11-29T10:00:00-03:00",
   "fuso": "America/Maceio",

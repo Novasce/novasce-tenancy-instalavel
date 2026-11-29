@@ -1,6 +1,7 @@
 {
   "id": "CP-CON-08",
   "contrato": "continuar",
+  "familia": "brain",
   "regra": "Pasta em continuar/em-espera/ aparece à parte, com o LEIA, sem Abrir sessão",
   "relogio": "2026-10-28T09:00:00-03:00",
   "fuso": "America/Maceio",

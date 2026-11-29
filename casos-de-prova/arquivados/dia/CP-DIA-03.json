@@ -1,6 +1,7 @@
 {
   "id": "CP-DIA-03",
   "contrato": "dia",
+  "familia": "arquivado",
   "regra": "Sem ficha, o dia sai do papel; o founder só pelo id fixo",
   "relogio": "2026-10-26T07:15:00-03:00",
   "fuso": "America/Maceio",

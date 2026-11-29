@@ -1,6 +1,7 @@
 {
   "id": "CP-PAP-01",
   "contrato": "papel",
+  "familia": "api",
   "regra": "Papel vem de linhas[].papel; desconhecido e SOCIO são só leitura",
   "relogio": "2026-10-28T09:00:00-03:00",
   "fuso": "America/Maceio",

@@ -1,6 +1,7 @@
 {
   "id": "CP-ENV-02",
   "contrato": "envios",
+  "familia": "brain",
   "regra": "Espera resposta: sem a seção espera; seção vazia ou que diz nada não espera; o resto espera",
   "relogio": "2026-10-28T09:00:00-03:00",
   "fuso": "America/Maceio",

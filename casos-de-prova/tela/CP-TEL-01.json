@@ -1,6 +1,7 @@
 {
   "id": "CP-TEL-01",
   "contrato": "tela",
+  "familia": "cli",
   "regra": "A caixa vazia entre duas bordas é prompt livre, mesmo com rodapé de várias linhas embaixo",
   "relogio": "2026-10-28T09:00:00-03:00",
   "fuso": "America/Maceio",

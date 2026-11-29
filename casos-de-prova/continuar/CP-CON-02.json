@@ -1,6 +1,7 @@
 {
   "id": "CP-CON-02",
   "contrato": "continuar",
+  "familia": "brain",
   "regra": "Seções do LEIA: título em maiúsculas, com ou sem sublinhado, com parêntese e com valor na mesma linha",
   "relogio": "2026-10-28T09:00:00-03:00",
   "fuso": "America/Maceio",

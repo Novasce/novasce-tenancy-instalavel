@@ -1,6 +1,7 @@
 {
   "id": "CP-TEL-06",
   "contrato": "tela",
+  "familia": "cli",
   "regra": "Sem caixa, o prompt vazio nas cinco últimas linhas vale como livre pelo caminho reserva",
   "relogio": "2026-10-28T09:00:00-03:00",
   "fuso": "America/Maceio",

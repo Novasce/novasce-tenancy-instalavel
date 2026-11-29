@@ -1,5 +1,5 @@
 {
-  "fonte": "Spec do Tenancy instalável v0.1, tabelas 6.3 e 6.5; spec do onboarding conversado v0.1, seção 7 (a família formatos do brain)",
+  "fonte": "Spec do Tenancy instalável v0.1, tabelas 6.3 e 6.5; spec do onboarding conversado v0.1, seção 7 (a família formatos do brain); spec do instalável v0.2, seção 4 (as três famílias e os arquivados)",
   "ids": [
     "CP-API-01",
     "CP-API-02",
@@ -12,13 +12,6 @@
     "CP-PAP-04",
     "CP-PAP-05",
     "CP-PAP-06",
-    "CP-DIA-01",
-    "CP-DIA-02",
-    "CP-DIA-03",
-    "CP-DIA-04",
-    "CP-DIA-05",
-    "CP-DIA-06",
-    "CP-DIA-07",
     "CP-VLT-01",
     "CP-VLT-02",
     "CP-VLT-03",
@@ -69,10 +62,6 @@
     "CP-DES-02",
     "CP-DES-03",
     "CP-DES-04",
-    "CP-LOT-01",
-    "CP-LOT-02",
-    "CP-LOT-03",
-    "CP-LOT-04",
     "CP-LNK-01",
     "CP-LNK-02",
     "CP-LNK-03",
@@ -93,5 +82,18 @@
     "CP-PER-01",
     "CP-BOA-01",
     "CP-BOA-02"
+  ],
+  "arquivados": [
+    "CP-DIA-01",
+    "CP-DIA-02",
+    "CP-DIA-03",
+    "CP-DIA-04",
+    "CP-DIA-05",
+    "CP-DIA-06",
+    "CP-DIA-07",
+    "CP-LOT-01",
+    "CP-LOT-02",
+    "CP-LOT-03",
+    "CP-LOT-04"
   ]
 }

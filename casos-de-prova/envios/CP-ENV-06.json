@@ -1,6 +1,7 @@
 {
   "id": "CP-ENV-06",
   "contrato": "envios",
+  "familia": "brain",
   "regra": "Copiar por bloco MENSAGEM n; com um bloco só, o arquivo inteiro; copiar não move",
   "relogio": "2026-10-28T09:00:00-03:00",
   "fuso": "America/Maceio",

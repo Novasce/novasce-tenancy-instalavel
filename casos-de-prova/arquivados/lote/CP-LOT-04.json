@@ -1,7 +1,8 @@
 {
-  "id": "CP-LOT-02",
+  "id": "CP-LOT-04",
   "contrato": "lote",
-  "regra": "Em Review só com a confirmação daquele cartão; 403 num não para os outros; nenhum vira FEITO",
+  "familia": "arquivado",
+  "regra": "401 num cartão vence a sessão e para o resto do lote, que fica como estava, com a prova e o comentário na tela",
   "relogio": "2026-10-28T09:00:00-03:00",
   "fuso": "America/Maceio",
   "entrada": {
@@ -40,25 +41,15 @@
         "corpo": "{\"data\": {\"status\": \"REVIEW\"}}"
       },
       "cartao-b": {
-        "status": 201,
-        "corpo": "{\"data\": {\"status\": \"REVIEW\"}}"
-      },
-      "cartao-c": {
-        "status": 403,
-        "corpo": "{\"message\": \"Forbidden\"}"
+        "status": 401,
+        "corpo": "{}"
       }
     }
   },
   "esperado": {
-    "antesDaResposta": {
-      "cartao-a": "FAZENDO",
-      "cartao-b": "FAZENDO",
-      "cartao-c": "FAZENDO"
-    },
     "chamadas": [
       "cartao-a",
-      "cartao-b",
-      "cartao-c"
+      "cartao-b"
     ],
     "resultado": {
       "cartao-a": {
@@ -66,12 +57,14 @@
         "aviso": null
       },
       "cartao-b": {
-        "status": "REVIEW",
-        "aviso": null
+        "status": "FAZENDO",
+        "aviso": "sessao-vencida",
+        "prova": "revisao-b.md",
+        "comentario": "Pronto B"
       },
       "cartao-c": {
         "status": "FAZENDO",
-        "aviso": "nao-esta-no-seu-acesso",
+        "aviso": "nao-enviado",
         "prova": "revisao-c.md",
         "comentario": "Pronto C"
       }

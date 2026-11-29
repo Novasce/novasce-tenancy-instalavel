@@ -1,6 +1,7 @@
 {
   "id": "CP-CON-04",
   "contrato": "continuar",
+  "familia": "brain",
   "regra": "Modelo e esforço do LEIA por CLI; a linha dos subagentes e o porquê não contam",
   "relogio": "2026-10-28T09:00:00-03:00",
   "fuso": "America/Maceio",

@@ -1,6 +1,7 @@
 {
   "id": "CP-ATU-01",
   "contrato": "versao",
+  "familia": "api",
   "regra": "Só sobe: compara número a número, parte que falta vale zero",
   "relogio": "2026-10-28T09:00:00-03:00",
   "fuso": "America/Maceio",

@@ -1,6 +1,7 @@
 {
   "id": "CP-GIT-09",
   "contrato": "git",
+  "familia": "instalavel",
   "regra": "Trabalho fora da main conta só branch de sessão com commit fora da principal e sem aba aberta",
   "relogio": "2026-10-28T09:00:00-03:00",
   "fuso": "America/Maceio",
@@ -41,5 +42,5 @@
     ],
     "rotulo": "Trabalho fora da main · 1"
   },
-  "mac": "passa"
+  "mac": "fora"
 }

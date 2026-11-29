@@ -1,6 +1,7 @@
 {
   "id": "CP-CON-03",
   "contrato": "continuar",
+  "familia": "brain",
   "regra": "Onde parou vem de ONDE PAROU; as seções de espera se juntam na ordem do arquivo",
   "relogio": "2026-10-28T09:00:00-03:00",
   "fuso": "America/Maceio",

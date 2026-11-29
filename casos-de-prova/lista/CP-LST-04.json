@@ -1,6 +1,7 @@
 {
   "id": "CP-LST-04",
   "contrato": "lista",
+  "familia": "instalavel",
   "regra": "O teclado é uma tabela de tecla para ação; Delete só arquiva e nenhuma tecla apaga permanente",
   "relogio": "2026-10-28T09:00:00-03:00",
   "fuso": "America/Maceio",
@@ -11,5 +12,5 @@
     "acoes": ["foco-acima", "foco-abaixo", "abrir", "selecionar", "estender-acima", "estender-abaixo", "arquivar", "arquivar", null, "desfazer", "ir-a-busca", "limpar-busca", "arquivar", null],
     "nenhumaApaga": true
   },
-  "mac": "pendente: o Mac não tem o componente de lista"
+  "mac": "fora"
 }
