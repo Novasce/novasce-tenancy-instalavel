@@ -16,6 +16,11 @@ const daPasta = import.meta.glob(
   ],
   { eager: true, query: "?raw", import: "default" },
 ) as Record<string, string>;
+// Os arquivados, à parte: fora do conferidor, mas conferidos contra a lista.
+const arquivados = import.meta.glob("../../../casos-de-prova/arquivados/**/*.json", { eager: true, import: "default" }) as Record<
+  string,
+  { id: string; familia: string }
+>;
 const arquivosDaPasta: Arquivo[] = Object.entries(daPasta).map(([caminho, texto]) => ({
   caminho: caminho.replace("../../../casos-de-prova/", ""),
   texto,
@@ -154,6 +159,12 @@ describe("a lista de ids", () => {
     expect(new Set(ids).size).toBe(81);
     const semContrato = ids.filter((id) => !(id.slice(0, 6) in CONTRATO_DO_PREFIXO));
     expect(semContrato).toEqual([]);
+  });
+
+  it("cada arquivo de arquivados/ leva a família arquivado e está na lista, e a lista bate com a pasta", () => {
+    const daPasta = Object.values(arquivados);
+    expect(daPasta.filter((c) => c.familia !== "arquivado").map((c) => c.id)).toEqual([]);
+    expect(daPasta.map((c) => c.id).sort()).toEqual([...idsJson.arquivados].sort());
   });
 
   it("os arquivados saíram da lista e cada contrato tem família", () => {

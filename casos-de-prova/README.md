@@ -56,7 +56,7 @@ O que caducou mora em [arquivados/](arquivados/README.md), fora do conferidor.
 
 ## Conferir
 
-`npm test -w pacotes/casos` lê todos os JSON desta pasta e falha com formato errado, nome de arquivo diferente do id, prefixo de outro contrato, id repetido ou id fora do `ids.json`. Cada pacote de núcleo lê os casos da sua pasta e confere o comportamento.
+`npm test -w pacotes/casos` lê todos os JSON desta pasta, menos os de `arquivados/`, e falha com formato errado, nome de arquivo diferente do id, prefixo de outro contrato, família que não é a do contrato, `mac` que não combina com a família, id repetido ou id fora do `ids.json`. Os arquivados têm conferência própria: cada um leva `familia: "arquivado"` e está no campo `arquivados` do `ids.json`. Cada pacote de núcleo lê os casos da sua pasta e confere o comportamento.
 
 Quando o `esperado` traz `arquivos`, valem os arquivos que o contrato do caso toca. Arquivo que outro contrato grava no mesmo passo (no Mac, a marca `.ia/rotinas-semeadas` e o `rotinas/Leia-me.md` da semeadura das rotinas) fica fora da comparação.
 

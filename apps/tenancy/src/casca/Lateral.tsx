@@ -45,7 +45,7 @@ export function Lateral(p: {
         {item("ajustes", "Ajustes")}
       </nav>
       {p.modoAvancado ? (
-        <section className="sessoes" data-regiao="sessoes" aria-label="Sessões">
+        <section className="sessoes" data-regiao="sessoes" aria-label="Sessões abertas">
           <h2 className="titulo-de-bloco">SESSÕES</h2>
           {item("para-continuar", "Para continuar")}
           {item("fora-da-main", "Trabalho fora da main", { n: p.foraDaMain ?? 0, regiao: "contador-fora-da-main" })}

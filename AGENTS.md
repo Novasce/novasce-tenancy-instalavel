@@ -15,7 +15,7 @@
 |---|---|
 | `apps/tenancy/` | O app. `src/` é a tela; `src-tauri/` é o Rust do app; `test/` os testes da tela (jsdom) |
 | `apps/sonda/` | App de teste das permissões do Flatpak. Nunca vira produto |
-| `pacotes/` | Os núcleos: `tenancy` (API e papel), `pastas` (Para continuar e Envios), `sessoes` (tela da CLI, git, processos), `vault`, `registro`, `listas`, `casos` (o conferidor dos casos) e `dia` (caducou; lê só casos arquivados) |
+| `pacotes/` | Os núcleos: `tenancy` (API e papel), `pastas` (Para continuar e Envios), `sessoes` (tela da CLI, git, processos), `vault`, `registro`, `listas`, `casos` (o conferidor dos casos) e `dia` (caducou). Os testes do `dia` e os do lote no `tenancy` leem os casos de `arquivados/` |
 | `casos-de-prova/` | Os casos em JSON que este app e o do Mac passam igual. Formato e famílias no [README da pasta](casos-de-prova/README.md) |
 | `crates/maos-host/` | As mãos do host Linux |
 | `flatpak/` | Manifestos, canal de teste e a chave pública do canal |
@@ -28,7 +28,7 @@ npm test                             # todos os pacotes e a tela
 npm test -w pacotes/casos            # só o conferidor dos casos
 npm run typecheck                    # tipos de todos os pacotes
 npm run build -w apps/tenancy        # a tela (tsc e vite)
-cargo test --locked -p tenancy       # o Rust do app (qualquer sistema)
+cargo test --locked -p tenancy       # o Rust do app (Linux, Windows e macOS)
 cargo test --locked --workspace      # o Rust do app e das mãos (só Linux)
 cd apps/tenancy && npx tauri dev     # o app aberto; hoje sempre com a mão de ensaio (a de verdade entra no P3)
 ```

@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=Tenancy
-Comment=A Bancada das sessões de IA e os agentes do Tenancy
+Comment=As sessões da sua IA e os agentes do Tenancy
 Exec=novasce-tenancy
 Icon=com.novasce.Tenancy
 Categories=Development;Office;

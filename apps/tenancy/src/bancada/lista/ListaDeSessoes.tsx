@@ -153,7 +153,7 @@ export function ListaDeSessoes(p: { bancada: Bancada; ativa: string | null; ir: 
         onScroll={(e) => setRolagem(e.currentTarget.scrollTop)}
         role="listbox"
         aria-multiselectable="true"
-        aria-label="Sessões"
+        aria-label="Lista das sessões abertas"
       >
         {recolhida ? null : achadas.length === 0 ? (
           <p className="lista-vazia">{sessoes.length ? "Nenhuma sessão com esse nome." : "Nenhuma sessão aberta."}</p>
