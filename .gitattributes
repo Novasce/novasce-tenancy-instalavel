@@ -1,0 +1,6 @@
+# Fim de linha LF em tudo, também no checkout do Windows: os casos de prova, as telas
+# da CLI em .txt e os testes que leem arquivo do repositório comparam bytes.
+* text=auto eol=lf
+*.png binary
+*.ico binary
+*.gpg binary

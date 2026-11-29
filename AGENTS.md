@@ -60,6 +60,7 @@ O CI deste repositório (público, sem custo) roda em todo PR: `segredos`, `web`
 - **Flatpak no contêiner do CI:** `--disable-rofiles-fuse`; o `xdg-state` não existe lá (use `~/.local/state/...`).
 - **WebKitGTK sem tela (xvfb):** `WEBKIT_DISABLE_DMABUF_RENDERER=1` e `LIBGL_ALWAYS_SOFTWARE=1`, senão a janela sai preta.
 - **Nome na tela é o do Mac de hoje:** Agora, Sessões, Mensagens, Máquinas, Ferramentas, Começar. No código, `bancada` continua o nome interno das sessões (como no Mac).
+- **Fim de linha:** o `.gitattributes` força LF em todo checkout, também no Windows; sem ele, o git do Windows troca para `\r\n` e os testes que leem arquivo do repositório (`include_str!`, as telas `.txt` dos casos) quebram.
 - **Texto e caminho:** fim de linha `\r\n` conta como uma quebra; nomes em NFC antes de comparar; caminho com espaço e acento em todo teste de arquivo.
 
 ## Convenções
