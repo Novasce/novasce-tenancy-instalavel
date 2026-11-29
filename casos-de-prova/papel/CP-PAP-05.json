@@ -1,6 +1,7 @@
 {
   "id": "CP-PAP-05",
   "contrato": "papel",
+  "familia": "api",
   "regra": "Criar cartão sem produto só com papel na Casa",
   "relogio": "2026-10-28T09:00:00-03:00",
   "fuso": "America/Maceio",

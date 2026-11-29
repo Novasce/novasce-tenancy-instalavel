@@ -1,6 +1,7 @@
 {
   "id": "CP-PRC-02",
   "contrato": "processos",
+  "familia": "instalavel",
   "regra": "Pedir com HUP e TERM, esperar até 3 s olhando a cada 100 ms, e só então forçar; quem nasceu no meio também recebe",
   "relogio": "2026-10-28T09:00:00-03:00",
   "fuso": "America/Maceio",
@@ -43,5 +44,5 @@
       }
     ]
   },
-  "mac": "passa"
+  "mac": "fora"
 }

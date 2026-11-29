@@ -1,6 +1,7 @@
 {
   "id": "CP-LST-01",
   "contrato": "lista",
+  "familia": "instalavel",
   "regra": "A contagem é do alcance da pessoa: item sem acesso nem aparece nem conta",
   "relogio": "2026-10-28T09:00:00-03:00",
   "fuso": "America/Maceio",
@@ -22,5 +23,5 @@
     "comBusca": "3 de 298",
     "achados": ["g2", "g1", "g3"]
   },
-  "mac": "pendente: o Mac não tem o componente de lista"
+  "mac": "fora"
 }

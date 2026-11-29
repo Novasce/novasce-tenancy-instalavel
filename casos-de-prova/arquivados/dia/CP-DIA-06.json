@@ -1,6 +1,7 @@
 {
   "id": "CP-DIA-06",
   "contrato": "dia",
+  "familia": "arquivado",
   "regra": "Dia de vendas: as ligações do painel entram no fim do pedido, na ordem; resultado no topo",
   "relogio": "2026-10-26T07:15:00-03:00",
   "fuso": "America/Maceio",

@@ -1,6 +1,7 @@
 {
   "id": "CP-LNK-02",
   "contrato": "links",
+  "familia": "brain",
   "regra": "Mover troca só o link com caminho e o de Markdown; o link pelo nome fica",
   "relogio": "2026-10-23T09:00:00-03:00",
   "fuso": "America/Maceio",

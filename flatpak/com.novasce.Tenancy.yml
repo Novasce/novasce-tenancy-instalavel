@@ -1,7 +1,8 @@
 # Tenancy: RASCUNHO do pacote do caminho A (tudo em Flatpak), canal teste.
 # As permissões são as da sonda; a Parte F confirma ou troca pelo resultado
 # dos portões G1 a G9 (no caminho B entra o socket do ajudante; no C, este
-# arquivo não é usado). Não é montado pelo CI enquanto o caminho não for marcado.
+# arquivo não é usado). O CI só monta o .flatpak de teste, à mão
+# (.github/workflows/pacote-linux-teste.yml), sem assinar e sem publicar.
 id: com.novasce.Tenancy
 runtime: org.gnome.Platform
 runtime-version: '51'

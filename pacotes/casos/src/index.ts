@@ -12,6 +12,7 @@ export interface Arquivo {
 export interface Caso {
   id: string;
   contrato: string;
+  familia: Familia;
   regra: string;
   relogio: string;
   fuso: string;
@@ -33,6 +34,40 @@ export interface Esquema {
   additionalProperties: boolean;
   properties: Record<string, Campo>;
 }
+
+/**
+ * Quem lê o caso (spec do instalável v0.2, seção 4). api, brain e cli são as três
+ * famílias que o Tenancy para Mac lê de uma cópia e passa igual; instalavel é só
+ * deste app; arquivado é o que caducou e mora em arquivados/, fora do conferidor.
+ */
+export type Familia = "api" | "brain" | "cli" | "instalavel" | "arquivado";
+
+/** As famílias que o Mac lê. */
+export const FAMILIAS_COMUNS: readonly Familia[] = ["api", "brain", "cli"];
+
+/** Cada contrato pertence a uma família só. */
+export const FAMILIA_DO_CONTRATO: Record<string, Familia> = {
+  api: "api",
+  papel: "api",
+  versao: "api",
+  vault: "brain",
+  espacos: "brain",
+  canvas: "brain",
+  continuar: "brain",
+  envios: "brain",
+  links: "brain",
+  estrutura: "brain",
+  persona: "brain",
+  "boas-vindas": "brain",
+  tela: "cli",
+  git: "instalavel",
+  processos: "instalavel",
+  registro: "instalavel",
+  desfazer: "instalavel",
+  lista: "instalavel",
+  dia: "arquivado",
+  lote: "arquivado",
+};
 
 /** Cada prefixo de id pertence a um contrato só. */
 export const CONTRATO_DO_PREFIXO: Record<string, string> = {
@@ -131,6 +166,14 @@ export function carregar(arquivos: Arquivo[], esquema: Esquema, ids: string[]): 
     if (doPrefixo !== undefined && pasta !== doPrefixo) {
       proprios.push(`${caso.id.slice(0, 6)} fica na pasta ${doPrefixo}/, não em ${pasta}/`);
     }
+    const daFamilia = FAMILIA_DO_CONTRATO[caso.contrato];
+    if (daFamilia !== caso.familia) {
+      proprios.push(`o contrato ${caso.contrato} é da família ${daFamilia ?? "nenhuma"}, não ${caso.familia}`);
+    }
+    if (caso.familia === "arquivado") proprios.push("caso arquivado fica em arquivados/, fora do conferidor");
+    const comum = FAMILIAS_COMUNS.includes(caso.familia);
+    if (comum && caso.mac === "fora") proprios.push(`a família ${caso.familia} o Mac lê: mac é passa ou pendente, não fora`);
+    if (caso.familia === "instalavel" && caso.mac !== "fora") proprios.push("a família instalavel o Mac não lê: mac é fora");
     if (!conhecidos.has(caso.id)) proprios.push(`id fora do ids.json: ${caso.id}`);
     if (proprios.length > 0) {
       for (const erro of proprios) erros.push(`${arquivo.caminho}: ${erro}`);

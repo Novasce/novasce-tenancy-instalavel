@@ -1,6 +1,7 @@
 {
   "id": "CP-PAP-04",
   "contrato": "papel",
+  "familia": "api",
   "regra": "Cartão restrito por visibleToUserIds",
   "relogio": "2026-10-28T09:00:00-03:00",
   "fuso": "America/Maceio",

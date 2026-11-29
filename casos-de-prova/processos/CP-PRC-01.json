@@ -1,6 +1,7 @@
 {
   "id": "CP-PRC-01",
   "contrato": "processos",
+  "familia": "instalavel",
   "regra": "Encerrar atinge a raiz, a sessão dela e os descendentes; pid reaproveitado não atinge ninguém",
   "relogio": "2026-10-28T09:00:00-03:00",
   "fuso": "America/Maceio",
@@ -24,5 +25,5 @@
   "esperado": {
     "alvos": [[100, 101, 102, 103, 104], [], []]
   },
-  "mac": "passa"
+  "mac": "fora"
 }

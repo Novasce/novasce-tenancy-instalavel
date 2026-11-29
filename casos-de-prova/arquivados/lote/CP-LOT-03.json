@@ -1,6 +1,7 @@
 {
   "id": "CP-LOT-03",
   "contrato": "lote",
+  "familia": "arquivado",
   "regra": "Cada chamada leva só a prova e o comentário do seu cartão; cartão já em Review não recebe anexo de novo",
   "relogio": "2026-10-28T09:00:00-03:00",
   "fuso": "America/Maceio",

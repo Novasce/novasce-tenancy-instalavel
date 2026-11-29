@@ -1,6 +1,7 @@
 {
   "id": "CP-PAP-06",
   "contrato": "papel",
+  "familia": "api",
   "regra": "Ações por estado: Review para responsável ou admin; em Review admin devolve e dá parecer, os outros só parecer; FEITO nada; mover só entre Backlog e Fazendo",
   "relogio": "2026-10-28T09:00:00-03:00",
   "fuso": "America/Maceio",

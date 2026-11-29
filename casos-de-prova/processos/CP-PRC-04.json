@@ -1,6 +1,7 @@
 {
   "id": "CP-PRC-04",
   "contrato": "processos",
+  "familia": "instalavel",
   "regra": "O app e os pais dele nunca são alvo, nem o grupo do app; quem divide o grupo com o app recebe o sinal pelo pid",
   "relogio": "2026-10-28T09:00:00-03:00",
   "fuso": "America/Maceio",
@@ -66,5 +67,5 @@
       ]
     }
   },
-  "mac": "passa"
+  "mac": "fora"
 }

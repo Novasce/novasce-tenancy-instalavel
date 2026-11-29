@@ -3,7 +3,7 @@
   "title": "Caso de prova",
   "description": "Um caso de prova que o Tenancy para Mac e o Tenancy instalável passam igual. O arquivo se chama <id>.json.",
   "type": "object",
-  "required": ["id", "contrato", "regra", "relogio", "fuso", "entrada", "esperado", "mac"],
+  "required": ["id", "contrato", "familia", "regra", "relogio", "fuso", "entrada", "esperado", "mac"],
   "additionalProperties": false,
   "properties": {
     "id": {
@@ -37,6 +37,17 @@
         "boas-vindas"
       ]
     },
+    "familia": {
+      "description": "Quem lê o caso. api, brain e cli são as três famílias que o Tenancy para Mac e este app passam igual (o Mac lê uma cópia); instalavel é só deste app; arquivado é o que caducou (pasta arquivados/, fora do conferidor).",
+      "type": "string",
+      "enum": [
+        "api",
+        "brain",
+        "cli",
+        "instalavel",
+        "arquivado"
+      ]
+    },
     "regra": {
       "description": "A regra em uma frase.",
       "type": "string",
@@ -61,9 +72,9 @@
       "type": "object"
     },
     "mac": {
-      "description": "passa, ou pendente: <motivo> quando o Mac ainda não tem o comportamento.",
+      "description": "Nas famílias api, brain e cli: passa (o teste do Mac roda o caso e passa) ou pendente: <motivo> (o Mac roda e espera a falha). Na família instalavel: fora.",
       "type": "string",
-      "pattern": "^(passa|pendente: .+)$"
+      "pattern": "^(passa|pendente: .+|fora)$"
     }
   }
 }

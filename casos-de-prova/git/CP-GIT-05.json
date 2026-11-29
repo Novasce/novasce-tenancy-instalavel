@@ -1,6 +1,7 @@
 {
   "id": "CP-GIT-05",
   "contrato": "git",
+  "familia": "instalavel",
   "regra": "Fechar com commit pergunta: abrir PR é a principal, mesclar e deixar são as outras",
   "relogio": "2026-10-28T09:00:00-03:00",
   "fuso": "America/Maceio",
@@ -46,5 +47,5 @@
       }
     ]
   },
-  "mac": "passa"
+  "mac": "fora"
 }

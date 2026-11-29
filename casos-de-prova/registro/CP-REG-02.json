@@ -1,6 +1,7 @@
 {
   "id": "CP-REG-02",
   "contrato": "registro",
+  "familia": "instalavel",
   "regra": "Ações em arquivos diferentes não se prendem: qualquer uma desfaz primeiro",
   "relogio": "2026-10-28T09:10:00-03:00",
   "fuso": "America/Maceio",
@@ -32,5 +33,5 @@
     "antes": { "a1": { "pode": true }, "a2": { "pode": true } },
     "desfazerA1Primeiro": { "a2": { "pode": true } }
   },
-  "mac": "pendente: o Mac não tem Registro com ordem de reversão"
+  "mac": "fora"
 }

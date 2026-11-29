@@ -1,6 +1,7 @@
 {
   "id": "CP-ENV-01",
   "contrato": "envios",
+  "familia": "brain",
   "regra": "Anexos são os arquivos da pasta fora LEIA, mensagem, data e ocultos",
   "relogio": "2026-10-28T09:00:00-03:00",
   "fuso": "America/Maceio",

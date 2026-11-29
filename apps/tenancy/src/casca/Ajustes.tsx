@@ -14,8 +14,8 @@ const TEMAS: { id: Tema; rotulo: string }[] = [
 export function avisoAoDesligar(abertas: number): string | null {
   if (abertas === 0) return null;
   return abertas === 1
-    ? "1 sessão continua aberta. A Bancada só sai da lateral; ligue o modo avançado de novo para voltar a ela."
-    : `${abertas} sessões continuam abertas. A Bancada só sai da lateral; ligue o modo avançado de novo para voltar a elas.`;
+    ? "1 sessão continua aberta. As Sessões só saem da lateral; ligue o modo avançado de novo para voltar a ela."
+    : `${abertas} sessões continuam abertas. As Sessões só saem da lateral; ligue o modo avançado de novo para voltar a elas.`;
 }
 
 export function Ajustes(p: { escolhas: Escolhas; mudar: (e: Escolhas) => void; bancada: Bancada; regras?: React.ReactNode }) {
@@ -51,12 +51,12 @@ export function Ajustes(p: { escolhas: Escolhas; mudar: (e: Escolhas) => void; b
         </div>
       </section>
       <section className="grupo">
-        <h2>Bancada</h2>
+        <h2>Sessões</h2>
         <button type="button" role="switch" className="interruptor" aria-checked={p.escolhas.modoAvancado} onClick={alternar}>
           <span className="interruptor-trilho" aria-hidden="true" />
           Modo avançado
         </button>
-        <p className="explica">Mostra a Bancada, com as sessões de Claude Code, Codex e agy.</p>
+        <p className="explica">Mostra as Sessões, com o Claude, o ChatGPT e o Gemini.</p>
         <div className="aviso-reservado" aria-live="polite">
           {aviso ? (
             <div className="aviso">
@@ -70,7 +70,7 @@ export function Ajustes(p: { escolhas: Escolhas; mudar: (e: Escolhas) => void; b
                     p.mudar({ ...p.escolhas, modoAvancado: false });
                   }}
                 >
-                  Esconder a Bancada
+                  Esconder as Sessões
                 </button>
                 <button type="button" className="secundario" onClick={() => setAviso(null)}>
                   Manter

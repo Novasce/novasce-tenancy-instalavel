@@ -1,6 +1,7 @@
 {
   "id": "CP-LNK-03",
   "contrato": "links",
+  "familia": "brain",
   "regra": "Desfazer volta só o que está como o app deixou e diz o que ficou",
   "relogio": "2026-10-23T09:00:00-03:00",
   "fuso": "America/Maceio",

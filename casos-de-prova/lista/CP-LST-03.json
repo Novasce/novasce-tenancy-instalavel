@@ -1,6 +1,7 @@
 {
   "id": "CP-LST-03",
   "contrato": "lista",
+  "familia": "instalavel",
   "regra": "Por prazo: vencido, hoje, futuro e sem prazo; empate pelo título na ordem do português; a ordem volta igual ao reabrir",
   "relogio": "2026-10-28T09:00:00-03:00",
   "fuso": "America/Maceio",
@@ -22,5 +23,5 @@
     "grupos": ["Vencido", "Hoje", "Hoje", "Hoje", "Futuro", "Sem prazo"],
     "aoReabrir": { "ordem": "prazo", "ids": ["v1", "h1", "h2", "h3", "a1", "s1"] }
   },
-  "mac": "pendente: o Mac não tem o componente de lista"
+  "mac": "fora"
 }

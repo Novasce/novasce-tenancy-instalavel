@@ -104,18 +104,18 @@ export async function rodarAutoteste(o: Opcoes): Promise<SaidaDoAutoteste> {
   const rotulos: Record<string, string> = {
     agentes: "Agentes",
     ajustes: "Ajustes",
-    bancada: "Bancada",
+    bancada: "Sessões",
     "nova-sessao": "Nova sessão",
     "para-continuar": "Para continuar",
     "fora-da-main": "Trabalho fora da main",
   };
   for (const p of r.paginas) await medir(lateral, `pagina: ${p}`, () => flushSync(() => botao(app.raiz, rotulos[p])?.click()));
-  for (const nome of ["Agentes", "Bancada", "Ajustes", "Para continuar", "Trabalho fora da main", "Nova sessão"]) {
+  for (const nome of ["Agentes", "Sessões", "Ajustes", "Para continuar", "Trabalho fora da main", "Nova sessão"]) {
     await medir(lateral, `foco: ${nome}`, () => botao(app.raiz, nome)?.focus());
   }
 
   // 2. A Bancada: cada estado da sessão da frente e a troca de sessão.
-  flushSync(() => botao(app.raiz, "Bancada")?.click());
+  flushSync(() => botao(app.raiz, "Sessões")?.click());
   await esperar();
   for (const e of r.estados) await medir(conteudo, `estado: ${e}`, () => flushSync(() => bancada.mudarEstado(claude.id, e)));
   await medir(conteudo, "troca de sessão", () => {

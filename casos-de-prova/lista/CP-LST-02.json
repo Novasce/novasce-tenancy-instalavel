@@ -1,6 +1,7 @@
 {
   "id": "CP-LST-02",
   "contrato": "lista",
+  "familia": "instalavel",
   "regra": "Seleção pelo teclado vira um lote só; trocar filtro ou busca limpa a seleção e diz quantos saíram",
   "relogio": "2026-10-28T09:00:00-03:00",
   "fuso": "America/Maceio",
@@ -23,5 +24,5 @@
     "selecaoDepoisDoFiltro": [],
     "aviso": "2 itens saíram da seleção"
   },
-  "mac": "pendente: o Mac não tem o componente de lista"
+  "mac": "fora"
 }

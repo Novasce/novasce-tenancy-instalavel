@@ -1,6 +1,7 @@
 {
   "id": "CP-EST-04",
   "contrato": "estrutura",
+  "familia": "brain",
   "regra": "O link acha a nota pelo caminho, pelo fim do caminho numa fronteira de pasta, pelo nome (a mais perto da raiz) e pelo apelido (no repetido, o caminho menor); para a própria nota e com ../ não conta",
   "relogio": "2026-11-29T10:00:00-03:00",
   "fuso": "America/Maceio",

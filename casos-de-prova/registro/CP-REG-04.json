@@ -1,6 +1,7 @@
 {
   "id": "CP-REG-04",
   "contrato": "registro",
+  "familia": "instalavel",
   "regra": "Exportar o Registro para o Pessoal leva o nome da chave, nunca o valor, e nunca o texto da conversa",
   "relogio": "2026-10-28T18:00:00-03:00",
   "fuso": "America/Maceio",
@@ -43,5 +44,5 @@
     "tem": ["E-mail do Produto A", "Pediu à IA o resumo da semana", "Arquivou Leituras", "Lia Pereira", "09:00"],
     "naoTem": ["valor-antigo-de-exemplo", "valor-novo-de-exemplo", "EMAIL_PRODUTO_A", "Resuma a semana"]
   },
-  "mac": "pendente: o Mac não exporta o Registro"
+  "mac": "fora"
 }

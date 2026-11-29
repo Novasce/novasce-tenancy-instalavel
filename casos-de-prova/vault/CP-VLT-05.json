@@ -1,6 +1,7 @@
 {
   "id": "CP-VLT-05",
   "contrato": "vault",
+  "familia": "brain",
   "regra": "Nome com espa\u00e7o e acento: acha, grava e compara pela forma NFC",
   "relogio": "2026-10-23T09:00:00-03:00",
   "fuso": "America/Maceio",

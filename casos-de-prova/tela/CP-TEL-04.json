@@ -1,6 +1,7 @@
 {
   "id": "CP-TEL-04",
   "contrato": "tela",
+  "familia": "cli",
   "regra": "stop hooks no rodapé com a tela parada há 2 s é fim de resposta; antes disso ainda não",
   "relogio": "2026-10-28T09:00:00-03:00",
   "fuso": "America/Maceio",

@@ -1,6 +1,7 @@
 {
   "id": "CP-TEL-05",
   "contrato": "tela",
+  "familia": "cli",
   "regra": "Pedido de permissão de Bash: comando lido; Sempre só para comando que não é perigoso",
   "relogio": "2026-10-28T09:00:00-03:00",
   "fuso": "America/Maceio",

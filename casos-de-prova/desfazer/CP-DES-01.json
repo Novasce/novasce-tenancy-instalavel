@@ -1,6 +1,7 @@
 {
   "id": "CP-DES-01",
   "contrato": "desfazer",
+  "familia": "instalavel",
   "regra": "Ação reversível não pede confirmação; o Desfazer fica 10 s no rodapé e depois segue pelo Registro",
   "relogio": "2026-10-28T09:00:00-03:00",
   "fuso": "America/Maceio",
@@ -30,5 +31,5 @@
     "noRegistro": [true, true],
     "depoisDeDesfazer": "igual à entrada"
   },
-  "mac": "pendente: o Mac não tem o rodapé de Desfazer nem o tempo de 10 s"
+  "mac": "fora"
 }

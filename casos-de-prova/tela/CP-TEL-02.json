@@ -1,6 +1,7 @@
 {
   "id": "CP-TEL-02",
   "contrato": "tela",
+  "familia": "cli",
   "regra": "Tarefa ao fundo não tira o livre: a linha diz quantas estão em segundo plano",
   "relogio": "2026-10-28T09:00:00-03:00",
   "fuso": "America/Maceio",

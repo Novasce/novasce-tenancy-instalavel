@@ -1,6 +1,7 @@
 {
   "id": "CP-API-01",
   "contrato": "api",
+  "familia": "api",
   "regra": "Envelope {data, message} e datas ISO com e sem fração; erro com message texto ou lista junta por vírgula",
   "relogio": "2026-10-28T09:00:00-03:00",
   "fuso": "America/Maceio",

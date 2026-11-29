@@ -1,6 +1,7 @@
 {
   "id": "CP-CON-01",
   "contrato": "continuar",
+  "familia": "brain",
   "regra": "Lista sem pasta repetida; continuados ficam as 60 mais novas por brain, pela ordem natural do nome",
   "relogio": "2026-10-28T09:00:00-03:00",
   "fuso": "America/Maceio",

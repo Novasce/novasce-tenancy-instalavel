@@ -1,6 +1,7 @@
 {
   "id": "CP-GIT-01",
   "contrato": "git",
+  "familia": "instalavel",
   "regra": "Pasta igual a um espaço registrado nunca ganha worktree: a segunda sessão abre ali sem pergunta",
   "relogio": "2026-10-28T09:00:00-03:00",
   "fuso": "America/Maceio",
@@ -47,5 +48,5 @@
       null
     ]
   },
-  "mac": "passa"
+  "mac": "fora"
 }

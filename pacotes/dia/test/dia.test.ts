@@ -7,10 +7,10 @@ interface CasoDeProva {
   esperado: any;
 }
 
-const todos = import.meta.glob("../../../casos-de-prova/dia/*.json", { eager: true, import: "default" }) as Record<string, CasoDeProva>;
+const todos = import.meta.glob("../../../casos-de-prova/arquivados/dia/*.json", { eager: true, import: "default" }) as Record<string, CasoDeProva>;
 function caso(id: string): CasoDeProva {
   const c = Object.values(todos).find((x) => x.id === id);
-  if (!c) throw new Error(`caso ${id} não está em casos-de-prova/dia/`);
+  if (!c) throw new Error(`caso ${id} não está em casos-de-prova/arquivados/dia/`);
   return c;
 }
 

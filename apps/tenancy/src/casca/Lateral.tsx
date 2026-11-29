@@ -41,7 +41,7 @@ export function Lateral(p: {
       </div>
       <nav className="navegacao" data-regiao="navegacao" aria-label="Navegação">
         {item("agentes", "Agentes")}
-        {p.modoAvancado ? item("bancada", "Bancada") : null}
+        {p.modoAvancado ? item("bancada", "Sessões") : null}
         {item("ajustes", "Ajustes")}
       </nav>
       {p.modoAvancado ? (

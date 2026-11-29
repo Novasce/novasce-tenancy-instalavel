@@ -1,6 +1,7 @@
 {
   "id": "CP-ENV-05",
   "contrato": "envios",
+  "familia": "brain",
   "regra": "Dia do envio pelo app: só em Aguardando, sem data e não depois de hoje; desfazer apaga só esse arquivo",
   "relogio": "2026-10-28T09:00:00-03:00",
   "fuso": "America/Maceio",

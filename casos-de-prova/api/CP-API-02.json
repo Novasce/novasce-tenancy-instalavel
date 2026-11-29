@@ -1,6 +1,7 @@
 {
   "id": "CP-API-02",
   "contrato": "api",
+  "familia": "api",
   "regra": "401 em rota autenticada vence a sessão: limpa sessão e dados de trabalho, não toca no Pessoal nem nos rascunhos",
   "relogio": "2026-10-28T09:00:00-03:00",
   "fuso": "America/Maceio",

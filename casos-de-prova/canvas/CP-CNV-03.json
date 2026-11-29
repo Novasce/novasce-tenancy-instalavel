@@ -1,6 +1,7 @@
 {
   "id": "CP-CNV-03",
   "contrato": "canvas",
+  "familia": "brain",
   "regra": "Arquivo de nó fora do espaço é recusado, inclusive nas formas do Windows",
   "relogio": "2026-10-23T09:00:00-03:00",
   "fuso": "America/Maceio",

@@ -70,6 +70,34 @@ jobs:
       - run: npm run build -w apps/tenancy
       - run: cargo test --locked --workspace
 
+  # O app no Windows (spec v0.2, P0): testes do Rust do app e o instalador NSIS por
+  # usuário, sem assinatura (o certificado entra no P9). As mãos do host
+  # (crates/maos-host) são do Linux e ficam fora daqui até o P3.
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build -w apps/tenancy
+      - run: cargo test --locked -p tenancy
+      - name: instalador NSIS por usuário
+        working-directory: apps/tenancy
+        run: npx tauri build --ci --bundles nsis
+      - name: conferir o instalador
+        shell: bash
+        run: |
+          ls target/release/bundle/nsis/*.exe
+          test "$(ls target/release/bundle/nsis/*.exe | wc -l)" -eq 1
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: tenancy-windows-nsis
+          path: target/release/bundle/nsis/*.exe
+          retention-days: 14
+
   # Autoteste de geometria da 0.1 (E9): o app de teste no WebKitGTK sem tela,
   # com a mão de ensaio, em 1024 e 1264 × 728, escala 1 e 1,25, claro e escuro.
   # Dentro do Flatpak ele roda pelo canal de teste e na sede (Parte F).

@@ -1,6 +1,7 @@
 {
   "id": "CP-TEL-03",
   "contrato": "tela",
+  "familia": "cli",
   "regra": "esc to interrupt só conta no rodapé; a mesma frase dentro da conversa não é trabalho",
   "relogio": "2026-10-28T09:00:00-03:00",
   "fuso": "America/Maceio",

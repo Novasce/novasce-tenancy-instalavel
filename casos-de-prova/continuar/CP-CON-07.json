@@ -1,6 +1,7 @@
 {
   "id": "CP-CON-07",
   "contrato": "continuar",
+  "familia": "brain",
   "regra": "Copiar não move; desfazer volta ao caminho exato; nome tomado no destino ganha ' 2'",
   "relogio": "2026-10-28T09:00:00-03:00",
   "fuso": "America/Maceio",

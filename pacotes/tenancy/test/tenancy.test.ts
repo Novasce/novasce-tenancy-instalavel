@@ -26,7 +26,7 @@ import {
 } from "../src/index";
 import { idsEsperados, lerCasos, type Caso } from "./ler-casos";
 
-const glob = import.meta.glob("../../../casos-de-prova/{api,papel,versao,lote}/*.json", { eager: true, import: "default" });
+const glob = import.meta.glob("../../../casos-de-prova/{api,papel,versao,arquivados/lote}/*.json", { eager: true, import: "default" });
 const todos = Object.fromEntries(Object.entries(glob).map(([k, v]) => [k, v]));
 const doGrupo = (pasta: string, prefixo: string) =>
   lerCasos(Object.fromEntries(Object.entries(todos).filter(([k]) => k.includes(`/${pasta}/`))), prefixo);

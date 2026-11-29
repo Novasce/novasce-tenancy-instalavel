@@ -1,6 +1,7 @@
 {
   "id": "CP-EST-01",
   "contrato": "estrutura",
+  "familia": "brain",
   "regra": "A estrutura das notas, contada no computador: notas, pastas, as 20 pastas mais cheias, notas por mês em 12 meses, links entre notas, diário e canvas; caminho e link em NFC, e o fim de linha do Windows igual ao \\n",
   "relogio": "2026-11-29T10:00:00-03:00",
   "fuso": "America/Maceio",
