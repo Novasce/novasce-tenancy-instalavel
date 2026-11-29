@@ -53,6 +53,10 @@ export const CONTRATO_DO_PREFIXO: Record<string, string> = {
   "CP-LNK": "links",
   "CP-REG": "registro",
   "CP-LST": "lista",
+  // A família "formatos do brain" (spec do onboarding conversado, seção 7).
+  "CP-EST": "estrutura",
+  "CP-PER": "persona",
+  "CP-BOA": "boas-vindas",
 };
 
 function tipo(valor: unknown): string {

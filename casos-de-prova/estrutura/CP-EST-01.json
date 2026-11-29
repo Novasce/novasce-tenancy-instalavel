@@ -1,0 +1,170 @@
+{
+  "id": "CP-EST-01",
+  "contrato": "estrutura",
+  "regra": "A estrutura das notas, contada no computador: notas, pastas, as 20 pastas mais cheias, notas por mês em 12 meses, links entre notas, diário e canvas; caminho e link em NFC, e o fim de linha do Windows igual ao \\n",
+  "relogio": "2026-11-29T10:00:00-03:00",
+  "fuso": "America/Maceio",
+  "entrada": {
+    "raiz": "/home/lia/Notas da Lia",
+    "arquivos": {
+      "Sobre mim.md": {
+        "texto": "# Sobre mim\n\nVer [[Plano do mês]] e [[Leituras]]. De novo: [[Plano do mês#Meta]].\n",
+        "modificado": "2026-11-02T08:00:00-03:00"
+      },
+      "Leituras.md": {
+        "texto": "Sem link de verdade: `[[Sobre mim]]` fica no código.\n",
+        "modificado": "2025-11-30T23:00:00-03:00"
+      },
+      "Mapa.canvas": {
+        "texto": "{\"nodes\":[],\"edges\":[]}\n",
+        "modificado": "2026-11-03T10:00:00-03:00"
+      },
+      "Projetos/Plano do mês.md": {
+        "texto": "# Plano do mês\n\n## Meta\n\nLigado a [[Sobre mim]] e [a lista](Projetos/Lista%20de%20compras.md).\n",
+        "modificado": "2026-11-20T09:00:00-03:00"
+      },
+      "Projetos/Lista de compras.md": {
+        "texto": "- pão\n- [[Nota que não existe]]\n",
+        "modificado": "2026-10-05T18:00:00-03:00"
+      },
+      "Projetos/Ideias.md": {
+        "texto": "Nada ainda.\n",
+        "modificado": "2026-08-01T02:00:00Z"
+      },
+      "Projetos/.rascunho.md": {
+        "texto": "[[Sobre mim]]\n",
+        "modificado": "2026-11-20T09:00:00-03:00"
+      },
+      "Projetos/Ateliê/Peças.md": {
+        "texto": "# Peças\n\n![[foto.png]]\n\nVolta para [[Peças]].\n",
+        "modificado": "2026-06-15T14:00:00-03:00"
+      },
+      "Projetos/Ateliê/Quadro.canvas": {
+        "texto": "{\"nodes\":[],\"edges\":[]}\n",
+        "modificado": "2026-06-15T14:00:00-03:00"
+      },
+      "Casa/Contas.md": {
+        "texto": "Nota do Windows:\r\n```\r\n[[Sobre mim]]\r\n```\r\n",
+        "modificado": "2026-09-10T12:00:00-03:00"
+      },
+      "Diário/2026-11-26.md": {
+        "texto": "Ontem: [[Diário/2026-11-27]] e [[Diário/2026-11-28]].\n",
+        "modificado": "2026-11-26T21:00:00-03:00"
+      },
+      "Casa/Receitas.md": {
+        "texto": "Ver [[casa/contas]].\n",
+        "modificado": "2026-09-12T12:00:00-03:00"
+      },
+      "Diário/2026-11-28.md": {
+        "texto": "# Sábado, 28 de novembro\n\nFalei com [[Sobre mim|eu mesma]].\n",
+        "modificado": "2026-11-28T21:00:00-03:00"
+      },
+      "Diário/2026-11-27.md": {
+        "texto": "# Sexta-feira, 27 de novembro\n\n```\n[[Leituras]]\n```\n",
+        "modificado": "2026-11-27T21:00:00-03:00"
+      },
+      "Anexos/foto.png": {
+        "texto": null,
+        "modificado": "2026-06-15T14:00:00-03:00"
+      },
+      ".ia/persona.md": {
+        "texto": "---\nnome: Íris\n---\n",
+        "modificado": "2026-11-28T21:00:00-03:00"
+      },
+      ".obsidian/app.json": {
+        "texto": "{}\n",
+        "modificado": "2026-11-28T21:00:00-03:00"
+      },
+      ".trash/Velha.md": {
+        "texto": "[[Sobre mim]]\n",
+        "modificado": "2026-11-28T21:00:00-03:00"
+      },
+      ".trash/Velho.canvas": {
+        "texto": "{}\n",
+        "modificado": "2026-11-28T21:00:00-03:00"
+      },
+      "node_modules/pacote/README.md": {
+        "texto": "# Pacote\n",
+        "modificado": "2026-11-28T21:00:00-03:00"
+      }
+    }
+  },
+  "esperado": {
+    "estrutura": {
+      "notas": 11,
+      "pastas": 5,
+      "pastasMaisCheias": [
+        {
+          "pasta": "Diário",
+          "notas": 3
+        },
+        {
+          "pasta": "Projetos",
+          "notas": 3
+        },
+        {
+          "pasta": "Casa",
+          "notas": 2
+        },
+        {
+          "pasta": "Projetos/Ateliê",
+          "notas": 1
+        }
+      ],
+      "notasPorMes": [
+        {
+          "mes": "2025-12",
+          "notas": 0
+        },
+        {
+          "mes": "2026-01",
+          "notas": 0
+        },
+        {
+          "mes": "2026-02",
+          "notas": 0
+        },
+        {
+          "mes": "2026-03",
+          "notas": 0
+        },
+        {
+          "mes": "2026-04",
+          "notas": 0
+        },
+        {
+          "mes": "2026-05",
+          "notas": 0
+        },
+        {
+          "mes": "2026-06",
+          "notas": 1
+        },
+        {
+          "mes": "2026-07",
+          "notas": 1
+        },
+        {
+          "mes": "2026-08",
+          "notas": 0
+        },
+        {
+          "mes": "2026-09",
+          "notas": 2
+        },
+        {
+          "mes": "2026-10",
+          "notas": 1
+        },
+        {
+          "mes": "2026-11",
+          "notas": 5
+        }
+      ],
+      "links": 8,
+      "diario": true,
+      "canvas": 2
+    }
+  },
+  "mac": "passa"
+}

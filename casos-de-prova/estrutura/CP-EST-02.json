@@ -1,0 +1,120 @@
+{
+  "id": "CP-EST-02",
+  "contrato": "estrutura",
+  "regra": "Da estrutura não sai nome de arquivo nem texto de nota: só números e nomes de pasta",
+  "relogio": "2026-11-29T10:00:00-03:00",
+  "fuso": "America/Maceio",
+  "entrada": {
+    "raiz": "/home/lia/Notas da Lia",
+    "arquivos": {
+      "senha do banco.md": {
+        "texto": "senha: exemplo-000\n",
+        "modificado": "2026-11-01T08:00:00-03:00"
+      },
+      "Contato lia@exemplo.invalid.md": {
+        "texto": "",
+        "modificado": "2026-11-01T08:30:00-03:00"
+      },
+      "Saúde/Exame de sangue da Lia Exemplo, CPF 000.000.000-00.md": {
+        "texto": "Resultado: tudo bem. Telefone (00) 90000-0000.\n",
+        "modificado": "2026-11-10T10:00:00-03:00"
+      },
+      "Saúde/Consulta com a Dra. Exemplo.md": {
+        "texto": "Levar o cartão 0000 0000 0000 0000.\n",
+        "modificado": "2026-11-11T10:00:00-03:00"
+      },
+      "Família/Aniversário do Bento Exemplo.md": {
+        "texto": "Comprar o presente. Antes, [[Consulta com a Dra. Exemplo]].\n",
+        "modificado": "2026-10-01T10:00:00-03:00"
+      }
+    }
+  },
+  "esperado": {
+    "estrutura": {
+      "notas": 5,
+      "pastas": 2,
+      "pastasMaisCheias": [
+        {
+          "pasta": "Saúde",
+          "notas": 2
+        },
+        {
+          "pasta": "Família",
+          "notas": 1
+        }
+      ],
+      "notasPorMes": [
+        {
+          "mes": "2025-12",
+          "notas": 0
+        },
+        {
+          "mes": "2026-01",
+          "notas": 0
+        },
+        {
+          "mes": "2026-02",
+          "notas": 0
+        },
+        {
+          "mes": "2026-03",
+          "notas": 0
+        },
+        {
+          "mes": "2026-04",
+          "notas": 0
+        },
+        {
+          "mes": "2026-05",
+          "notas": 0
+        },
+        {
+          "mes": "2026-06",
+          "notas": 0
+        },
+        {
+          "mes": "2026-07",
+          "notas": 0
+        },
+        {
+          "mes": "2026-08",
+          "notas": 0
+        },
+        {
+          "mes": "2026-09",
+          "notas": 0
+        },
+        {
+          "mes": "2026-10",
+          "notas": 1
+        },
+        {
+          "mes": "2026-11",
+          "notas": 4
+        }
+      ],
+      "links": 1,
+      "diario": false,
+      "canvas": 0
+    },
+    "naoAparece": [
+      "senha do banco",
+      "Contato lia@exemplo.invalid",
+      "lia@exemplo.invalid",
+      "Exame de sangue",
+      "Lia Exemplo",
+      "CPF",
+      "000.000.000-00",
+      "Consulta com a Dra. Exemplo",
+      "Dra. Exemplo",
+      "Aniversário do Bento Exemplo",
+      "Bento",
+      "exemplo-000",
+      "Resultado",
+      "90000-0000",
+      "0000 0000",
+      "presente"
+    ]
+  },
+  "mac": "passa"
+}

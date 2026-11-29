@@ -1,0 +1,69 @@
+{
+  "id": "CP-PER-01",
+  "contrato": "persona",
+  "regra": "A nota da persona com o nível e sem ele: nome, jeito, artigo e dono lidos igual; o nível só quando é um dos três, escrito igual (com maiúscula diferente, nenhum); a nota com o fim de linha do Windows lê igual e se escreve com \\n",
+  "relogio": "2026-11-29T10:00:00-03:00",
+  "fuso": "America/Maceio",
+  "entrada": {
+    "caminho": ".ia/persona.md",
+    "notas": {
+      "comNivel": "---\nnome: Íris\njeito: direta com calor\nartigo: a\nnivel: nuncaUsei\ndono: Lia\nsem_perguntar: []\n---\n\nChama a Lia pelo primeiro nome. Mostra antes de mexer.\n",
+      "semNivel": "---\nnome: Íris\njeito: direta com calor\nartigo: a\ndono: Lia\nsem_perguntar: []\n---\n\nChama a Lia pelo primeiro nome. Mostra antes de mexer.\n",
+      "nivelDesconhecido": "---\nnome: Íris\njeito: direta com calor\nartigo: a\nnivel: avancado\ndono: Lia\nsem_perguntar: []\n---\n\nChama a Lia pelo primeiro nome. Mostra antes de mexer.\n",
+      "nivelMaiusculo": "---\nnome: Íris\njeito: direta com calor\nartigo: a\nnivel: Terminal\ndono: Lia\nsem_perguntar: []\n---\n\nChama a Lia pelo primeiro nome. Mostra antes de mexer.\n",
+      "comNivelCRLF": "---\r\nnome: Íris\r\njeito: direta com calor\r\nartigo: a\r\nnivel: navegador\r\ndono: Lia\r\nsem_perguntar: []\r\n---\r\n\r\nChama a Lia pelo primeiro nome. Mostra antes de mexer.\r\n"
+    }
+  },
+  "esperado": {
+    "niveis": [
+      "nuncaUsei",
+      "navegador",
+      "terminal"
+    ],
+    "lidas": {
+      "comNivel": {
+        "nome": "Íris",
+        "jeito": "direta com calor",
+        "artigo": "a",
+        "dono": "Lia",
+        "nivel": "nuncaUsei"
+      },
+      "semNivel": {
+        "nome": "Íris",
+        "jeito": "direta com calor",
+        "artigo": "a",
+        "dono": "Lia",
+        "nivel": null
+      },
+      "nivelDesconhecido": {
+        "nome": "Íris",
+        "jeito": "direta com calor",
+        "artigo": "a",
+        "dono": "Lia",
+        "nivel": null
+      },
+      "nivelMaiusculo": {
+        "nome": "Íris",
+        "jeito": "direta com calor",
+        "artigo": "a",
+        "dono": "Lia",
+        "nivel": null
+      },
+      "comNivelCRLF": {
+        "nome": "Íris",
+        "jeito": "direta com calor",
+        "artigo": "a",
+        "dono": "Lia",
+        "nivel": "navegador"
+      }
+    },
+    "escrita": {
+      "comNivel": "---\nnome: Íris\njeito: direta com calor\nartigo: a\nnivel: nuncaUsei\ndono: Lia\nsem_perguntar: []\n---\n\nChama a Lia pelo primeiro nome. Mostra antes de mexer.\n",
+      "semNivel": "---\nnome: Íris\njeito: direta com calor\nartigo: a\ndono: Lia\nsem_perguntar: []\n---\n\nChama a Lia pelo primeiro nome. Mostra antes de mexer.\n",
+      "nivelDesconhecido": "---\nnome: Íris\njeito: direta com calor\nartigo: a\ndono: Lia\nsem_perguntar: []\n---\n\nChama a Lia pelo primeiro nome. Mostra antes de mexer.\n",
+      "nivelMaiusculo": "---\nnome: Íris\njeito: direta com calor\nartigo: a\ndono: Lia\nsem_perguntar: []\n---\n\nChama a Lia pelo primeiro nome. Mostra antes de mexer.\n",
+      "comNivelCRLF": "---\nnome: Íris\njeito: direta com calor\nartigo: a\nnivel: navegador\ndono: Lia\nsem_perguntar: []\n---\n\nChama a Lia pelo primeiro nome. Mostra antes de mexer.\n"
+    }
+  },
+  "mac": "passa"
+}
