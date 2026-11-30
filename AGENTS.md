@@ -8,7 +8,7 @@
 
 - **Tauri 2.** Tela em React 18 e TypeScript (Vite), Rust por baixo. WebView2 no Windows, WebKitGTK (runtime GNOME) no Linux.
 - **Núcleos em TypeScript puro** em `pacotes/` (sem DOM e sem Node), um por contrato, testados com vitest contra os casos de `casos-de-prova/`.
-- **Mãos em Rust:** o app em `apps/tenancy/src-tauri`; as mãos do host Linux (pty, processos por `/proc`, git, cofre) em `crates/maos-host`, que só compila no Linux.
+- **Mãos em Rust:** o app em `apps/tenancy/src-tauri`; as mãos do host Linux (pty, processos por `/proc`, git, cofre) em `crates/maos-host`, que só compila no Linux; as do Windows (Job Object, ConPTY, Gerenciador de Credenciais) em `crates/maos-windows`, vazio fora do Windows.
 - **Pacotes:** NSIS por usuário no Windows (sem pedir administrador); Flatpak no Linux, num remoto próprio da casa (OSTree assinado nas Pages deste repositório). Flathub não serve (o núcleo depende do host).
 
 | Pasta | Para quê |
@@ -18,6 +18,8 @@
 | `pacotes/` | Os núcleos: `tenancy` (API e papel), `pastas` (Para continuar e Envios), `sessoes` (tela da CLI, git, processos), `vault`, `registro`, `listas`, `casos` (o conferidor dos casos) e `dia` (caducou). Os testes do `dia` e os do lote no `tenancy` leem os casos de `arquivados/` |
 | `casos-de-prova/` | Os casos em JSON que este app e o do Mac passam igual. Formato e famílias no [README da pasta](casos-de-prova/README.md) |
 | `crates/maos-host/` | As mãos do host Linux |
+| `crates/maos-windows/` | As mãos do Windows; os testes em `tests/` são os portões W2, W3, W4 e W7 |
+| `scripts/windows/` | O roteiro do W1 (instalar, desinstalar e reinstalar), rodado no CI |
 | `flatpak/` | Manifestos, canal de teste e a chave pública do canal |
 
 ## Comandos
@@ -30,6 +32,7 @@ npm run typecheck                    # tipos de todos os pacotes
 npm run build -w apps/tenancy        # a tela (tsc e vite)
 cargo test --locked -p tenancy       # o Rust do app (Linux, Windows e macOS)
 cargo test --locked --workspace      # o Rust do app e das mãos (só Linux)
+cargo test --locked --no-fail-fast -p maos-windows -- --nocapture --test-threads=1   # W2, W3, W4 e W7 (só Windows)
 cd apps/tenancy && npx tauri dev     # o app aberto; hoje sempre com a mão de ensaio (a de verdade entra no P3)
 ```
 
@@ -62,6 +65,11 @@ O CI deste repositório (público, sem custo) roda em todo PR: `segredos`, `web`
 - **Nome na tela é o do Mac de hoje:** Agora, Sessões, Mensagens, Máquinas, Ferramentas, Começar. No código, `bancada` continua o nome interno das sessões (como no Mac).
 - **Fim de linha:** o `.gitattributes` força LF em todo checkout, também no Windows; sem ele, o git do Windows troca para `\r\n` e os testes que leem arquivo do repositório (`include_str!`, as telas `.txt` dos casos) quebram.
 - **Texto e caminho:** fim de linha `\r\n` conta como uma quebra; nomes em NFC antes de comparar; caminho com espaço e acento em todo teste de arquivo.
+- **ConPTY pergunta pelo cursor ao abrir** (`ESC [ 6 n`) e não segue até ouvir a resposta: quem lê a saída responde `ESC [ 1 ; 1 R` (`maos_windows::terminal`). Sem isso, nada chega do programa.
+- **Sessão no Windows é um Job Object:** o processo nasce suspenso (`CREATE_SUSPENDED`), entra no job e só então anda; o Ctrl+Break chega ao grupo (`CREATE_NEW_PROCESS_GROUP`), mas o PowerShell e o `ping` não saem com ele, e o prazo de 3 s força pelo `TerminateJobObject`.
+- **Pasta acima de 260 caracteres:** criar, gravar e ler passam (o Rust usa o caminho longo sozinho), mas um programa não abre com a pasta de trabalho lá dentro (`os error 267`, medido no W7): a sessão precisa de outro jeito para essas pastas.
+- **O instalador por outra conta no CI** (`Start-Process -Credential`, sem sessão de tela) sai com 0 sem instalar: o W1 decide pela conta do runner (manifesto `asInvoker`, só HKCU) e só registra a conta padrão; a prova numa conta padrão de verdade é da pessoa.
+- **No CI do Windows, `--no-fail-fast`:** sem ele, o cargo para no primeiro arquivo de teste que falha e os outros portões nem rodam.
 
 ## Convenções
 
