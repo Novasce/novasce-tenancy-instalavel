@@ -16,6 +16,14 @@ $Instalador = $publico
 function Passo([string]$t) { Write-Host "== $t" }
 function Falha([string]$t) { Write-Host "W1 FALHOU: $t"; exit 1 }
 
+# A base: o mesmo instalador pela conta do runner, para separar o que é da conta padrão do que é do instalador.
+$inicio = Get-Date
+$p = Start-Process -FilePath $Instalador -ArgumentList '/S' -Wait -PassThru
+$base = Get-ChildItem -Path $env:LOCALAPPDATA -Recurse -Depth 2 -Filter '*.exe' -ErrorAction SilentlyContinue | Where-Object { $_.FullName -match 'Tenancy' }
+Write-Host "== base (conta do runner): saiu com $($p.ExitCode) em $([math]::Round(((Get-Date) - $inicio).TotalSeconds, 1)) s; achou: $($base.FullName -join ', ')"
+$des = $base | Where-Object { $_.Name -eq 'uninstall.exe' } | Select-Object -First 1
+if ($des) { Start-Process -FilePath $des.FullName -ArgumentList '/S' -Wait | Out-Null; Start-Sleep 5 }
+
 # A conta padrão (fora do grupo Administradores).
 $nome = 'Lia Área'
 # 14 caracteres: acima disso o net user pergunta (S/N) e o CI pararia esperando.
