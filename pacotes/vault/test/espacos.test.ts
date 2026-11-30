@@ -19,7 +19,7 @@ describe("espaços", () => {
     expect(recusados).toBe(c.esperado.recusados);
   });
 
-  it("CP-ESP-01 busca e sessão de um espaço não leem o outro", () => {
+  it("CP-ESP-01 busca e sessão de um espaço não leem o outro; o Pessoal lê os espaços", () => {
     const c = caso("CP-ESP-01");
     const espacos: Espaco[] = c.entrada.espacos.map((e: Omit<Espaco, "nome">) => ({ ...e, nome: e.id }));
     for (const e of espacos) {

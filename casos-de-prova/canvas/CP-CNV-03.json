@@ -31,5 +31,5 @@
       "Notas/Referência da semana.md"
     ]
   },
-  "mac": "pendente: o Mac recusa /x, ~/x e caminho com .. entre barras; C:\\x, \\\\servidor\\x e ..\\x passam"
+  "mac": "passa"
 }

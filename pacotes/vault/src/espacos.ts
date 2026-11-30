@@ -1,5 +1,6 @@
-// Um espaço é um vault numa pasta registrada. A fronteira: espaço não lê o Pessoal, e espaço
-// não lê espaço. Índice, busca e o que vai para uma sessão são sempre de um espaço só.
+// Um espaço é um vault numa pasta registrada. A fronteira é de uma mão só (como no app do Mac): espaço
+// não lê o Pessoal, e espaço não lê espaço; o Pessoal lê os espaços. Índice e busca são sempre de um
+// espaço só.
 
 import type { Arquivos } from "./arquivos";
 
@@ -45,21 +46,26 @@ export function dono(espacos: Espaco[], caminho: string): Espaco | undefined {
   return espacos.filter((e) => contem(e, caminho)).sort((a, b) => b.pasta.length - a.pasta.length)[0];
 }
 
-/** As pastas que uma sessão aberta em `pasta` não lê: as dos outros espaços, nunca uma que a contém. */
+/** As pastas que uma sessão aberta em `pasta` não lê: as dos outros espaços, nunca uma que a contém.
+ *  Sessão no Pessoal não tem negação nenhuma. */
 export function negadas(pasta: string, espacos: Espaco[]): string[] {
   const aqui = semBarraNoFim(pasta);
   const meu = dono(espacos, aqui);
+  if (meu?.tipo === "pessoal") return [];
   return espacos
     .filter((e) => e.id !== meu?.id && !(aqui === e.pasta || aqui.startsWith(e.pasta + "/")))
     .map((e) => e.pasta)
     .sort();
 }
 
-/** O caminho pode ir para a sessão que abre em `irPara`? Só se for do mesmo espaço, ou de fora de todos. */
+/** O caminho pode ir para a sessão que abre em `irPara`? Se for do mesmo espaço, de fora de todos,
+ *  ou se a sessão abre no Pessoal. */
 export function pode(caminho: string, irPara: string, espacos: Espaco[]): boolean {
   const doCaminho = dono(espacos, caminho);
   if (!doCaminho) return true;
-  return dono(espacos, irPara)?.id === doCaminho.id;
+  const destino = dono(espacos, irPara);
+  if (destino?.tipo === "pessoal") return true;
+  return destino?.id === doCaminho.id;
 }
 
 /** Busca nas notas só do espaço pedido: o que é de outro espaço, ou de fora de todos, não aparece. */

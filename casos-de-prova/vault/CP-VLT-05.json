@@ -20,5 +20,5 @@
       "Ce\u0301rebro de exemplo/A\u0301rea/nota.md": "depois\n"
     }
   },
-  "mac": "pendente: o Mac guarda o caminho em NFC s\u00f3 no \u00edndice; abrir e gravar NFD e NFC depende do APFS, e num disco que n\u00e3o normaliza (ext4) ele n\u00e3o acha"
+  "mac": "passa"
 }
