@@ -48,7 +48,15 @@ Passo 'instalar (silencioso, como a conta padrão)'
 $codigo = ComoLia $Instalador @('/S')
 if ($codigo -ne 0) { Falha "o instalador saiu com $codigo" }
 $app = AcharOApp
-if (-not $app) { Falha "o app não apareceu em $local" }
+if (-not $app) {
+  # Onde ele foi parar: os perfis, Program Files e as chaves de desinstalar.
+  Get-ChildItem -Path 'C:\Users\*\AppData\Local', 'C:\Program Files', 'C:\Program Files (x86)' -Recurse -Depth 3 -Filter '*.exe' -ErrorAction SilentlyContinue |
+    Where-Object { $_.FullName -match 'Tenancy|novasce' } | ForEach-Object { Write-Host "achado: $($_.FullName)" }
+  Get-ChildItem 'Registry::HKEY_USERS\*\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' -ErrorAction SilentlyContinue |
+    Where-Object { $_.PSChildName -match 'Tenancy' } | ForEach-Object { Write-Host "chave: $($_.Name)" }
+  Get-Process | Where-Object { $_.Name -match 'Tenancy|novasce|setup' } | ForEach-Object { Write-Host "processo: $($_.Name) $($_.Id)" }
+  Falha "o app não apareceu em $local"
+}
 $pasta = $app.DirectoryName
 Passo "instalado em '$pasta' ($([math]::Round($app.Length / 1MB, 1)) MB)"
 if (-not (Test-Path (Join-Path $pasta 'uninstall.exe'))) { Falha 'sem o desinstalador' }
