@@ -20,5 +20,5 @@
       "nova": "# Sexta-feira, 23 de outubro\n\n<!-- jarvis:briefing -->\nBom dia.\n<!-- /jarvis:briefing -->\n"
     }
   },
-  "mac": "pendente: o Mac parte a nota por \\n e mistura CRLF com LF (Não tem na 0.17.2)"
+  "mac": "passa"
 }

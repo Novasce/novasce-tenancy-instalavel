@@ -2,7 +2,7 @@
   "id": "CP-ESP-01",
   "contrato": "espacos",
   "familia": "brain",
-  "regra": "Busca e sessão de um espaço não leem o outro",
+  "regra": "Busca e sessão de um espaço não leem o outro nem o Pessoal; o Pessoal lê os espaços (fronteira de uma mão só)",
   "relogio": "2026-10-23T09:00:00-03:00",
   "fuso": "America/Maceio",
   "entrada": {
@@ -35,9 +35,7 @@
       ]
     },
     "negadas": {
-      "pessoal": [
-        "/home/lia/Ateliê de exemplo"
-      ],
+      "pessoal": [],
       "atelie": [
         "/home/lia/Novasce/Pessoal"
       ]
@@ -46,7 +44,7 @@
       {
         "caminho": "/home/lia/Ateliê de exemplo/Notas/Referência da semana.md",
         "irPara": "/home/lia/Novasce/Pessoal",
-        "pode": false
+        "pode": true
       },
       {
         "caminho": "/home/lia/Novasce/Pessoal/Diário/2026-10-23.md",
@@ -65,5 +63,5 @@
       }
     ]
   },
-  "mac": "pendente: negadas e pode batem com a Fronteira do Mac; a busca por conteúdo restrita ao espaço não existe no Mac (a dele é por nome, no índice de cada espaço)"
+  "mac": "passa"
 }
