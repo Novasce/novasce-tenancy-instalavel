@@ -80,8 +80,8 @@ impl SessaoNoJob {
         let mut filho = cmd.spawn()?;
         let raiz = filho.id();
         let ok = unsafe { AssignProcessToJobObject(job.0, filho.as_raw_handle() as HANDLE) } != 0;
-        if !ok || retomar(raiz).is_err() {
-            let e = io::Error::last_os_error();
+        let falha = if !ok { Some(io::Error::last_os_error()) } else { retomar(raiz).err() };
+        if let Some(e) = falha {
             let _ = filho.kill();
             let _ = filho.wait();
             return Err(e);
@@ -111,14 +111,28 @@ impl SessaoNoJob {
         if !ok {
             return vec![];
         }
-        let lista = unsafe { &*(buf.as_ptr() as *const JOBOBJECT_BASIC_PROCESS_ID_LIST) };
-        let n = (lista.NumberOfProcessIdsInList as usize).min(MAX);
-        let ids = unsafe { std::slice::from_raw_parts(lista.ProcessIdList.as_ptr(), n) };
+        // Os ids lidos pelo ponteiro do buffer inteiro (não pelo campo de um elemento da struct) e pelo deslocamento
+        // de verdade do campo: vale em 32 e 64 bits.
+        let base = buf.as_ptr() as *const u8;
+        let lista = base as *const JOBOBJECT_BASIC_PROCESS_ID_LIST;
+        let deslocamento = std::mem::offset_of!(JOBOBJECT_BASIC_PROCESS_ID_LIST, ProcessIdList);
+        let cabem = (tamanho as usize - deslocamento) / size_of::<usize>();
+        let n = (unsafe { (*lista).NumberOfProcessIdsInList } as usize).min(cabem);
+        let ids = unsafe { std::slice::from_raw_parts(base.add(deslocamento) as *const usize, n) };
         ids.iter().map(|p| *p as u32).collect()
     }
 
-    /// Quantos processos do job estão vivos.
+    /// Quantos processos do job estão vivos (zero também quando a consulta falha; o encerrar usa `vivos_ou_todos`).
     pub fn vivos(&self) -> u32 {
+        self.contar().unwrap_or(0)
+    }
+
+    /// Na dúvida, vivo: a consulta que falha não pode pular o encerrar à força e prender o `wait`.
+    fn vivos_ou_todos(&self) -> u32 {
+        self.contar().unwrap_or(u32::MAX)
+    }
+
+    fn contar(&self) -> Option<u32> {
         let mut info: JOBOBJECT_BASIC_ACCOUNTING_INFORMATION = unsafe { zeroed() };
         let ok = unsafe {
             QueryInformationJobObject(
@@ -129,7 +143,7 @@ impl SessaoNoJob {
                 std::ptr::null_mut(),
             )
         } != 0;
-        if ok { info.ActiveProcesses } else { 0 }
+        ok.then_some(info.ActiveProcesses)
     }
 
     /// Pede, espera até `prazo` olhando a cada 100 ms e só então força. Recusa se o app estiver no job.
@@ -141,11 +155,11 @@ impl SessaoNoJob {
         }
         let inicio = Instant::now();
         let pediu = unsafe { GenerateConsoleCtrlEvent(CTRL_BREAK_EVENT, self.raiz) } != 0;
-        while inicio.elapsed() < prazo && self.vivos() > 0 {
+        while inicio.elapsed() < prazo && self.vivos_ou_todos() > 0 {
             sleep(Duration::from_millis(100));
         }
         let mut forcou = false;
-        if self.vivos() > 0 {
+        if self.vivos_ou_todos() > 0 {
             forcou = true;
             unsafe { TerminateJobObject(self.job.0, 1) };
             let ate = Instant::now() + Duration::from_secs(1);

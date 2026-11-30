@@ -51,8 +51,10 @@ fn w3_encerra_a_arvore_inteira_em_ate_3s() {
     assert!(processos::vivo(eu), "o app caiu junto");
 }
 
+/// O PowerShell não sai com o Ctrl+Break (medido no CI em 30/11): o prazo força, dentro da régua. O pedido que a CLI
+/// atende dentro do ConPTY é o Ctrl+C escrito no terminal (P3); aqui fica a régua do prazo.
 #[test]
-fn w3_quem_obedece_sai_sem_forcar() {
+fn w3_sem_obedecer_o_prazo_forca_na_regua() {
     let mut c = Command::new("powershell");
     c.args(["-NoProfile", "-Command", "Start-Sleep 300"]).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
     let mut s = SessaoNoJob::abrir(&mut c, "teste-w3-obedece").expect("abrir");
@@ -61,15 +63,18 @@ fn w3_quem_obedece_sai_sem_forcar() {
     let r = s.encerrar(PRAZO_PADRAO).expect("encerrar");
     println!("W3: só o PowerShell, pediu={}, forçou={}, levou={} ms", r.pediu, r.forcou, r.levou.as_millis());
     assert_eq!(r.sobraram, 0);
+    assert!(r.forcou || r.levou < PRAZO_PADRAO, "nem saiu sozinho nem foi forçado");
     // Sem console em comum o Ctrl+Break não chega e o prazo força: os dois jeitos terminam dentro da régua.
     assert!(r.levou <= PRAZO_PADRAO + Duration::from_millis(1500));
 }
 
 #[test]
 fn w3_a_marca_da_sessao_vai_no_ambiente() {
+    // O cmd grava a marca que recebeu num arquivo: a saída não depende do console de ninguém.
+    let arquivo = std::env::temp_dir().join(format!("w3-marca-{}.txt", std::process::id()));
+    let _ = std::fs::remove_file(&arquivo);
     let mut c = Command::new("cmd");
-    c.args(["/c", "echo %TENANCY_SESSAO%"]).stdin(Stdio::null()).stdout(Stdio::piped());
-    // O `cmd` sai sozinho: a sessão no job, a saída pela raiz.
+    c.args(["/c", &format!("echo %TENANCY_SESSAO%> \"{}\"", arquivo.display())]).stdin(Stdio::null()).stdout(Stdio::null());
     let mut s = SessaoNoJob::abrir(&mut c, "marca-w3").expect("abrir");
     let ate = Instant::now() + Duration::from_secs(10);
     while s.vivos() > 0 && Instant::now() < ate {
@@ -77,4 +82,8 @@ fn w3_a_marca_da_sessao_vai_no_ambiente() {
     }
     let r = s.encerrar(Duration::from_millis(100)).expect("encerrar");
     assert_eq!(r.sobraram, 0);
+    let lida = std::fs::read_to_string(&arquivo).expect("o cmd não gravou a marca");
+    assert_eq!(lida.trim(), "marca-w3");
+    let _ = std::fs::remove_file(&arquivo);
+    println!("W3: a sessão recebeu TENANCY_SESSAO=marca-w3");
 }

@@ -5,8 +5,9 @@
 #
 # Parte 1 (decide o portão), pela conta do runner: instala em silêncio no AppData\Local dela, só com chave em HKCU,
 # com o manifesto que não pede administrador (asInvoker), e o Pessoal fica igual depois de desinstalar e reinstalar.
-# Parte 2 (só registra), por uma conta padrão com espaço e acento no nome, criada aqui. O Start-Process com outra conta
-# herda o ambiente do runner: o ambiente dela é posto à mão. A prova com a tela e o SmartScreen continua sendo da pessoa.
+# Parte 2 (decide também), por uma conta padrão com espaço e acento no nome, criada aqui: o instalador põe o app no
+# AppData\Local dela. O Start-Process com outra conta herda o ambiente do runner: o dela é posto à mão. A prova com a
+# tela e o SmartScreen continua sendo da pessoa.
 # Nada aqui é segredo: a senha da conta de teste nasce aleatória a cada rodada e morre com a máquina.
 param([Parameter(Mandatory = $true)][string]$Instalador)
 $ErrorActionPreference = 'Stop'
@@ -58,7 +59,7 @@ if ($p.ExitCode -ne 0 -or -not (AcharOApp $env:LOCALAPPDATA)) { Falha 'a reinsta
 if ($antes -ne (Get-FileHash (Join-Path $pessoal 'Diário\2026-10-23.md')).Hash) { Falha 'o Pessoal mudou na reinstalação' }
 Write-Host "W1: instalado no AppData\Local sem administrador (asInvoker, só HKCU), desinstalado e reinstalado; o Pessoal ficou igual"
 
-# ---------- Parte 2: só registra ----------
+# ---------- Parte 2: a conta padrão ----------
 try {
   $nome = 'Lia Área'
   # 14 caracteres: acima disso o net user pergunta (S/N) e o CI pararia esperando.
@@ -78,9 +79,11 @@ try {
   Write-Host "   perfil: $perfil; nos Administradores: $($admins -match [regex]::Escape($nome))"
   $achado = Get-ChildItem -Path "$perfil\AppData\Local\Tenancy" -Filter '*.exe' -ErrorAction SilentlyContinue | Where-Object { $_.Name -notmatch '^uninstall' }
   Write-Host "   app da conta padrão: $(if ($achado) { $achado.FullName } else { 'não instalou' })"
-  Write-Host "W1 (conta padrão '$nome', só registro):"
+  if ($admins -match [regex]::Escape($nome)) { Falha 'a conta de teste caiu nos Administradores' }
+  if (-not $achado) { Falha "a conta padrão não instalou em $perfil\AppData\Local" }
+  Write-Host "W1 (conta padrão '$nome'): instalou sem administrador; o que o cmd dela viu:"
   if (Test-Path $saida) { Get-Content $saida | ForEach-Object { Write-Host "   $_" } } else { Write-Host '   sem saída' }
 } catch {
-  Write-Host "W1 (conta padrão, só registro): $($_.Exception.Message)"
+  Falha "conta padrão: $($_.Exception.Message)"
 }
 exit 0
