@@ -26,9 +26,12 @@ fn w2_tamanho_acompanha_a_tela_e_as_cores_chegam() {
     assert!(t.esperar("tam=140x40", Duration::from_secs(15)), "o tamanho não acompanhou; cru: {}", t.amostra(600));
     let bruto = t.saida();
     assert!(bruto.contains("vermelho"));
-    // O vermelho chega como sequência VT (31 ou 91), não como atributo de console.
-    assert!(bruto.contains("\u{1b}[31m") || bruto.contains("\u{1b}[91m") || bruto.contains(";31m") || bruto.contains(";91m"),
-            "a cor não veio em VT");
+    // O vermelho chega como sequência VT (SGR com 31, 91 ou 38;...), não como atributo de console.
+    let i = bruto.find("vermelho").unwrap();
+    let antes = &bruto[bruto[..i].char_indices().rev().nth(80).map(|(k, _)| k).unwrap_or(0)..i];
+    let vermelho = antes.split('\u{1b}').filter_map(|seq| seq.strip_prefix('[')).filter_map(|seq| seq.split('m').next().filter(|_| seq.contains('m')))
+        .any(|p| p.split(';').any(|n| n == "31" || n == "91") || p.starts_with("38;"));
+    assert!(vermelho, "a cor não veio em VT; antes da palavra: {}", antes.escape_debug());
     println!("W2: tamanho 100x30 e depois 140x40, vermelho em VT ({} bytes)", t.bytes());
     t.encerrar();
 }
