@@ -1,0 +1,290 @@
+//! A árvore de uma sessão num Job Object. Tudo o que a sessão abrir (a CLI, o shell dela, o que eles abrirem) nasce no
+//! mesmo job, e encerrar a sessão é encerrar o job: no Windows não há SIGTERM para a árvore.
+//!
+//! Encerrar: primeiro pede (Ctrl+Break ao grupo da raiz, que nasce com grupo próprio), olha a cada 100 ms até o prazo e
+//! só então força (`TerminateJobObject`). O job leva `KILL_ON_JOB_CLOSE`: se o app cair, a árvore cai junto.
+
+use std::ffi::c_void;
+use std::io;
+use std::mem::{size_of, zeroed};
+use std::os::windows::io::AsRawHandle;
+use std::os::windows::process::CommandExt;
+use std::process::{Child, Command};
+use std::thread::sleep;
+use std::time::{Duration, Instant};
+
+use windows_sys::Win32::Foundation::{CloseHandle, HANDLE, INVALID_HANDLE_VALUE, STILL_ACTIVE};
+use windows_sys::Win32::System::Console::{GenerateConsoleCtrlEvent, CTRL_BREAK_EVENT};
+use windows_sys::Win32::System::Diagnostics::ToolHelp::{
+    CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, Thread32First, Thread32Next, PROCESSENTRY32W,
+    TH32CS_SNAPPROCESS, TH32CS_SNAPTHREAD, THREADENTRY32,
+};
+use windows_sys::Win32::System::JobObjects::{
+    AssignProcessToJobObject, CreateJobObjectW, JobObjectBasicAccountingInformation, JobObjectBasicProcessIdList,
+    JobObjectExtendedLimitInformation, QueryInformationJobObject, SetInformationJobObject, TerminateJobObject,
+    JOBOBJECT_BASIC_ACCOUNTING_INFORMATION, JOBOBJECT_BASIC_PROCESS_ID_LIST, JOBOBJECT_EXTENDED_LIMIT_INFORMATION,
+    JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
+};
+use windows_sys::Win32::System::Threading::{
+    GetCurrentProcessId, GetExitCodeProcess, OpenProcess, OpenThread, ResumeThread, CREATE_NEW_PROCESS_GROUP,
+    CREATE_SUSPENDED, PROCESS_QUERY_LIMITED_INFORMATION, THREAD_SUSPEND_RESUME,
+};
+
+/// A marca que o app põe em toda sessão (a mesma do Linux e do Mac).
+pub const MARCA: &str = "TENANCY_SESSAO";
+
+/// Quanto a sessão tem para sair sozinha depois do pedido (a mesma régua do CP-PRC-02).
+pub const PRAZO_PADRAO: Duration = Duration::from_secs(3);
+
+struct Job(HANDLE);
+
+// O handle do job é do processo inteiro; quem usa é a `SessaoNoJob`, uma thread por vez.
+unsafe impl Send for Job {}
+
+impl Drop for Job {
+    fn drop(&mut self) {
+        unsafe { CloseHandle(self.0) };
+    }
+}
+
+/// O que o encerrar fez, para a tela e para o registro.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Encerramento {
+    /// O Ctrl+Break chegou ao grupo (sem console em comum, não chega, e o prazo corre igual).
+    pub pediu: bool,
+    /// Passou do prazo e o job foi encerrado à força.
+    pub forcou: bool,
+    pub levou: Duration,
+    /// Processos do job ainda vivos no fim (o esperado é zero).
+    pub sobraram: u32,
+}
+
+/// Uma sessão com a árvore dela num job.
+pub struct SessaoNoJob {
+    job: Job,
+    filho: Child,
+    raiz: u32,
+}
+
+/// O app e os pais dele nunca são alvo: o job que os contiver não é encerrado.
+pub fn pode_encerrar(pids_do_job: &[u32], eu: u32, pais: &[u32]) -> bool {
+    !pids_do_job.iter().any(|p| *p == eu || pais.contains(p))
+}
+
+impl SessaoNoJob {
+    /// Abre o comando com a marca da sessão, num grupo próprio e já dentro do job: nasce suspenso, entra no job e só
+    /// então anda, para nada da árvore escapar.
+    pub fn abrir(cmd: &mut Command, marca: &str) -> io::Result<Self> {
+        let job = criar_job()?;
+        cmd.env(MARCA, marca).creation_flags(CREATE_NEW_PROCESS_GROUP | CREATE_SUSPENDED);
+        let mut filho = cmd.spawn()?;
+        let raiz = filho.id();
+        let ok = unsafe { AssignProcessToJobObject(job.0, filho.as_raw_handle() as HANDLE) } != 0;
+        let falha = if !ok { Some(io::Error::last_os_error()) } else { retomar(raiz).err() };
+        if let Some(e) = falha {
+            let _ = filho.kill();
+            let _ = filho.wait();
+            return Err(e);
+        }
+        Ok(SessaoNoJob { job, filho, raiz })
+    }
+
+    pub fn raiz(&self) -> u32 {
+        self.raiz
+    }
+
+    /// Os processos do job agora.
+    pub fn pids(&self) -> Vec<u32> {
+        // Cabeçalho (dois u32) e até 4096 ids; no Windows de 64 bits cada id ocupa um usize.
+        const MAX: usize = 4096;
+        let mut buf = vec![0usize; 1 + MAX];
+        let tamanho = (buf.len() * size_of::<usize>()) as u32;
+        let ok = unsafe {
+            QueryInformationJobObject(
+                self.job.0,
+                JobObjectBasicProcessIdList,
+                buf.as_mut_ptr() as *mut c_void,
+                tamanho,
+                std::ptr::null_mut(),
+            )
+        } != 0;
+        if !ok {
+            return vec![];
+        }
+        // Os ids lidos pelo ponteiro do buffer inteiro (não pelo campo de um elemento da struct) e pelo deslocamento
+        // de verdade do campo: vale em 32 e 64 bits.
+        let base = buf.as_ptr() as *const u8;
+        let lista = base as *const JOBOBJECT_BASIC_PROCESS_ID_LIST;
+        let deslocamento = std::mem::offset_of!(JOBOBJECT_BASIC_PROCESS_ID_LIST, ProcessIdList);
+        let cabem = (tamanho as usize - deslocamento) / size_of::<usize>();
+        let n = (unsafe { (*lista).NumberOfProcessIdsInList } as usize).min(cabem);
+        let ids = unsafe { std::slice::from_raw_parts(base.add(deslocamento) as *const usize, n) };
+        ids.iter().map(|p| *p as u32).collect()
+    }
+
+    /// Quantos processos do job estão vivos (zero também quando a consulta falha; o encerrar usa `vivos_ou_todos`).
+    pub fn vivos(&self) -> u32 {
+        self.contar().unwrap_or(0)
+    }
+
+    /// Na dúvida, vivo: a consulta que falha não pode pular o encerrar à força e prender o `wait`.
+    fn vivos_ou_todos(&self) -> u32 {
+        self.contar().unwrap_or(u32::MAX)
+    }
+
+    fn contar(&self) -> Option<u32> {
+        let mut info: JOBOBJECT_BASIC_ACCOUNTING_INFORMATION = unsafe { zeroed() };
+        let ok = unsafe {
+            QueryInformationJobObject(
+                self.job.0,
+                JobObjectBasicAccountingInformation,
+                &mut info as *mut _ as *mut c_void,
+                size_of::<JOBOBJECT_BASIC_ACCOUNTING_INFORMATION>() as u32,
+                std::ptr::null_mut(),
+            )
+        } != 0;
+        ok.then_some(info.ActiveProcesses)
+    }
+
+    /// Pede, espera até `prazo` olhando a cada 100 ms e só então força. Recusa se o app estiver no job.
+    pub fn encerrar(&mut self, prazo: Duration) -> io::Result<Encerramento> {
+        let eu = unsafe { GetCurrentProcessId() };
+        let pais = pais_de(eu);
+        if !pode_encerrar(&self.pids(), eu, &pais) {
+            return Err(io::Error::new(io::ErrorKind::PermissionDenied, "o app está na árvore da sessão: não encerra"));
+        }
+        let inicio = Instant::now();
+        let pediu = unsafe { GenerateConsoleCtrlEvent(CTRL_BREAK_EVENT, self.raiz) } != 0;
+        while inicio.elapsed() < prazo && self.vivos_ou_todos() > 0 {
+            sleep(Duration::from_millis(100));
+        }
+        let mut forcou = false;
+        if self.vivos_ou_todos() > 0 {
+            forcou = true;
+            unsafe { TerminateJobObject(self.job.0, 1) };
+            let ate = Instant::now() + Duration::from_secs(1);
+            while Instant::now() < ate && self.vivos() > 0 {
+                sleep(Duration::from_millis(20));
+            }
+        }
+        let _ = self.filho.wait();
+        Ok(Encerramento { pediu, forcou, levou: inicio.elapsed(), sobraram: self.vivos() })
+    }
+}
+
+fn criar_job() -> io::Result<Job> {
+    let h = unsafe { CreateJobObjectW(std::ptr::null(), std::ptr::null()) };
+    if h.is_null() {
+        return Err(io::Error::last_os_error());
+    }
+    let job = Job(h);
+    let mut info: JOBOBJECT_EXTENDED_LIMIT_INFORMATION = unsafe { zeroed() };
+    info.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+    let ok = unsafe {
+        SetInformationJobObject(
+            job.0,
+            JobObjectExtendedLimitInformation,
+            &info as *const _ as *const c_void,
+            size_of::<JOBOBJECT_EXTENDED_LIMIT_INFORMATION>() as u32,
+        )
+    } != 0;
+    if !ok {
+        return Err(io::Error::last_os_error());
+    }
+    Ok(job)
+}
+
+/// Solta as threads do processo que nasceu suspenso.
+fn retomar(pid: u32) -> io::Result<()> {
+    let foto = unsafe { CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0) };
+    if foto == INVALID_HANDLE_VALUE {
+        return Err(io::Error::last_os_error());
+    }
+    let mut t: THREADENTRY32 = unsafe { zeroed() };
+    t.dwSize = size_of::<THREADENTRY32>() as u32;
+    let mut soltas = 0;
+    let mut tem = unsafe { Thread32First(foto, &mut t) } != 0;
+    while tem {
+        if t.th32OwnerProcessID == pid {
+            let h = unsafe { OpenThread(THREAD_SUSPEND_RESUME, 0, t.th32ThreadID) };
+            if !h.is_null() {
+                if unsafe { ResumeThread(h) } != u32::MAX {
+                    soltas += 1;
+                }
+                unsafe { CloseHandle(h) };
+            }
+        }
+        tem = unsafe { Thread32Next(foto, &mut t) } != 0;
+    }
+    unsafe { CloseHandle(foto) };
+    if soltas == 0 {
+        return Err(io::Error::new(io::ErrorKind::Other, "nenhuma thread da sessão para soltar"));
+    }
+    Ok(())
+}
+
+/// Um processo do sistema: pid, pai e o executável.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Processo {
+    pub pid: u32,
+    pub ppid: u32,
+    pub exe: String,
+}
+
+/// A tabela de processos do sistema (Toolhelp32).
+pub fn listar() -> Vec<Processo> {
+    let foto = unsafe { CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) };
+    if foto == INVALID_HANDLE_VALUE {
+        return vec![];
+    }
+    let mut p: PROCESSENTRY32W = unsafe { zeroed() };
+    p.dwSize = size_of::<PROCESSENTRY32W>() as u32;
+    let mut saida = vec![];
+    let mut tem = unsafe { Process32FirstW(foto, &mut p) } != 0;
+    while tem {
+        let fim = p.szExeFile.iter().position(|c| *c == 0).unwrap_or(p.szExeFile.len());
+        saida.push(Processo { pid: p.th32ProcessID, ppid: p.th32ParentProcessID, exe: String::from_utf16_lossy(&p.szExeFile[..fim]) });
+        tem = unsafe { Process32NextW(foto, &mut p) } != 0;
+    }
+    unsafe { CloseHandle(foto) };
+    saida
+}
+
+/// Os pais de um processo, do mais perto ao mais longe (sem repetir, para o pid reaproveitado não girar em volta).
+pub fn pais_de(pid: u32) -> Vec<u32> {
+    let tabela = listar();
+    let mut pais = vec![];
+    let mut aqui = pid;
+    while let Some(p) = tabela.iter().find(|p| p.pid == aqui) {
+        if p.ppid == 0 || p.ppid == aqui || pais.contains(&p.ppid) {
+            break;
+        }
+        pais.push(p.ppid);
+        aqui = p.ppid;
+    }
+    pais
+}
+
+/// O processo ainda roda?
+pub fn vivo(pid: u32) -> bool {
+    let h = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid) };
+    if h.is_null() {
+        return false;
+    }
+    let mut codigo = 0u32;
+    let ok = unsafe { GetExitCodeProcess(h, &mut codigo) } != 0;
+    unsafe { CloseHandle(h) };
+    ok && codigo == STILL_ACTIVE as u32
+}
+
+#[cfg(test)]
+mod testes {
+    use super::*;
+
+    #[test]
+    fn o_app_e_os_pais_nunca_sao_alvo() {
+        assert!(!pode_encerrar(&[10, 20], 20, &[]));
+        assert!(!pode_encerrar(&[10, 30], 20, &[30, 40]));
+        assert!(pode_encerrar(&[10, 11], 20, &[30, 40]));
+    }
+}
