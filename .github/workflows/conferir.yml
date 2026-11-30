@@ -86,7 +86,7 @@ jobs:
       - run: cargo test --locked -p tenancy
       # Os portões W2, W3, W4 e a parte de W7 (spec v0.2, seção 7): as mãos do Windows.
       - name: W2, W3, W4 e W7 (mãos do Windows)
-        run: cargo test --locked -p maos-windows -- --nocapture --test-threads=1
+        run: cargo test --locked --no-fail-fast -p maos-windows -- --nocapture --test-threads=1
       - name: W2 com o Claude Code e o Codex de verdade (sem login)
         shell: pwsh
         run: |

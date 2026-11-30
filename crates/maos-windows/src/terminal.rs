@@ -12,7 +12,7 @@ use portable_pty::{native_pty_system, Child, CommandBuilder, MasterPty, PtySize}
 
 pub struct Terminal {
     mestre: Box<dyn MasterPty + Send>,
-    escritor: Box<dyn Write + Send>,
+    escritor: Arc<Mutex<Box<dyn Write + Send>>>,
     filho: Box<dyn Child + Send + Sync>,
     saida: Arc<Mutex<Vec<u8>>>,
 }
@@ -34,14 +34,23 @@ impl Terminal {
         let filho = par.slave.spawn_command(cmd).map_err(|e| format!("spawn: {e}"))?;
         drop(par.slave);
         let mut leitor = par.master.try_clone_reader().map_err(|e| format!("leitor: {e}"))?;
-        let escritor = par.master.take_writer().map_err(|e| format!("escritor: {e}"))?;
+        let escritor = Arc::new(Mutex::new(par.master.take_writer().map_err(|e| format!("escritor: {e}"))?));
         let saida = Arc::new(Mutex::new(Vec::new()));
         let destino = Arc::clone(&saida);
+        let resposta = Arc::clone(&escritor);
         thread::spawn(move || {
             let mut buf = [0u8; 8192];
             while let Ok(n) = leitor.read(&mut buf) {
                 if n == 0 {
                     break;
+                }
+                // O ConPTY pergunta onde está o cursor (ESC [ 6 n) ao abrir e espera a resposta antes de seguir: quem
+                // faz o papel de terminal responde, como o terminal de verdade faria.
+                if buf[..n].windows(4).any(|w| w == b"\x1b[6n") {
+                    if let Ok(mut e) = resposta.lock() {
+                        let _ = e.write_all(b"\x1b[1;1R");
+                        let _ = e.flush();
+                    }
                 }
                 destino.lock().unwrap().extend_from_slice(&buf[..n]);
             }
@@ -50,8 +59,14 @@ impl Terminal {
     }
 
     pub fn escrever(&mut self, dados: &[u8]) -> std::io::Result<()> {
-        self.escritor.write_all(dados)?;
-        self.escritor.flush()
+        let mut e = self.escritor.lock().unwrap();
+        e.write_all(dados)?;
+        e.flush()
+    }
+
+    /// O começo da saída crua, com os bytes de controle à vista: para a mensagem de falha.
+    pub fn amostra(&self, quantos: usize) -> String {
+        self.saida().chars().take(quantos).flat_map(|c| c.escape_debug()).collect()
     }
 
     pub fn redimensionar(&self, colunas: u16, linhas: u16) -> Result<(), String> {

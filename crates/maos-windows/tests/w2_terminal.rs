@@ -21,9 +21,9 @@ fn w2_tamanho_acompanha_a_tela_e_as_cores_chegam() {
         100,
         30,
     );
-    assert!(t.esperar("tam=100x30", Duration::from_secs(30)), "sem o tamanho inicial: {:?}", limpo(&t.saida()));
+    assert!(t.esperar("tam=100x30", Duration::from_secs(30)), "sem o tamanho inicial; cru: {}", t.amostra(300));
     t.redimensionar(140, 40).expect("redimensionar");
-    assert!(t.esperar("tam=140x40", Duration::from_secs(15)), "o tamanho não acompanhou: {:?}", limpo(&t.saida()));
+    assert!(t.esperar("tam=140x40", Duration::from_secs(15)), "o tamanho não acompanhou; cru: {}", t.amostra(600));
     let bruto = t.saida();
     assert!(bruto.contains("vermelho"));
     // O vermelho chega como sequência VT (31 ou 91), não como atributo de console.
@@ -39,7 +39,7 @@ fn w2_modo_cru_uma_tecla_sem_enter() {
     // Espera o PowerShell subir antes da tecla.
     sleep(Duration::from_secs(4));
     t.escrever(b"x").expect("escrever");
-    assert!(t.esperar("tecla=x", Duration::from_secs(20)), "a tecla não chegou sem Enter: {:?}", limpo(&t.saida()));
+    assert!(t.esperar("tecla=x", Duration::from_secs(20)), "a tecla não chegou sem Enter; cru: {}", t.amostra(300));
     println!("W2: uma tecla sem Enter chegou ao programa (modo cru)");
     t.encerrar();
 }
@@ -63,7 +63,7 @@ fn w2_colar_10_mil_linhas_chegam_inteiras() {
         }
     }
     t.escrever(b"FIM\r").expect("fim");
-    assert!(t.esperar("linhas=10000", Duration::from_secs(120)), "não chegaram as 10 mil: {:?}", limpo(&t.saida()).chars().rev().take(200).collect::<String>());
+    assert!(t.esperar("linhas=10000", Duration::from_secs(120)), "não chegaram as 10 mil; {} bytes, fim limpo: {:?}", t.bytes(), limpo(&t.saida()).chars().rev().take(200).collect::<String>());
     println!("W2: 10 mil linhas coladas chegaram inteiras em {} ms", inicio.elapsed().as_millis());
     t.encerrar();
 }
