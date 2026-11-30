@@ -1,6 +1,7 @@
 //! W3 (spec v0.2, seção 7): encerrar a árvore inteira de uma sessão pelo Job Object em até 3 s; o app nunca é alvo.
 #![cfg(windows)]
 
+use std::os::windows::process::CommandExt;
 use std::process::{Command, Stdio};
 use std::thread::sleep;
 use std::time::{Duration, Instant};
@@ -74,7 +75,8 @@ fn w3_a_marca_da_sessao_vai_no_ambiente() {
     let arquivo = std::env::temp_dir().join(format!("w3-marca-{}.txt", std::process::id()));
     let _ = std::fs::remove_file(&arquivo);
     let mut c = Command::new("cmd");
-    c.args(["/c", &format!("echo %TENANCY_SESSAO%> \"{}\"", arquivo.display())]).stdin(Stdio::null()).stdout(Stdio::null());
+    // A linha do cmd vai crua: o Rust escaparia as aspas com \", que o cmd não entende.
+    c.raw_arg(format!("/c \"echo %TENANCY_SESSAO%> \"{}\"\"", arquivo.display())).stdin(Stdio::null()).stdout(Stdio::null());
     let mut s = SessaoNoJob::abrir(&mut c, "marca-w3").expect("abrir");
     let ate = Instant::now() + Duration::from_secs(10);
     while s.vivos() > 0 && Instant::now() < ate {
