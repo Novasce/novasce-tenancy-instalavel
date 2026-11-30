@@ -8,6 +8,10 @@
 param([Parameter(Mandatory = $true)][string]$Instalador)
 $ErrorActionPreference = 'Stop'
 $Instalador = (Resolve-Path $Instalador).Path
+# A conta padrão não lê a pasta de trabalho do runner: o instalador vai para a pasta pública, como um download.
+$publico = 'C:\Users\Public\Tenancy-instalador.exe'
+Copy-Item $Instalador $publico -Force
+$Instalador = $publico
 
 function Passo([string]$t) { Write-Host "== $t" }
 function Falha([string]$t) { Write-Host "W1 FALHOU: $t"; exit 1 }
@@ -28,8 +32,18 @@ Passo "conta padrão '$nome' criada (Users, fora dos Administradores)"
 # Roda como a conta padrão, com o perfil dela, e espera. Sem UAC possível: se o instalador pedisse administrador,
 # ele sairia com erro aqui, sem ninguém para clicar.
 function ComoLia([string]$exe, [string[]]$argumentos) {
-  $p = Start-Process -FilePath $exe -ArgumentList $argumentos -Credential $cred -LoadUserProfile -Wait -PassThru -WindowStyle Hidden
-  return $p.ExitCode
+  # Pelo cmd da conta, que grava o código de saída de verdade num arquivo público (o ExitCode do Start-Process com
+  # outra conta nem sempre chega).
+  $codigo = 'C:\Users\Public\w1-codigo.txt'
+  Remove-Item $codigo -ErrorAction SilentlyContinue
+  $linha = '/c ""' + $exe + '" ' + ($argumentos -join ' ') + ' & echo !errorlevel! > "' + $codigo + '""'
+  $inicio = Get-Date
+  Start-Process -FilePath 'cmd.exe' -ArgumentList @('/v:on', $linha) -Credential $cred -LoadUserProfile -Wait -WindowStyle Hidden -WorkingDirectory 'C:\Users\Public'
+  $segundos = [math]::Round(((Get-Date) - $inicio).TotalSeconds, 1)
+  $lido = if (Test-Path $codigo) { (Get-Content $codigo -Raw).Trim() } else { 'sem código' }
+  Write-Host "   ($([IO.Path]::GetFileName($exe)) $($argumentos -join ' '): saiu com $lido em $segundos s)"
+  if ($lido -match '^\d+$') { return [int]$lido }
+  return -1
 }
 
 # O perfil da conta nasce no primeiro processo dela.
