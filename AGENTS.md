@@ -68,7 +68,7 @@ O CI deste repositório (público, sem custo) roda em todo PR: `segredos`, `web`
 - **ConPTY pergunta pelo cursor ao abrir** (`ESC [ 6 n`) e não segue até ouvir a resposta: quem lê a saída responde `ESC [ 1 ; 1 R` (`maos_windows::terminal`). Sem isso, nada chega do programa.
 - **Sessão no Windows é um Job Object:** o processo nasce suspenso (`CREATE_SUSPENDED`), entra no job e só então anda; o Ctrl+Break chega ao grupo (`CREATE_NEW_PROCESS_GROUP`), mas o PowerShell e o `ping` não saem com ele, e o prazo de 3 s força pelo `TerminateJobObject`.
 - **Pasta acima de 260 caracteres:** criar, gravar e ler passam (o Rust usa o caminho longo sozinho), mas um programa não abre com a pasta de trabalho lá dentro (`os error 267`, medido no W7): a sessão precisa de outro jeito para essas pastas.
-- **O instalador por outra conta no CI** (`Start-Process -Credential`, sem sessão de tela) sai com 0 sem instalar: o W1 decide pela conta do runner (manifesto `asInvoker`, só HKCU) e só registra a conta padrão; a prova numa conta padrão de verdade é da pessoa.
+- **O instalador por outra conta no CI** (`Start-Process -Credential`) herda o ambiente do runner: o `LOCALAPPDATA` aponta para a pasta dele e o NSIS sai com 0 sem instalar ("Access is denied"). O W1 decide pela conta do runner (manifesto `asInvoker`, só HKCU) e, na conta padrão, põe o ambiente dela à mão antes do instalador.
 - **No CI do Windows, `--no-fail-fast`:** sem ele, o cargo para no primeiro arquivo de teste que falha e os outros portões nem rodam.
 
 ## Convenções

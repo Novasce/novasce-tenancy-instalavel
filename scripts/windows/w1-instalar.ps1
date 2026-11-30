@@ -5,8 +5,8 @@
 #
 # Parte 1 (decide o portão), pela conta do runner: instala em silêncio no AppData\Local dela, só com chave em HKCU,
 # com o manifesto que não pede administrador (asInvoker), e o Pessoal fica igual depois de desinstalar e reinstalar.
-# Parte 2 (só registra), por uma conta padrão com espaço e acento no nome, criada aqui: em 30/11 o instalador saiu com 0
-# sem instalar por ela (CreateProcessWithLogonW, sem sessão de tela); a prova numa conta padrão de verdade é da pessoa.
+# Parte 2 (só registra), por uma conta padrão com espaço e acento no nome, criada aqui. O Start-Process com outra conta
+# herda o ambiente do runner: o ambiente dela é posto à mão. A prova com a tela e o SmartScreen continua sendo da pessoa.
 # Nada aqui é segredo: a senha da conta de teste nasce aleatória a cada rodada e morre com a máquina.
 param([Parameter(Mandatory = $true)][string]$Instalador)
 $ErrorActionPreference = 'Stop'
@@ -66,9 +66,18 @@ try {
   & net.exe user $nome $senha /add /expires:never | Out-Null
   $cred = New-Object System.Management.Automation.PSCredential(".\$nome", (ConvertTo-SecureString $senha -AsPlainText -Force))
   Copy-Item $Instalador 'C:\Users\Public\Tenancy-instalador.exe' -Force
+  # O Start-Process com outra conta herda o ambiente do runner (o LOCALAPPDATA dele: "Access is denied"). O perfil
+  # nasce no primeiro processo; depois, o ambiente da conta é posto à mão antes do instalador.
+  Start-Process -FilePath 'cmd.exe' -ArgumentList '/c exit 0' -Credential $cred -LoadUserProfile -Wait -WindowStyle Hidden -WorkingDirectory 'C:\Users\Public'
+  $perfil = (Get-CimInstance Win32_UserProfile | Where-Object { $_.LocalPath -like '*\Lia*' } | Select-Object -First 1).LocalPath
   $saida = 'C:\Users\Public\w1-conta-padrao.txt'
-  $linha = '/c "(echo LOCALAPPDATA=%LOCALAPPDATA% & echo USERPROFILE=%USERPROFILE% & "C:\Users\Public\Tenancy-instalador.exe" /S & echo codigo=!errorlevel! & dir /b "%LOCALAPPDATA%\Tenancy") > "' + $saida + '" 2>&1"'
+  $amb = 'set "USERPROFILE=' + $perfil + '" & set "LOCALAPPDATA=' + $perfil + '\AppData\Local" & set "APPDATA=' + $perfil + '\AppData\Roaming" & set "TEMP=' + $perfil + '\AppData\Local\Temp" & set "TMP=' + $perfil + '\AppData\Local\Temp"'
+  $linha = '/c "(' + $amb + ' & echo LOCALAPPDATA=!LOCALAPPDATA! & "C:\Users\Public\Tenancy-instalador.exe" /S & echo codigo=!errorlevel! & dir /b "!LOCALAPPDATA!\Tenancy") > "' + $saida + '" 2>&1"'
   Start-Process -FilePath 'cmd.exe' -ArgumentList @('/v:on', $linha) -Credential $cred -LoadUserProfile -Wait -WindowStyle Hidden -WorkingDirectory 'C:\Users\Public'
+  $admins = (& net.exe localgroup Administrators) -join ' '
+  Write-Host "   perfil: $perfil; nos Administradores: $($admins -match [regex]::Escape($nome))"
+  $achado = Get-ChildItem -Path "$perfil\AppData\Local\Tenancy" -Filter '*.exe' -ErrorAction SilentlyContinue | Where-Object { $_.Name -notmatch '^uninstall' }
+  Write-Host "   app da conta padrão: $(if ($achado) { $achado.FullName } else { 'não instalou' })"
   Write-Host "W1 (conta padrão '$nome', só registro):"
   if (Test-Path $saida) { Get-Content $saida | ForEach-Object { Write-Host "   $_" } } else { Write-Host '   sem saída' }
 } catch {
