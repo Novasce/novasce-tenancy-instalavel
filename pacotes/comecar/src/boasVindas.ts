@@ -19,29 +19,42 @@ export interface ContextoDasBoasVindas {
   sistema: string;
 }
 
-const PRODUTOS: Record<string, string> = { claude: "Claude", codex: "ChatGPT", agy: "Gemini" };
+const PRODUTOS = new Map([
+  ["claude", "Claude"],
+  ["codex", "ChatGPT"],
+  ["agy", "Gemini"],
+]);
 
 /** O nome do produto da IA; outro id sai como veio. */
 export function produtoDaIa(id: string): string {
-  return PRODUTOS[id] ?? id;
+  return PRODUTOS.get(id) ?? id;
+}
+
+/**
+ * O nome que vem da conta (linha, espaço, nome da pessoa) entra como dado, numa
+ * linha só: quebra e caractere de controle viram espaço, e os espaços repetidos, um.
+ */
+export function umaLinha(texto: string): string {
+  return texto.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/gu, " ").replace(/ {2,}/g, " ").trim();
 }
 
 /** `nenhuma`, `A`, `A e B`, `A, B e C`. */
 export function lista(itens: string[], vazia: string): string {
+  itens = itens.map(umaLinha).filter(Boolean);
   if (itens.length === 0) return vazia;
   if (itens.length === 1) return itens[0];
   return `${itens.slice(0, -1).join(", ")} e ${itens[itens.length - 1]}`;
 }
 
 export function fatosDoApp(c: ContextoDasBoasVindas): string[] {
-  const nome = c.nome?.trim() ?? "";
+  const nome = umaLinha(c.nome ?? "");
   const fatos = [
     !c.conta
       ? "- Nome: sem conta do Tenancy; pergunte o nome."
       : nome
         ? `- Nome: ${nome}, da conta do Tenancy.`
         : "- Nome: a conta do Tenancy não tem nome; pergunte o nome.",
-    `- A sua IA: ${produtoDaIa(c.ia)}.`,
+    `- A sua IA: ${umaLinha(produtoDaIa(c.ia))}.`,
     c.notas === "novas"
       ? "- Suas notas: a pasta Pessoal foi criada agora e ainda não tem notas."
       : "- Suas notas: a pasta Pessoal já existia, com as notas da pessoa.",
@@ -51,7 +64,7 @@ export function fatosDoApp(c: ContextoDasBoasVindas): string[] {
   } else {
     fatos.push("- Linhas e espaços: nenhum, sem conta do Tenancy.");
   }
-  fatos.push(`- Sistema: ${c.sistema}.`);
+  fatos.push(`- Sistema: ${umaLinha(c.sistema)}.`);
   return fatos;
 }
 

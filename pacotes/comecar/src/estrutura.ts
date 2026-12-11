@@ -1,5 +1,7 @@
-// A estrutura das notas: o que vai à IA da Novasce quando a pessoa não tem
-// assinatura. Só números e nomes de pasta saem; nenhum nome de arquivo, nenhum texto.
+// A estrutura das notas, no formato do caso CP-EST: só números e nomes de pasta,
+// nenhum nome de arquivo, nenhum texto. Ainda não é o corpo que a API recebe: a
+// conversão para a rota das boas-vindas entra com o envio, na próxima etapa.
+import { partirWiki } from "@novasce/vault";
 import { lerCabecalho, porPontosDeCodigo, semCRLF } from "./texto";
 
 export interface ArquivoDaPasta {
@@ -82,7 +84,7 @@ export function alvosDosLinks(texto: string): AlvoDeLink[] {
   const corpo = textoDosLinks(texto);
   const alvos: AlvoDeLink[] = [];
   for (const m of corpo.matchAll(/!?\[\[([^\]\n]+)\]\]/g)) {
-    const alvo = m[1].split("|")[0].split("#")[0];
+    const alvo = partirWiki(m[1])[0];
     alvos.push({ alvo: semMd(alvo.trim()).trim(), markdown: false });
   }
   for (const m of corpo.matchAll(/\[[^\]\n]*\]\(([^)\n]+)\)/g)) {
@@ -130,7 +132,11 @@ export function acharNota(alvo: AlvoDeLink, notas: string[], apelidosPorNota: Ma
   const a = alvo.alvo.normalize("NFC").toLowerCase();
   if (!a) return null;
   if (alvo.markdown && a.split("/").some((p) => p === ".." || p === ".")) return null;
-  const inteiro = notas.find((n) => semMd(n).toLowerCase() === a);
+  // `notas` chega na ordem dos pontos de código; no Linux, `Plano.md` e `plano.md` podem
+  // coexistir: vence a de caixa igual ao alvo, senão a primeira nessa ordem.
+  const exato = alvo.alvo.normalize("NFC");
+  const inteiros = notas.filter((n) => semMd(n).toLowerCase() === a);
+  const inteiro = inteiros.find((n) => semMd(n) === exato) ?? inteiros[0];
   if (inteiro) return inteiro;
   const ultima = a.slice(a.lastIndexOf("/") + 1);
   const pelaPonta = notas
@@ -144,13 +150,16 @@ export function acharNota(alvo: AlvoDeLink, notas: string[], apelidosPorNota: Ma
   return peloApelido[0] ?? null;
 }
 
+/** Os caminhos sem depender da ordem em que o disco os deu. */
+const emOrdem = (caminhos: string[]) => [...caminhos].sort(porPontosDeCodigo);
+
 /** Conta a estrutura no relógio e no fuso dados. */
 export function contarEstrutura(arquivos: ArquivoDaPasta[], relogio: string, fuso: string): Estrutura {
   const entram = arquivos
     .map((a) => ({ ...a, caminho: a.caminho.normalize("NFC") }))
     .filter((a) => entraNaEstrutura(a.caminho));
   const notas = entram.filter((a) => ehNota(a.caminho));
-  const caminhos = notas.map((n) => n.caminho);
+  const caminhos = emOrdem(notas.map((n) => n.caminho));
 
   const pastas = new Set<string>();
   for (const a of entram) {
