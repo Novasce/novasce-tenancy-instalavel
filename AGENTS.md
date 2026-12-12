@@ -15,7 +15,7 @@
 |---|---|
 | `apps/tenancy/` | O app. `src/` é a tela; `src-tauri/` é o Rust do app; `test/` os testes da tela (jsdom) |
 | `apps/sonda/` | App de teste das permissões do Flatpak. Nunca vira produto |
-| `pacotes/` | Os núcleos: `tenancy` (API e papel), `pastas` (Para continuar e Envios), `sessoes` (tela da CLI, git, processos), `vault`, `registro`, `listas`, `casos` (o conferidor dos casos) e `dia` (caducou). Os testes do `dia` e os do lote no `tenancy` leem os casos de `arquivados/` |
+| `pacotes/` | Os núcleos: `tenancy` (API e papel), `pastas` (Para continuar e Envios), `sessoes` (tela da CLI, git, processos), `vault`, `registro`, `listas`, `comecar` (estrutura das notas, persona e pedido de boas-vindas do Começar), `casos` (o conferidor dos casos) e `dia` (caducou). Os testes do `dia` e os do lote no `tenancy` leem os casos de `arquivados/` |
 | `casos-de-prova/` | Os casos em JSON que este app e o do Mac passam igual. Formato e famílias no [README da pasta](casos-de-prova/README.md) |
 | `crates/maos-host/` | As mãos do host Linux |
 | `crates/maos-windows/` | As mãos do Windows; os testes em `tests/` são os portões W2, W3, W4 e W7 |
@@ -57,6 +57,7 @@ O CI deste repositório (público, sem custo) roda em todo PR: `segredos`, `web`
 
 - **Caso muda primeiro.** Quando um comportamento comum muda, o JSON em `casos-de-prova/` muda primeiro, os dois códigos depois. O repositório do Mac guarda uma cópia fixada das famílias comuns: mudou caso de `api`, `brain` ou `cli`, o PR diz que a cópia do Mac precisa ser puxada.
 - **Família e `mac` andam juntos.** `api`, `brain` e `cli` levam `mac: passa` ou `pendente: <motivo>`; `instalavel` leva `mac: fora`. O conferidor recusa a mistura. Caso que caducou vai para `casos-de-prova/arquivados/`, nunca é apagado.
+- **"Caminho menor" nos casos é pela ordem dos pontos de código, não pelo tamanho:** no `CP-EST-04`, o apelido repetido acha `Guias/Guia velha.md` (o espaço vem antes do ponto), não `Guias/Guia.md`. O `pacotes/comecar` usa `porPontosDeCodigo` em todo desempate.
 - **Os testes leem os casos por `import.meta.glob`,** sem `fs` do Node: pasta nova de contrato precisa entrar no glob do pacote que a lê.
 - **`crates/maos-host` é só Linux** (`/proc`, `libc::kill`, permissão 0600). No Windows, `cargo test --workspace` não compila: use `-p tenancy`.
 - **Config do Windows:** o `tauri.windows.conf.json` liga o empacotamento só no Windows (o Tauri junta esse arquivo sozinho). No Linux o app sai com `--no-bundle` e o pacote é o Flatpak. O NSIS precisa do `icons/icon.ico`.
