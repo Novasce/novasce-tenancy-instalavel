@@ -351,6 +351,18 @@
           "markdownDescription": "Enables the abrir_agentes command without any pre-configured scope."
         },
         {
+          "description": "Enables the banco_gravar command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-banco-gravar",
+          "markdownDescription": "Enables the banco_gravar command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the banco_ler command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-banco-ler",
+          "markdownDescription": "Enables the banco_ler command without any pre-configured scope."
+        },
+        {
           "description": "Enables the imprimir_e_sair command without any pre-configured scope.",
           "type": "string",
           "const": "allow-imprimir-e-sair",
@@ -361,6 +373,18 @@
           "type": "string",
           "const": "allow-info",
           "markdownDescription": "Enables the info command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the mao_ligar command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-mao-ligar",
+          "markdownDescription": "Enables the mao_ligar command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the mao_pedir command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-mao-pedir",
+          "markdownDescription": "Enables the mao_pedir command without any pre-configured scope."
         },
         {
           "description": "Enables the tipo_da_mao command without any pre-configured scope.",
@@ -375,6 +399,18 @@
           "markdownDescription": "Denies the abrir_agentes command without any pre-configured scope."
         },
         {
+          "description": "Denies the banco_gravar command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-banco-gravar",
+          "markdownDescription": "Denies the banco_gravar command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the banco_ler command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-banco-ler",
+          "markdownDescription": "Denies the banco_ler command without any pre-configured scope."
+        },
+        {
           "description": "Denies the imprimir_e_sair command without any pre-configured scope.",
           "type": "string",
           "const": "deny-imprimir-e-sair",
@@ -385,6 +421,18 @@
           "type": "string",
           "const": "deny-info",
           "markdownDescription": "Denies the info command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the mao_ligar command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-mao-ligar",
+          "markdownDescription": "Denies the mao_ligar command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the mao_pedir command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-mao-pedir",
+          "markdownDescription": "Denies the mao_pedir command without any pre-configured scope."
         },
         {
           "description": "Denies the tipo_da_mao command without any pre-configured scope.",

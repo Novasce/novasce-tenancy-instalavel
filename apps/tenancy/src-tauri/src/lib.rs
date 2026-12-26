@@ -1,7 +1,9 @@
-//! O app Tenancy. A janela `principal` é a casca local; a mão do host do
-//! caminho escolhido pelos portões entra na Parte F, em `mao`. Com
-//! `--autoteste` o app roda o roteiro de geometria, imprime o JSON e fecha.
+//! O app Tenancy. A janela `principal` é a casca local; as sessões, os processos,
+//! o git e os arquivos são da mão do host, em `mao`. Com `--ensaio` a tela usa a
+//! mão de ensaio, com dados fictícios; com `--autoteste` o app roda o roteiro de
+//! geometria, imprime o JSON e fecha.
 
+pub mod banco;
 pub mod janela_web;
 pub mod mao;
 
@@ -59,7 +61,9 @@ fn imprimir_e_sair(app: tauri::AppHandle, json: String) {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        .manage(std::sync::Arc::new(mao::Estado::default()))
         .setup(|app| {
+            app.manage(banco::do_app(app));
             if let Some(janela) = app.get_webview_window("principal") {
                 // A escala da tela no X sem tela é emulada como no monitor de verdade:
                 // a janela cresce na mesma proporção e o zoom devolve a área em CSS ao
@@ -75,7 +79,16 @@ pub fn run() {
             }
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![mao::tipo_da_mao, info, imprimir_e_sair, janela_web::abrir_agentes])
+        .invoke_handler(tauri::generate_handler![
+            mao::tipo_da_mao,
+            mao::mao_ligar,
+            mao::mao_pedir,
+            banco::banco_ler,
+            banco::banco_gravar,
+            info,
+            imprimir_e_sair,
+            janela_web::abrir_agentes
+        ])
         .run(tauri::generate_context!())
         .expect("o Tenancy não abriu");
 }

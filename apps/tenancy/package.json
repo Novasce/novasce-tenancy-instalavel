@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "test": "vitest run",
+    "prova:mao": "vitest run --config vitest.prova.ts",
     "typecheck": "tsc --noEmit",
     "tauri": "tauri"
   },
@@ -16,6 +17,7 @@
     "@novasce/sessoes": "*",
     "@tauri-apps/api": "^2.6.0",
     "@tauri-apps/plugin-opener": "^2.2.6",
+    "@xterm/addon-fit": "^0.11.0",
     "@xterm/xterm": "^6.0.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"

@@ -4,9 +4,14 @@
 //! - `processos`: a sessão inteira num Job Object; encerrar pede com Ctrl+Break e, passado o prazo, encerra o job
 //!   (sem sinais no Windows). O app nunca entra no job.
 //! - `terminal`: o pseudoterminal pelo ConPTY, com o `portable-pty`.
+//! - `sistema`: o Windows do servidor das mãos (`maos-comum`): a sessão no ConPTY com a árvore num job, o programa
+//!   achado no PATH e a pasta longa pelo nome curto.
 //! - `cofre`: o token e as senhas no Gerenciador de Credenciais, pelo `keyring`. O valor nunca vai para log.
 #![cfg(windows)]
 
 pub mod cofre;
 pub mod processos;
+pub mod sistema;
 pub mod terminal;
+
+pub use maos_comum::{arquivos, comandos, protocolo, servidor};

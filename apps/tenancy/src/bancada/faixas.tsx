@@ -2,6 +2,7 @@
 // acima do terminal. Rótulo, texto numa linha e botões de 76 px, como o Mac.
 import { useState } from "react";
 import { nomeDaPasta, type Bancada, type SessaoDaBancada } from "./bancada";
+import { fraseDaPassagem } from "./passagem";
 import { abrirPR, mesclar, NOME_DO_PROGRAMA, opcoesDeRetomar, quandoFechou } from "./guardas";
 
 interface Botao {
@@ -88,7 +89,7 @@ export function FaixasDaSessao({ bancada, s }: { bancada: Bancada; s: SessaoDaBa
     return (
       <Faixa
         rotulo="encerrar"
-        texto={`Encerrar o ${nomeDoAgente ?? s.programa} desta aba?`}
+        texto={`Encerrar o ${nomeDoAgente ?? s.programa} desta aba?${fraseDaPassagem(p.passagem)}`}
         botoes={[
           { rotulo: "encerrar", primario: true, fazer: async () => void (await bancada.encerrar([s.id])) },
           { rotulo: "ficar", fazer: () => bancada.ficar(s.id) },
@@ -100,14 +101,14 @@ export function FaixasDaSessao({ bancada, s }: { bancada: Bancada; s: SessaoDaBa
     return (
       <Faixa
         rotulo="retomar"
-        texto={`${s.programa} · ${quandoFechou(bancada.agora() - p.fechadaEm)}, quando o app fechou. Retomar devolve a conversa onde estava.`}
+        texto={`${nomeDoAgente ?? s.programa} · ${quandoFechou(bancada.agora() - p.fechadaEm)}, quando o app fechou. Retomar devolve a conversa onde estava.`}
         botoes={[
           {
             rotulo: "retomar onde parou",
             primario: true,
             fazer: async () => {
               const opcoes = await opcoesDeRetomar(bancada, s.programa);
-              if (!opcoes) bancada.recado(`O ${s.programa} deste computador não aceitou retomar: a sessão abriu do zero.`, true);
+              if (!opcoes) bancada.recado(`O ${nomeDoAgente ?? s.programa} deste computador não aceitou retomar: a sessão abriu do zero.`, true);
               await bancada.reabrir(s.id, opcoes ?? undefined);
             },
           },
@@ -120,7 +121,7 @@ export function FaixasDaSessao({ bancada, s }: { bancada: Bancada; s: SessaoDaBa
     <Faixa
       rotulo="do disco"
       cor="acento"
-      texto={`${s.programa === "comando" ? (s.comando ?? "comando") : s.programa} em ${nomeDaPasta(s.pasta, home)} veio de volta. Abrir de novo?`}
+      texto={`${s.programa === "comando" ? (s.comando ?? "comando") : (nomeDoAgente ?? s.programa)} em ${nomeDaPasta(s.pasta, home)} veio de volta. Abrir de novo?`}
       botoes={[{ rotulo: "abrir", primario: true, fazer: () => bancada.reabrir(s.id) }]}
     />
   );

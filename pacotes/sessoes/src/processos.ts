@@ -13,6 +13,8 @@ export interface Processo {
   sid: number;
   /** Quando o processo começou. Pid igual com início diferente é outro processo. */
   inicio: string;
+  /** A hora em que começou, em milissegundos, quando `inicio` não é uma data (o Linux). */
+  comecouEm?: number;
   argv?: string[];
   ambiente?: Record<string, string>;
   mb?: number;
@@ -24,6 +26,8 @@ export interface MaoDeProcessos {
   sinalAoGrupo(grupo: number, sinal: Sinal): void | Promise<void>;
   sinalAoPid(pid: number, sinal: Sinal): void | Promise<void>;
   esperar(ms: number): Promise<void>;
+  /** O relógio, em ms. Sem ele o prazo conta só as esperas (o relógio de mentira dos testes). */
+  agora?(): number;
 }
 
 /** O app e os pais dele, até o processo 1. Nunca entram nos alvos. */
@@ -141,8 +145,11 @@ export async function encerrar(
   const iniciais = juntar(noComeco);
   if (!iniciais.length) return { alvos: 0, precisouDoKill: false, sobrou: [] };
   await mandar(iniciais, ["HUP", "TERM"]);
-  for (let t = 0; t < PRAZO_DO_PEDIDO_MS; t += PASSO_MS) {
+  // Ler a tabela também leva tempo: o prazo é do relógio, não da conta de voltas.
+  const comecou = mao.agora?.() ?? 0;
+  for (let voltas = 1, passou = 0; passou < PRAZO_DO_PEDIDO_MS; voltas++) {
     await mao.esperar(PASSO_MS);
+    passou = mao.agora ? mao.agora() - comecou : voltas * PASSO_MS;
     const tabela = await mao.tabela();
     const novos = juntar(tabela);
     if (novos.length) await mandar(novos, ["HUP", "TERM"]);
@@ -182,7 +189,7 @@ export function rotuloDaRaiz(argv: string[]): RotuloDeRaiz | null {
 }
 
 /** Só os números do processo: argumentos e ambiente nunca saem num órfão. */
-export type ProcessoDoOrfao = Pick<Processo, "pid" | "ppid" | "pgid" | "sid" | "inicio" | "mb">;
+export type ProcessoDoOrfao = Pick<Processo, "pid" | "ppid" | "pgid" | "sid" | "inicio" | "comecouEm" | "mb">;
 
 export interface Orfao {
   raiz: number;
@@ -194,6 +201,15 @@ export interface Orfao {
 }
 
 /**
+ * Quem adota um processo que perdeu o pai: o 1 e, no Linux, o systemd da sessão
+ * da pessoa (ele pede para si os órfãos do que nasceu nela).
+ */
+function adotantes(tabela: Processo[]): Set<number> {
+  const daPessoa = tabela.filter((p) => p.argv?.[0] && base(p.argv[0]) === "systemd" && p.argv.includes("--user"));
+  return new Set([1, ...daPessoa.map((p) => p.pid)]);
+}
+
+/**
  * Processos de uma abertura anterior do app que seguem rodando sem aba: pai
  * morto, líder da própria sessão (ou sessão sem líder vivo), com a marca da
  * sessão do app no ambiente (dele ou, no npm exec, de um filho). Só oferece.
@@ -202,9 +218,10 @@ export function orfaos(tabela: Processo[], prot: Set<number>, app: { marca: stri
   const ehDoApp = (amb?: Record<string, string>) =>
     !!amb && (app.marca in amb || amb.__CFBundleIdentifier === app.pacoteDoApp || amb.FLATPAK_ID === app.pacoteDoApp);
   const pids = new Set(tabela.map((p) => p.pid));
+  const semPai = adotantes(tabela);
   const achados: Orfao[] = [];
   for (const p of tabela) {
-    if (p.ppid !== 1 || p.pid <= 1 || prot.has(p.pid)) continue;
+    if (!semPai.has(p.ppid) || p.pid <= 1 || prot.has(p.pid)) continue;
     const lider = p.sid === p.pid;
     if (!lider && pids.has(p.sid)) continue;
     const rotulo = p.argv ? rotuloDaRaiz(p.argv) : null;
@@ -217,7 +234,7 @@ export function orfaos(tabela: Processo[], prot: Set<number>, app: { marca: stri
     const grupo = alvos(p.pid, p.inicio, tabela, new Set());
     if (grupo.some((g) => prot.has(g.pid))) continue;
     const script = rotulo === "node" ? oQueRoda(p.argv!) : rotulo === "npm exec" ? pacoteDoNpx(p.argv!) : null;
-    const processos = grupo.map(({ pid, ppid, pgid, sid, inicio, mb }) => ({ pid, ppid, pgid, sid, inicio, mb }));
+    const processos = grupo.map(({ pid, ppid, pgid, sid, inicio, comecouEm, mb }) => ({ pid, ppid, pgid, sid, inicio, ...(comecouEm === undefined ? {} : { comecouEm }), mb }));
     achados.push({ raiz: p.pid, inicio: p.inicio, rotulo, script, processos });
   }
   return achados;
@@ -268,7 +285,7 @@ export function pacoteDoNpx(argv: string[]): string {
 export function linhaDoOrfao(o: Orfao, agora: number): string {
   const partes: string[] = [o.rotulo];
   if (o.script) partes.push(o.script);
-  const inicio = Date.parse(o.inicio);
+  const inicio = o.processos.find((p) => p.pid === o.raiz)?.comecouEm ?? Date.parse(o.inicio);
   if (inicio > 0) partes.push(`há ${duracao((agora - inicio) / 1000)}`);
   partes.push(mb(o.processos.reduce((s, p) => s + (p.mb ?? 0), 0)));
   return partes.join(" · ");

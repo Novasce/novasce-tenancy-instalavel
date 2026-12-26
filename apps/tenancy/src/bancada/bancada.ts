@@ -3,6 +3,9 @@
 import { aoFechar, encerrar, type DestinoAoFechar } from "@novasce/sessoes";
 import type { MaoDoHost, PedidoDeTerminal, TerminalAberto } from "../mao/tipos";
 import { bancoNaMemoria, type BancoDeSessoes } from "./banco";
+import type { ContaDoClaude } from "./contas";
+import { ehMotor, opcoesDoModelo, type EscolhaDoModelo } from "./modelo";
+import { fraseDaPassagem, paraContinuarDe, passagemDe } from "./passagem";
 import { maoDeProcessosDe, protegidosDoHost } from "./processos";
 import { principalDe, retratoAoFechar } from "./repos";
 
@@ -44,7 +47,7 @@ export interface Worktree {
 export type Pendencia =
   | { tipo: "fora-da-main"; frase: string; commits: number; principal: string; soltos: number }
   | { tipo: "sem-commit"; soltos: number }
-  | { tipo: "encerrar" }
+  | { tipo: "encerrar"; passagem?: string[] | null }
   | { tipo: "retomar"; fechadaEm: number }
   | { tipo: "do-disco" };
 
@@ -79,6 +82,12 @@ export interface SessaoDaBancada {
   ultimaFala?: string;
   /** A pasta de continuar/ de onde a sessão nasceu, para avisar se ela voltar. */
   origem?: string;
+  /** A conta do Claude da sessão; sem ela, a de sempre da pessoa. */
+  conta?: ContaDoClaude;
+  /** Modelo e esforço escolhidos, para reabrir igual. */
+  escolha?: EscolhaDoModelo;
+  /** O que já existia em continuar/ quando a sessão abriu, para a passagem ao fechar. */
+  paraContinuarAntes?: string[];
   /** O segundo painel, um shell na mesma pasta (UC21). */
   extra?: TerminalAberto | null;
 }
@@ -93,6 +102,8 @@ export interface PedidoDeSessao {
   /** O tema escolhe o COLORFGBG. */
   escuro?: boolean;
   worktree?: Worktree;
+  conta?: ContaDoClaude;
+  escolha?: EscolhaDoModelo;
 }
 
 /** O que sai do ambiente antes da CLI subir: uma sessão do Claude dentro de outra se confunde. */
@@ -111,22 +122,31 @@ export function linhaDaCli(s: { programa: Programa; comando?: string; opcoes?: s
   return [s.programa, ...(s.opcoes ?? []).map(aspas)].join(" ");
 }
 
+/** O programa e os argumentos: no Linux pelo shell de login; no Windows a CLI direto. */
+function programaDaSessao(s: { programa: Programa; comando?: string; opcoes?: string[] }, o: { shell: string; sistema?: "linux" | "windows" }): { programa: string; args: string[] } {
+  const cli = linhaDaCli(s);
+  if (o.sistema === "windows") {
+    if (!cli) return { programa: o.shell, args: ["-NoLogo"] };
+    // Sem shell no meio: o PowerShell mudaria as aspas do pedido, e a política dele barra o .ps1 do npm.
+    return s.programa === "comando" ? { programa: o.shell, args: ["-NoLogo", "-Command", cli] } : { programa: s.programa, args: s.opcoes ?? [] };
+  }
+  // A CLI troca o shell (exec): fechar o agente fecha a aba. O comando livre roda inteiro no shell.
+  return { programa: o.shell, args: cli ? ["-l", "-c", s.programa === "comando" ? cli : `exec ${cli}`] : ["-l"] };
+}
+
 /** `$SHELL -l -c "exec <cli>"` na pasta, com a marca da sessão e o terminal de cores. */
 export function pedidoDeTerminal(
-  s: { id: string; programa: Programa; pasta: string; comando?: string; opcoes?: string[] },
-  o: { shell: string; lang: string; escuro: boolean; colunas: number; linhas: number },
+  s: { id: string; programa: Programa; pasta: string; comando?: string; opcoes?: string[]; conta?: ContaDoClaude },
+  o: { shell: string; escuro: boolean; colunas: number; linhas: number; sistema?: "linux" | "windows" },
 ): PedidoDeTerminal {
-  const cli = linhaDaCli(s);
   return {
-    programa: o.shell,
-    // A CLI troca o shell (exec): fechar o agente fecha a aba. O comando livre roda inteiro no shell.
-    args: cli ? ["-l", "-c", s.programa === "comando" ? cli : `exec ${cli}`] : ["-l"],
+    ...programaDaSessao(s, o),
     pasta: s.pasta,
     ambiente: {
       TERM: "xterm-256color",
       COLORTERM: "truecolor",
       COLORFGBG: o.escuro ? "15;0" : "0;15",
-      LANG: o.lang,
+      ...(s.programa === "claude" && s.conta ? { CLAUDE_CONFIG_DIR: s.conta.pasta } : {}),
       [MARCA]: s.id,
     },
     tirar: AMBIENTE_QUE_SAI,
@@ -233,6 +253,17 @@ export class Bancada {
     this.avisar();
   }
 
+  /** Espera o banco ir para o disco, antes de o app fechar. */
+  async despejar(): Promise<void> {
+    await this.banco.despejar?.();
+  }
+
+  /** As pastas das sessões, a mais nova primeiro, e depois as que a mão conhece. */
+  async recentes(): Promise<string[]> {
+    const das = [...this.lista].sort((a, b) => b.ultimaVez - a.ultimaVez).map((s) => s.worktree?.repo ?? s.pasta);
+    return [...new Set([...das, ...(await this.mao.arquivos.recentes())])];
+  }
+
   limparRecado(): void {
     this.recadoAtual = null;
     this.avisar();
@@ -270,7 +301,7 @@ export class Bancada {
       }
     }
     if (AGENTES.has(s.programa)) {
-      s.pendencia = { tipo: "encerrar" };
+      s.pendencia = { tipo: "encerrar", passagem: await passagemDe(this.mao, s) };
       this.avisar();
       return;
     }
@@ -310,6 +341,8 @@ export class Bancada {
       estado: p.programa === "shell" || p.programa === "comando" ? "terminal" : "abrindo",
       estadoDesde: agora,
       worktree: p.worktree,
+      conta: p.programa === "claude" ? p.conta : undefined,
+      escolha: p.escolha,
     };
     this.lista.push(sessao);
     try {
@@ -332,19 +365,29 @@ export class Bancada {
     s.estadoDesde = this.relogio();
     s.codigoDeSaida = undefined;
     try {
-      await this.subir(s, { programa: s.programa, pasta: s.pasta, comando: s.comando, opcoes });
+      await this.subir(s, { programa: s.programa, pasta: s.pasta, comando: s.comando, opcoes, escuro: this.escuro });
     } catch (e) {
       s.estado = "encerrada";
       this.recado(`A sessão não abriu de novo: ${e instanceof Error ? e.message : String(e)}.`, true);
     }
   }
 
+  /** O tema da janela, para a sessão que reabre sem passar pela folha. */
+  escuro = false;
+
   private opcoesDoTerminal(escuro: boolean) {
-    return { shell: this.mao.cli.shell(), lang: "pt_BR.UTF-8", escuro, colunas: 80, linhas: 24 };
+    return { shell: this.mao.cli.shell(), sistema: this.mao.sistema, escuro, colunas: 80, linhas: 24 };
   }
 
   private async subir(sessao: SessaoDaBancada, p: PedidoDeSessao): Promise<void> {
-    sessao.terminal = await this.mao.terminal.abrir(pedidoDeTerminal({ ...sessao, opcoes: p.opcoes }, this.opcoesDoTerminal(!!p.escuro)));
+    const opcoes = [...(p.opcoes ?? [])];
+    if (ehMotor(sessao.programa)) {
+      const m = await opcoesDoModelo(this.mao, sessao.programa, sessao.escolha);
+      if (m.aviso) this.recado(m.aviso, true);
+      opcoes.unshift(...m.opcoes);
+      sessao.paraContinuarAntes = await paraContinuarDe(this.mao, sessao.pasta).catch(() => undefined);
+    }
+    sessao.terminal = await this.mao.terminal.abrir(pedidoDeTerminal({ ...sessao, opcoes }, this.opcoesDoTerminal(!!p.escuro)));
     sessao.ultimaVez = this.relogio();
     const desligar = this.mao.terminal.aoSair(sessao.terminal.id, (codigo) => {
       desligar();
@@ -460,13 +503,14 @@ export class Bancada {
       s.estadoDesde = this.relogio();
     }
     this.avisar();
+    const passagens = await Promise.all(vao.map((s) => (AGENTES.has(s.programa) ? passagemDe(this.mao, s) : null)));
     if (vao.length) {
-      const app = await this.mao.processos.doApp();
-      await encerrar(
-        vao.flatMap((s) => [s.terminal!, ...(s.extra ? [s.extra] : [])].map((t) => ({ pid: t.pid, inicio: t.inicio }))),
-        maoDeProcessosDe(this.mao, this.esperar),
-        { protegidos: await protegidosDoHost(this.mao), grupoDoApp: app.pgid, pidDoApp: app.pid },
-      );
+      const sobraram = await this.encerrarArvores(vao.flatMap((s) => [s.terminal, s.extra].filter((t): t is TerminalAberto => !!t)));
+      if (sobraram) this.recado(sobraram === 1 ? "1 processo da sessão não saiu, nem à força." : `${sobraram} processos da sessão não saíram, nem à força.`, true);
+      else {
+        const novas = [...new Set(passagens.flatMap((x) => x ?? []))];
+        if (novas.length) this.recado(`A sessão encerrou.${fraseDaPassagem(novas)}`, false);
+      }
     }
     for (const s of vao) {
       s.terminal = null;
@@ -480,6 +524,18 @@ export class Bancada {
     }
     this.avisar();
     return r;
+  }
+
+  /** Encerra a árvore de cada terminal e devolve quantos processos sobraram. */
+  private async encerrarArvores(terminais: TerminalAberto[]): Promise<number> {
+    if (this.mao.encerrarPeloSistema) return this.mao.encerrarPeloSistema(terminais.map((t) => t.id));
+    const app = await this.mao.processos.doApp();
+    const r = await encerrar(
+      terminais.map((t) => ({ pid: t.pid, inicio: t.inicio })),
+      maoDeProcessosDe(this.mao, this.esperar),
+      { protegidos: await protegidosDoHost(this.mao), grupoDoApp: app.pgid, pidDoApp: app.pid },
+    );
+    return r.sobrou.length;
   }
 
   /** Worktree e branch saem; só chamado quando a guarda disse "apagar". */

@@ -23,6 +23,8 @@ fn numero(s: Sinal) -> i32 {
 /// parênteses e pode ter espaço e parêntese: corta pelo último `)`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Stat {
+    /// Já acabou e só espera o pai recolher (zumbi): não roda nem recebe sinal.
+    pub acabou: bool,
     pub ppid: i32,
     pub pgid: i32,
     pub sid: i32,
@@ -34,6 +36,7 @@ pub fn ler_stat(texto: &str) -> Option<Stat> {
     let campos: Vec<&str> = texto[fim + 1..].split_whitespace().collect();
     // campos[0] é o estado (campo 3); ppid é o 4, pgrp o 5, session o 6, starttime o 22.
     Some(Stat {
+        acabou: matches!(*campos.first()?, "Z" | "X"),
         ppid: campos.get(1)?.parse().ok()?,
         pgid: campos.get(2)?.parse().ok()?,
         sid: campos.get(3)?.parse().ok()?,
@@ -99,6 +102,9 @@ pub fn mb_do_smaps(texto: &str) -> Option<f64> {
 fn ler_um(raiz: &Path, pid: i32, maquina: &Maquina) -> Option<Processo> {
     let dir = raiz.join(pid.to_string());
     let st = ler_stat(&fs::read_to_string(dir.join("stat")).ok()?)?;
+    if st.acabou {
+        return None;
+    }
     let marca = fs::read(dir.join("environ")).ok().and_then(|b| marca_do_ambiente(&b));
     Some(Processo {
         pid,
@@ -129,7 +135,7 @@ pub fn tabela() -> Vec<Processo> {
 
 /// O início atual de um pid, ou None se ele não existe mais.
 pub fn inicio_de(pid: i32) -> Option<String> {
-    let st = ler_stat(&fs::read_to_string(format!("/proc/{pid}/stat")).ok()?)?;
+    let st = ler_stat(&fs::read_to_string(format!("/proc/{pid}/stat")).ok()?).filter(|s| !s.acabou)?;
     Some(Maquina::ler()?.inicio(st.jiffies))
 }
 
@@ -167,7 +173,12 @@ mod testes {
     #[test]
     fn stat_com_parentese_e_espaco_no_nome() {
         let t = "4242 (meu (prog) x) S 10 4242 4242 34816 4242 4194560 1 0 0 0 0 0 0 0 20 0 1 0 987654 1000 100 0";
-        assert_eq!(ler_stat(t), Some(Stat { ppid: 10, pgid: 4242, sid: 4242, jiffies: 987654 }));
+        assert_eq!(ler_stat(t), Some(Stat { acabou: false, ppid: 10, pgid: 4242, sid: 4242, jiffies: 987654 }));
+    }
+
+    #[test]
+    fn zumbi_ja_acabou() {
+        assert!(ler_stat("7 (sleep) Z 1 7 7 0 -1 4 0 0 0 0 0 0 0 0 20 0 1 0 55 0 0").unwrap().acabou);
     }
 
     #[test]

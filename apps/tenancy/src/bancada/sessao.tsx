@@ -15,7 +15,20 @@ function PainelDoTerminal(p: { telas: Telas; terminalId: string; aoColar: (texto
     const termo = p.telas.painel(p.terminalId);
     if (!termo || !el.current) return;
     termo.abrirEm(el.current);
+    p.telas.ajustar(p.terminalId);
     termo.focus();
+    if (typeof ResizeObserver === "undefined") return;
+    // Um ajuste por quadro: arrastar a borda da janela não manda dezenas de tamanhos.
+    let quadro = 0;
+    const olho = new ResizeObserver(() => {
+      cancelAnimationFrame(quadro);
+      quadro = requestAnimationFrame(() => p.telas.ajustar(p.terminalId));
+    });
+    olho.observe(el.current);
+    return () => {
+      olho.disconnect();
+      cancelAnimationFrame(quadro);
+    };
   }, [p.telas, p.terminalId]);
   return (
     <div

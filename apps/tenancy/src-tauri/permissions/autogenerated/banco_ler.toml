@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-banco-ler"
+description = "Enables the banco_ler command without any pre-configured scope."
+commands.allow = ["banco_ler"]
+
+[[permission]]
+identifier = "deny-banco-ler"
+description = "Denies the banco_ler command without any pre-configured scope."
+commands.deny = ["banco_ler"]

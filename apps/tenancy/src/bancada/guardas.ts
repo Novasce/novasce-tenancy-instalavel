@@ -2,10 +2,11 @@
 // mesclar, abrir PR e o Trabalho fora da main. As decisões são do pacote
 // sessoes; aqui se roda o git pela mão e se escrevem os recados do Mac.
 import { decidirMescla, enderecoDoPR, sessaoJaAberta, trabalhoForaDaMain, duracao, type BranchDeSessao } from "@novasce/sessoes";
-import { nomeDaPasta, type Bancada, type Programa, type Worktree } from "./bancada";
+import { nomeDaPasta, type Bancada, type PedidoDeSessao, type Programa, type Worktree } from "./bancada";
+import { NOME_DA_IA } from "./modelo";
 import { branchesDeSessao, caminhoDoWorktree, principalDe, remotoDe, retratoDaMescla, temGit } from "./repos";
 
-export const NOME_DO_PROGRAMA: Record<string, string> = { claude: "Claude", codex: "Codex", agy: "agy" };
+export const NOME_DO_PROGRAMA: Record<string, string> = NOME_DA_IA;
 
 /** A pergunta do worktree, quando já há sessão viva no mesmo repositório (CP-GIT-01, 02). */
 export async function perguntaDeWorktree(bancada: Bancada, pasta: string): Promise<{ texto: string; repo: string } | null> {
@@ -36,23 +37,23 @@ export async function criarWorktree(bancada: Bancada, repo: string): Promise<Wor
   if (!principal) return { erro: "O repositório não tem main nem master: a sessão abre na mesma pasta." };
   let n = Math.max(1, bancada.sessoes().filter((s) => s.pasta.startsWith(repo)).length);
   let w = caminhoDoWorktree(repo, n, diaLocal(bancada.agora()));
-  while (arquivos.existe(w.caminho)) w = caminhoDoWorktree(repo, ++n, diaLocal(bancada.agora()));
+  while (await arquivos.existe(w.caminho)) w = caminhoDoWorktree(repo, ++n, diaLocal(bancada.agora()));
   const s = await mao.git(repo, ["worktree", "add", "-b", w.branch, w.caminho, principal]);
   if (s.codigo !== 0) return { erro: `O git não criou o worktree: ${s.erro.trim().split("\n")[0]}` };
   const exclude = `${repo}/.git/info/exclude`;
-  const atual = arquivos.ler(exclude) ?? "";
-  if (!atual.split("\n").includes(".worktrees/")) arquivos.gravar(exclude, `${atual}${atual && !atual.endsWith("\n") ? "\n" : ""}.worktrees/\n`);
+  const atual = (await arquivos.ler(exclude)) ?? "";
+  if (!atual.split("\n").includes(".worktrees/")) await arquivos.gravar(exclude, `${atual}${atual && !atual.endsWith("\n") ? "\n" : ""}.worktrees/\n`);
   return { repo, caminho: w.caminho, branch: w.branch };
 }
 
-export async function abrirEmWorktree(bancada: Bancada, p: { programa: Programa; repo: string; nome?: string; comando?: string; escuro?: boolean }) {
-  const w = await criarWorktree(bancada, p.repo);
+export async function abrirEmWorktree(bancada: Bancada, { repo, ...p }: Omit<PedidoDeSessao, "pasta" | "worktree"> & { repo: string }) {
+  const w = await criarWorktree(bancada, repo);
   if ("erro" in w) {
     bancada.recado(w.erro, true);
-    return bancada.abrir({ programa: p.programa, pasta: p.repo, nome: p.nome, comando: p.comando, escuro: p.escuro });
+    return bancada.abrir({ ...p, pasta: repo });
   }
-  const base = p.nome?.trim() || nomeDaPasta(p.repo, bancada.mao.arquivos.home());
-  return bancada.abrir({ programa: p.programa, pasta: w.caminho, nome: `${base} · ${w.branch}`, comando: p.comando, escuro: p.escuro, worktree: w });
+  const base = p.nome?.trim() || nomeDaPasta(repo, bancada.mao.arquivos.home());
+  return bancada.abrir({ ...p, pasta: w.caminho, nome: `${base} · ${w.branch}`, worktree: w });
 }
 
 /** Mesclar a branch na principal, na pasta principal do repo (CP-GIT-06). Devolve se mesclou. */

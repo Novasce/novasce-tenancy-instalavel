@@ -1,0 +1,210 @@
+// A Bancada sobre o ajudante de verdade (`maos-host servir`), numa casa
+// temporária: bash, git, sinais, arquivos e CLIs de mentira no PATH.
+import { spawn, execFileSync, type ChildProcess } from "node:child_process";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { createInterface } from "node:readline";
+import { Terminal } from "@xterm/headless";
+import { orfaos } from "@novasce/sessoes";
+import { listarParaContinuar } from "@novasce/pastas";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { Bancada, MARCA } from "../src/bancada/bancada";
+import { abrirEmWorktree, listarForaDaMain, mesclar, perguntaDeWorktree } from "../src/bancada/guardas";
+import { protegidosDoHost } from "../src/bancada/processos";
+import { Telas } from "../src/bancada/telas";
+import type { TerminalDaTela } from "../src/bancada/terminal";
+import { ultimasLinhas } from "../src/bancada/tela";
+import { maoDoHost, type EventoDaMao, type Lugar } from "../src/mao/host";
+import type { MaoDoHost } from "../src/mao/tipos";
+
+const AJUDANTE = resolve(process.env.MAOS_HOST ?? "../../target/debug/maos-host");
+let casa = "";
+let filho: ChildProcess;
+let mao: MaoDoHost;
+let telas: Telas;
+let b: Bancada;
+const quedas: string[] = [];
+
+const git = (pasta: string, ...a: string[]) => execFileSync("git", a, { cwd: pasta, encoding: "utf8", env: { ...process.env, HOME: casa } });
+const cli = (nome: string, texto: string) => {
+  writeFileSync(join(casa, ".local/bin", nome), `#!/bin/bash\n${texto}\n`);
+  chmodSync(join(casa, ".local/bin", nome), 0o755);
+};
+
+async function subir(): Promise<MaoDoHost> {
+  const env = { ...process.env, HOME: casa, SHELL: "/bin/bash", CLAUDECODE: "1", GIT_AUTHOR_NAME: "Lia", GIT_AUTHOR_EMAIL: "lia@exemplo.invalid", GIT_COMMITTER_NAME: "Lia", GIT_COMMITTER_EMAIL: "lia@exemplo.invalid" };
+  filho = spawn(AJUDANTE, ["servir"], { env, stdio: ["pipe", "pipe", "inherit"] });
+  const esperando = new Map<number, { sim(v: unknown): void; nao(e: Error): void }>();
+  let ouvir: (e: EventoDaMao) => void = () => {};
+  let n = 0;
+  const linhas = createInterface({ input: filho.stdout! });
+  linhas.on("line", (l) => {
+    const v = JSON.parse(l);
+    if (v.evento) return ouvir(v);
+    const q = esperando.get(v.n);
+    esperando.delete(v.n);
+    if (v.erro !== undefined) q?.nao(new Error(v.erro));
+    else q?.sim(v.ok);
+  });
+  linhas.on("close", () => ouvir({ evento: "mao-caiu", motivo: "o ajudante do sistema parou" }));
+  const pedir = <T,>(p: object) =>
+    new Promise<T>((sim, nao) => {
+      esperando.set(++n, { sim: sim as (v: unknown) => void, nao });
+      filho.stdin!.write(JSON.stringify({ n, ...p }) + "\n");
+    });
+  return maoDoHost(
+    { tipo: "ajudante", ligar: (f) => ((ouvir = f), pedir<Lugar>({ op: "lugar" })), pedir },
+    { abrirNoNavegador: async () => {}, copiar: async () => {}, sair: async () => {} },
+    (m) => quedas.push(m),
+  );
+}
+
+const criar = () => {
+  const t = new Terminal({ cols: 80, rows: 24, allowProposedApi: true, scrollback: 10_000 });
+  return Object.assign(t, { abrirEm() {}, focus() {}, ajustar: () => ({ colunas: 132, linhas: 40 }) }) as unknown as TerminalDaTela;
+};
+
+async function ate(o: string, f: () => unknown, ms = 10_000) {
+  const fim = Date.now() + ms;
+  while (!(await f())) {
+    if (Date.now() > fim) throw new Error(`não aconteceu em ${ms} ms: ${o}`);
+    await new Promise((r) => setTimeout(r, 25));
+  }
+}
+const telaDe = (id: string) => ultimasLinhas(telas.painel(id)!, 40);
+
+beforeEach(async () => {
+  casa = realpathSync(mkdtempSync(join(tmpdir(), "casa da Lia ")));
+  mkdirSync(join(casa, ".local/bin"), { recursive: true });
+  writeFileSync(join(casa, ".profile"), 'PATH="$HOME/.local/bin:$PATH"\nPS1="$ "\n');
+  mkdirSync(join(casa, "Brain/continuar/a-continuar/2026-10-28 Ateliê - peça A"), { recursive: true });
+  writeFileSync(join(casa, "Brain/continuar/a-continuar/2026-10-28 Ateliê - peça A/prompt.txt"), "Siga.\n");
+  mkdirSync(join(casa, "Brain/repos/atelie-site"), { recursive: true });
+  const repo = join(casa, "Brain/repos/atelie-site");
+  git(repo, "init", "-q", "-b", "main");
+  git(repo, "-c", "user.name=Lia", "-c", "user.email=lia@exemplo.invalid", "commit", "-q", "--allow-empty", "-m", "Primeiro");
+  mao = await subir();
+  b = new Bancada(mao);
+  telas = new Telas(b, criar, () => false);
+  quedas.length = 0;
+});
+
+afterEach(async () => {
+  filho.stdin!.end();
+  await new Promise((r) => (filho.exitCode !== null || filho.signalCode ? r(null) : filho.once("exit", r)));
+  rmSync(casa, { recursive: true, force: true });
+});
+
+describe("a Bancada sobre o ajudante de verdade", () => {
+  it("a sessão abre no shell da pessoa, com a marca, sem o ambiente do Claude de fora, e a tela manda o tamanho", async () => {
+    const s = await b.abrir({ programa: "shell", pasta: join(casa, "Brain") });
+    telas.ajustar(s.terminal!.id);
+    await mao.terminal.escrever(s.terminal!.id, 'echo "M=$TENANCY_SESSAO C=[$CLAUDECODE] T=$(stty size) ação ❯ F-$((1+1))"\n');
+    await ate("a resposta do shell", () => telaDe(s.terminal!.id).includes("F-2"));
+    expect(telaDe(s.terminal!.id)).toContain(`M=${s.id} C=[] T=40 132 ação ❯ F-2`);
+    await mao.terminal.escrever(s.terminal!.id, "exit 5\n");
+    await ate("a saída", () => s.terminal === null);
+    expect(s.codigoDeSaida).toBe(5);
+  });
+
+  it("dez mil linhas chegam inteiras e na ordem", async () => {
+    const s = await b.abrir({ programa: "comando", pasta: casa, comando: "seq 1 10000; read x" });
+    await ate("a última linha", () => telaDe(s.terminal!.id).includes("10000"));
+    const buffer = (telas.painel(s.terminal!.id) as unknown as Terminal).buffer.active;
+    const linhas = Array.from({ length: buffer.length }, (_, y) => buffer.getLine(y)!.translateToString(true)).filter(Boolean);
+    expect(linhas).toEqual(Array.from({ length: 10_000 }, (_, i) => String(i + 1)));
+  });
+
+  it("CP-PRC-02 de verdade: quem ignora HUP e TERM sai com KILL depois de 3 s, com os filhos", async () => {
+    const s = await b.abrir({ programa: "comando", pasta: casa, comando: "trap '' HUP TERM; setsid sleep 300 & sleep 300 & echo TEIMOSO; while :; do sleep 1; done" });
+    await ate("a árvore", () => telaDe(s.terminal!.id).includes("TEIMOSO"));
+    const antes = (await mao.processos.tabela()).filter((p) => p.ambiente?.[MARCA] === s.id);
+    expect(antes.length).toBeGreaterThanOrEqual(3);
+    const t0 = Date.now();
+    await b.encerrar([s.id]);
+    const levou = Date.now() - t0;
+    expect(levou).toBeGreaterThanOrEqual(3000);
+    expect(levou).toBeLessThan(4000);
+    expect((await mao.processos.tabela()).filter((p) => p.ambiente?.[MARCA] === s.id)).toEqual([]);
+    expect(b.recadoAtual?.erro ?? false).toBe(false);
+  });
+
+  it("CP-PRC-03 de verdade: o que seguiu vivo de outra abertura é achado como órfão", async () => {
+    cli("claude", 'trap "" HUP TERM; echo PRONTO; while :; do sleep 1; done');
+    const s = await b.abrir({ programa: "claude", pasta: casa });
+    await ate("a CLI", () => telaDe(s.terminal!.id).includes("PRONTO"));
+    const pid = s.terminal!.pid;
+    filho.kill("SIGKILL");
+    await ate("a queda", () => s.terminal === null);
+    expect(quedas).toEqual(["o ajudante do sistema parou"]);
+    mao = await subir();
+    // O script começa por `/bin/bash .../claude`: o app só reconhece a CLI pelo nome dela.
+    const tabela = (await mao.processos.tabela()).map((p) => (p.pid === pid ? { ...p, argv: ["claude"] } : p));
+    const orfao = tabela.find((p) => p.pid === pid)!;
+    // Aqui quem adota pode não ser o 1 (contêiner): a regra do systemd tem teste próprio.
+    const achados = orfaos(tabela.map((p) => (p.pid === pid ? { ...p, ppid: 1 } : p)), await protegidosDoHost(mao), { marca: MARCA, pacoteDoApp: "com.novasce.Tenancy" });
+    expect(achados.map((o) => o.raiz)).toEqual([pid]);
+    await mao.processos.sinalAoGrupo({ pid, inicio: "outro+1" }, "KILL");
+    expect((await mao.processos.tabela()).some((p) => p.pid === pid)).toBe(true);
+    await mao.processos.sinalAoGrupo({ pid, inicio: orfao.inicio }, "KILL");
+    await ate("o órfão sair", async () => !(await mao.processos.tabela()).some((p) => p.pid === pid));
+  });
+
+  it("CP-GIT de verdade: worktree, a guarda com commit, mesclar e a branch que sai", async () => {
+    const repo = join(casa, "Brain/repos/atelie-site");
+    expect(await mao.arquivos.repos()).toEqual([repo]);
+    await b.abrir({ programa: "shell", pasta: repo });
+    expect((await perguntaDeWorktree(b, repo))?.repo).toBe(repo);
+    const s = await abrirEmWorktree(b, { programa: "shell", repo });
+    const w = s.worktree!;
+    expect(readFileSync(join(repo, ".git/info/exclude"), "utf8")).toContain(".worktrees/\n");
+    writeFileSync(join(w.caminho, "peça.txt"), "a\n");
+    await b.encerrar([s.id]);
+    expect(s.pendencia).toEqual({ tipo: "sem-commit", soltos: 1 });
+    git(w.caminho, "add", ".");
+    git(w.caminho, "-c", "user.name=Lia", "-c", "user.email=lia@exemplo.invalid", "commit", "-q", "-m", "A peça");
+    await b.encerrar([s.id]);
+    expect(s.pendencia).toMatchObject({ tipo: "fora-da-main", commits: 1, soltos: 0 });
+    await b.encerrarDeixando(s.id);
+    expect((await listarForaDaMain(b)).map((x) => [x.nome, x.assunto])).toEqual([[w.branch, "A peça"]]);
+    expect(await mesclar(b, repo, w.branch)).toBe(true);
+    expect(existsSync(join(repo, "peça.txt"))).toBe(true);
+    // Outra, sem nada: some inteira ao fechar.
+    const vazia = await abrirEmWorktree(b, { programa: "shell", repo });
+    await b.encerrar([vazia.id]);
+    expect(existsSync(vazia.worktree!.caminho)).toBe(false);
+    expect(git(repo, "branch", "--list", vazia.worktree!.branch)).toBe("");
+  });
+
+  it("as CLIs da pessoa pelo PATH do shell de login, com modelo, conta e a passagem ao fechar", async () => {
+    cli("claude", 'if [ "$1" = --help ]; then echo "--model --effort"; exit; fi\nif [ "$1" = --version ]; then echo 9.9.9; exit; fi\necho "ARGS=$* CONTA=$CLAUDE_CONFIG_DIR"; read x');
+    cli("codex", "sleep 60");
+    expect(await mao.cli.versao("claude")).toEqual({ codigo: 0, saida: "9.9.9\n" });
+    expect(await mao.cli.versao("agy")).toMatchObject({ codigo: 127 });
+    const t0 = Date.now();
+    expect(await mao.cli.ajuda("codex")).toEqual({ esgotou: true });
+    expect(Date.now() - t0).toBeLessThan(6500);
+    const s = await b.abrir({
+      programa: "claude",
+      pasta: join(casa, "Brain"),
+      conta: { nome: "Ateliê", pasta: join(casa, ".claude-atelie") },
+      escolha: { modelo: "opus", esforco: "alto" },
+      opcoes: ["Siga o passo d'água"],
+    });
+    await ate("a CLI", () => telaDe(s.terminal!.id).includes("CONTA="));
+    expect(telaDe(s.terminal!.id).replace(/\n/g, "")).toContain(`ARGS=--model opus --effort high Siga o passo d'água CONTA=${casa}/.claude-atelie`);
+    const arquivos = mao.arquivos.arquivos();
+    const lista = await listarParaContinuar(arquivos, [mao.arquivos.brain(), "~/Brain"], mao.arquivos.home());
+    expect(lista.aContinuar.map((p) => p.nome)).toEqual(["2026-10-28 Ateliê - peça A"]);
+    await arquivos.gravar(join(casa, "Brain/continuar/a-continuar/2026-10-29 Ateliê - peça B/prompt.txt"), "Siga.\n");
+    await b.fechar(s.id);
+    expect(s.pendencia).toEqual({ tipo: "encerrar", passagem: ["2026-10-29 Ateliê - peça B"] });
+  });
+
+  it("pasta que sumiu e programa que não existe viram recado, sem sessão na lista", async () => {
+    await expect(b.abrir({ programa: "shell", pasta: join(casa, "sumiu") })).rejects.toThrow("a pasta não existe");
+    expect(b.sessoes()).toEqual([]);
+    expect(b.recadoAtual).toMatchObject({ erro: true });
+  });
+});

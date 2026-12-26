@@ -3,8 +3,6 @@
 // subir; copiar não move; em espera fica à parte, sem abrir.
 import {
   abrirPasta,
-  avisoDaAbertura,
-  conferirAjuda,
   copiarPrompt,
   lerLeia,
   listarParaContinuar,
@@ -12,14 +10,14 @@ import {
   moverSemSobrescrever,
   nomeDe,
   ondeParou,
-  opcoesDaCli,
   oQueEspera,
-  textoDoAviso,
+  type Leia,
   type Motor,
   type PastaParaContinuar,
 } from "@novasce/pastas";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Bancada } from "../bancada/bancada";
+import { NOME_DA_IA } from "../bancada/modelo";
 import { useBancada } from "../casca/usar";
 
 type Aba = "a-continuar" | "continuados" | "em-espera";
@@ -29,12 +27,24 @@ const ABAS: { id: Aba; rotulo: string }[] = [
   { id: "em-espera", rotulo: "Em espera" },
 ];
 const MOTORES: Motor[] = ["claude", "codex", "agy"];
-const NOME: Record<Motor, string> = { claude: "Claude", codex: "Codex", agy: "agy" };
 
-function Cartao(p: { bancada: Bancada; pasta: PastaParaContinuar; aberta: (id: string) => void; mudou: () => void }) {
+type ComLeia = PastaParaContinuar & { leia: Leia };
+type Lista = Record<Aba, ComLeia[]>;
+const VAZIA: Lista = { "a-continuar": [], continuados: [], "em-espera": [] };
+
+/** As pastas dos brains, cada uma com o LEIA dela. */
+async function lerLista(mao: Bancada["mao"]): Promise<Lista> {
+  const arquivos = mao.arquivos.arquivos();
+  const l = await listarParaContinuar(arquivos, [mao.arquivos.brain(), ...mao.arquivos.espacos()], mao.arquivos.home());
+  const comLeia = (ps: PastaParaContinuar[]) => Promise.all(ps.map(async (p) => ({ ...p, leia: lerLeia((await arquivos.ler(`${p.caminho}/LEIA.txt`)) ?? "") })));
+  const [aContinuar, continuados, emEspera] = await Promise.all([comLeia(l.aContinuar), comLeia(l.continuados), comLeia(l.emEspera)]);
+  return { "a-continuar": aContinuar, continuados, "em-espera": emEspera };
+}
+
+function Cartao(p: { bancada: Bancada; pasta: ComLeia; aberta: (id: string) => void; mudou: () => void }) {
   const mao = p.bancada.mao;
   const arquivos = mao.arquivos.arquivos();
-  const leia = lerLeia(arquivos.ler(`${p.pasta.caminho}/LEIA.txt`) ?? "");
+  const { leia } = p.pasta;
   const [abrindo, setAbrindo] = useState(false);
   const [motor, setMotor] = useState<Motor>("claude");
   const [ocupado, setOcupado] = useState(false);
@@ -45,7 +55,6 @@ function Cartao(p: { bancada: Bancada; pasta: PastaParaContinuar; aberta: (id: s
     setOcupado(true);
     try {
       const escolha = { modelo: modelo?.modelo ?? null, esforco: modelo?.esforco ?? null };
-      let opcoesDoMotor: string[] = [];
       const r = await abrirPasta(arquivos, {
         brain: p.pasta.brain,
         pasta: p.pasta.caminho,
@@ -55,15 +64,12 @@ function Cartao(p: { bancada: Bancada; pasta: PastaParaContinuar; aberta: (id: s
           return "codigo" in v && v.codigo === 0;
         },
         iniciar: async (prompt) => {
-          const aceita = await conferirAjuda(motor, motor, () => mao.cli.ajuda(motor));
-          const aviso = avisoDaAbertura(escolha, aceita);
-          if (aviso) p.bancada.recado(textoDoAviso(aviso, motor), true);
-          opcoesDoMotor = opcoesDaCli(motor, escolha, aceita);
           const s = await p.bancada.abrir({
             programa: motor,
             pasta: p.pasta.brain,
             nome: nomeDe(p.pasta.caminho),
-            opcoes: [...opcoesDoMotor, ...(motor === "agy" ? ["-i"] : []), prompt],
+            escolha,
+            opcoes: [...(motor === "agy" ? ["-i"] : []), prompt],
           });
           s.origem = `${p.pasta.brain}/continuar/continuados/${nomeDe(p.pasta.caminho)}`;
           p.aberta(s.id);
@@ -74,7 +80,7 @@ function Cartao(p: { bancada: Bancada; pasta: PastaParaContinuar; aberta: (id: s
         const texto = {
           "sem-prompt": "O prompt.txt desta pasta está vazio: nada para abrir.",
           "prompt-grande": "O prompt.txt passa de 256 KB: abra a sessão e cole o que precisar.",
-          "cli-ausente": `O ${motor} não está instalado neste computador. A instalação assistida chega com as ferramentas.`,
+          "cli-ausente": `O ${NOME_DA_IA[motor]} não está instalado neste computador. A instalação assistida chega com as ferramentas.`,
           "nao-moveu": "A pasta não saiu de a-continuar: a sessão não abriu.",
           "sessao-falhou": "A sessão não abriu; a pasta voltou para a-continuar.",
         }[r.motivo!];
@@ -87,8 +93,14 @@ function Cartao(p: { bancada: Bancada; pasta: PastaParaContinuar; aberta: (id: s
     }
   };
 
-  const voltar = () => {
-    const destino = moverSemSobrescrever(arquivos, p.pasta.caminho, `${p.pasta.brain}/continuar/a-continuar`);
+  const copiar = async () => {
+    await mao.copiar(await copiarPrompt(arquivos, p.pasta.caminho));
+    p.bancada.recado("Prompt copiado. A pasta não saiu do lugar.", false);
+  };
+  const falhou = (e: unknown) => p.bancada.recado(`Não deu certo: ${e instanceof Error ? e.message : String(e)}.`, true);
+
+  const voltar = async () => {
+    const destino = await moverSemSobrescrever(arquivos, p.pasta.caminho, `${p.pasta.brain}/continuar/a-continuar`);
     const aberta = p.bancada.abertas().find((s) => s.origem === p.pasta.caminho);
     p.bancada.recado(
       aberta
@@ -114,7 +126,7 @@ function Cartao(p: { bancada: Bancada; pasta: PastaParaContinuar; aberta: (id: s
       ) : null}
       {p.pasta.estado === "a-continuar" ? (
         <p className="mono" data-regiao="modelo">
-          {modelo ? `${NOME[motor]}: ${modelo.rotulo}${modelo.esforco ? ` · esforço ${modelo.esforco}` : ""}` : `${NOME[motor]}: padrão da CLI`}
+          {modelo ? `${NOME_DA_IA[motor]}: ${modelo.rotulo}${modelo.esforco ? ` · esforço ${modelo.esforco}` : ""}` : `${NOME_DA_IA[motor]}: padrão da CLI`}
         </p>
       ) : null}
       <div className="linha botoes">
@@ -124,7 +136,7 @@ function Cartao(p: { bancada: Bancada; pasta: PastaParaContinuar; aberta: (id: s
               <div className="segmentado" role="radiogroup" aria-label="Qual IA">
                 {MOTORES.map((x) => (
                   <button key={x} type="button" role="radio" aria-checked={motor === x} className={motor === x ? "seg ativo" : "seg"} onClick={() => setMotor(x)}>
-                    {x}
+                    {NOME_DA_IA[x]}
                   </button>
                 ))}
               </div>
@@ -140,10 +152,7 @@ function Cartao(p: { bancada: Bancada; pasta: PastaParaContinuar; aberta: (id: s
               <button
                 type="button"
                 className="secundario"
-                onClick={() => {
-                  void mao.copiar(copiarPrompt(arquivos, p.pasta.caminho));
-                  p.bancada.recado("Prompt copiado. A pasta não saiu do lugar.", false);
-                }}
+                onClick={() => void copiar().catch(falhou)}
               >
                 Copiar prompt
               </button>
@@ -160,17 +169,14 @@ function Cartao(p: { bancada: Bancada; pasta: PastaParaContinuar; aberta: (id: s
             </>
           )
         ) : p.pasta.estado === "continuados" ? (
-          <button type="button" className="secundario" onClick={voltar}>
+          <button type="button" className="secundario" onClick={() => void voltar().catch(falhou)}>
             Voltar para a-continuar
           </button>
         ) : (
           <button
             type="button"
             className="secundario"
-            onClick={() => {
-              void mao.copiar(copiarPrompt(arquivos, p.pasta.caminho));
-              p.bancada.recado("Prompt copiado. A pasta não saiu do lugar.", false);
-            }}
+            onClick={() => void copiar().catch(falhou)}
           >
             Copiar prompt
           </button>
@@ -183,11 +189,29 @@ function Cartao(p: { bancada: Bancada; pasta: PastaParaContinuar; aberta: (id: s
 export function ParaContinuar(p: { bancada: Bancada; aberta: (id: string) => void }) {
   useBancada(p.bancada);
   const [aba, setAba] = useState<Aba>("a-continuar");
-  const [, mudou] = useState(0);
+  const [volta, mudou] = useState(0);
+  const [lista, setLista] = useState<Lista | null>(null);
   const mao = p.bancada.mao;
-  const lista = listarParaContinuar(mao.arquivos.arquivos(), [mao.arquivos.brain(), ...mao.arquivos.espacos()], mao.arquivos.home());
-  const daAba = aba === "a-continuar" ? lista.aContinuar : aba === "continuados" ? lista.continuados : lista.emEspera;
-  const quantos: Record<Aba, number> = { "a-continuar": lista.aContinuar.length, continuados: lista.continuados.length, "em-espera": lista.emEspera.length };
+  // Lida ao abrir a página, depois de cada ação e quando a janela volta para a frente.
+  useEffect(() => {
+    let vivo = true;
+    const ler = () =>
+      void lerLista(mao).then(
+        (l) => vivo && setLista(l),
+        (e: unknown) => {
+          if (!vivo) return;
+          setLista(VAZIA);
+          p.bancada.recado(`Não li a pasta continuar/: ${e instanceof Error ? e.message : String(e)}.`, true);
+        },
+      );
+    ler();
+    window.addEventListener("focus", ler);
+    return () => {
+      vivo = false;
+      window.removeEventListener("focus", ler);
+    };
+  }, [mao, volta]);
+  const daAba = lista?.[aba] ?? [];
   return (
     <div className="pagina para-continuar" data-pagina="para-continuar">
       <h1>Para continuar</h1>
@@ -198,11 +222,11 @@ export function ParaContinuar(p: { bancada: Bancada; aberta: (id: string) => voi
             <span className="rotulo-reservado" data-rotulo={a.rotulo}>
               {a.rotulo}
             </span>
-            <span className="contador">{quantos[a.id]}</span>
+            <span className="contador">{lista?.[a.id].length ?? 0}</span>
           </button>
         ))}
       </div>
-      {daAba.length === 0 ? (
+      {lista === null ? null : daAba.length === 0 ? (
         <div className="estado-da-tela" data-estado="vazio">
           <div className="estado-marca" aria-hidden="true" />
           <strong>{aba === "a-continuar" ? "Nada para continuar." : aba === "em-espera" ? "Nada em espera." : "Nada retomado ainda."}</strong>

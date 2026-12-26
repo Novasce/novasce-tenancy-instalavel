@@ -1,8 +1,9 @@
 // O banco das sessões, com as colunas do Mac (id, nome, pasta, programa,
-// criada_em, ultima_vez, ordem, nome_manual). Na Parte E fica na memória (e no
-// navegador, para o modo de ensaio); o SQLite na pasta de dados do app entra
-// com a mão do caminho, na Parte F, atrás desta mesma interface.
+// criada_em, ultima_vez, ordem, nome_manual). Na memória para o ensaio e os
+// testes; o do app, em SQLite, está em `banco-do-app.ts`.
 import type { SessaoDaBancada } from "./bancada";
+import type { ContaDoClaude } from "./contas";
+import type { EscolhaDoModelo } from "./modelo";
 
 export interface LinhaDoBanco {
   id: string;
@@ -15,16 +16,22 @@ export interface LinhaDoBanco {
   ultimaVez: number;
   ordem: number;
   worktree?: SessaoDaBancada["worktree"];
+  conta?: ContaDoClaude;
+  escolha?: EscolhaDoModelo;
+  origem?: string;
+  paraContinuarAntes?: string[];
 }
 
 export interface BancoDeSessoes {
   ler(): LinhaDoBanco[];
   gravar(sessoes: SessaoDaBancada[]): void;
+  /** Espera o que falta ir para o disco, antes de sair. */
+  despejar?(): Promise<void>;
 }
 
 export function linhaDe(s: SessaoDaBancada): LinhaDoBanco {
-  const { id, nome, nomeManual, pasta, programa, comando, criadaEm, ultimaVez, ordem, worktree } = s;
-  return { id, nome, nomeManual, pasta, programa, comando, criadaEm, ultimaVez, ordem, worktree };
+  const { id, nome, nomeManual, pasta, programa, comando, criadaEm, ultimaVez, ordem, worktree, conta, escolha, origem, paraContinuarAntes } = s;
+  return { id, nome, nomeManual, pasta, programa, comando, criadaEm, ultimaVez, ordem, worktree, conta, escolha, origem, paraContinuarAntes };
 }
 
 export function bancoNaMemoria(inicial: LinhaDoBanco[] = []): BancoDeSessoes & { linhas: LinhaDoBanco[] } {

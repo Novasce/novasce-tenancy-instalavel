@@ -12,6 +12,9 @@ interface Painel {
   sessao: string;
   termo: TerminalDaTela;
   vigia: Vigia | null;
+  /** O último tamanho mandado ao programa. */
+  colunas?: number;
+  linhas?: number;
   desligar: () => void;
 }
 
@@ -70,7 +73,7 @@ export class Telas {
     const mao = this.bancada.mao;
     const termo = this.criar({ escuro: this.escuro() });
     const vigia = agente ? new Vigia(termo, this.bancada.agora(), true) : null;
-    const fora = mao.terminal.aoReceber(terminalId, (dados) => termo.write(dados));
+    const fora = mao.terminal.aoReceber(terminalId, (dados) => new Promise<void>((desenhou) => termo.write(dados, desenhou)));
     const dentro = termo.onData((dados) => void mao.terminal.escrever(terminalId, dados).catch(() => {}));
     const sino = termo.onBell(() => vigia?.campainha(this.bancada.agora()));
     this.paineis.set(terminalId, {
@@ -83,6 +86,15 @@ export class Telas {
         sino.dispose();
       },
     });
+  }
+
+  /** O terminal ocupa a caixa dele, e o programa recebe o tamanho novo. */
+  ajustar(terminalId: string): void {
+    const p = this.paineis.get(terminalId);
+    const novo = p?.termo.ajustar?.();
+    if (!p || !novo || (p.colunas === novo.colunas && p.linhas === novo.linhas)) return;
+    Object.assign(p, novo);
+    void this.bancada.mao.terminal.redimensionar(terminalId, novo.colunas, novo.linhas).catch(() => {});
   }
 
   /** Uma volta da leitura (a cada 2 s): estado de cada sessão de agente. */

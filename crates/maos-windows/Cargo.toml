@@ -11,11 +11,14 @@ path = "src/lib.rs"
 
 # Só compila de verdade no Windows: nos outros sistemas o crate fica vazio.
 [target.'cfg(windows)'.dependencies]
+maos-comum = { path = "../maos-comum" }
+serde_json = "1"
 portable-pty = "0.9"
 keyring = { version = "3", features = ["windows-native"] }
 windows-sys = { version = "0.59", features = [
   "Win32_Foundation",
   "Win32_Security",
+  "Win32_Storage_FileSystem",
   "Win32_System_Console",
   "Win32_System_Diagnostics_ToolHelp",
   "Win32_System_JobObjects",

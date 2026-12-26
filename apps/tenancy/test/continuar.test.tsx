@@ -97,20 +97,20 @@ describe("Para continuar (E7)", () => {
     });
     const c = cartao(m.raiz, "2026-10-28 Peça - cinco");
     await clicarEm(c, "Abrir…");
-    await clicarEm(c, "codex");
+    await clicarEm(c, "ChatGPT");
     await clicarEm(c, "Abrir");
     expect(mao.ensaio.terminais()[0].pedido.args[2]).toMatch(/^exec codex -m gpt-x '/);
-    expect(m.raiz.querySelector("[data-regiao=recado]")?.textContent).toContain("O codex deste computador não aceita o esforço pela linha de comando: ficou o padrão dele.");
+    expect(m.raiz.querySelector("[data-regiao=recado]")?.textContent).toContain("O ChatGPT deste computador não aceita o esforço pela linha de comando: ficou o padrão dele.");
   });
 
   it("CP-CON-06: abrir move para continuados antes da CLI; CLI ausente não move e aponta a ficha", async () => {
     const { mao, m } = await cena();
     const c = cartao(m.raiz, "2026-10-28 Ateliê - peça A");
     await clicarEm(c, "Abrir…");
-    await clicarEm(c, "agy");
+    await clicarEm(c, "Gemini");
     await clicarEm(c, "Abrir");
     expect(mao.ensaio.arquivos.existe(`${A}/2026-10-28 Ateliê - peça A`)).toBe(true);
-    expect(m.raiz.querySelector("[data-regiao=recado]")?.textContent).toContain("O agy não está instalado neste computador");
+    expect(m.raiz.querySelector("[data-regiao=recado]")?.textContent).toContain("O Gemini não está instalado neste computador");
     await clicarEm(cartao(m.raiz, "2026-10-28 Ateliê - peça A"), "Abrir…");
     await clicarEm(cartao(m.raiz, "2026-10-28 Ateliê - peça A"), "Abrir");
     expect(mao.ensaio.arquivos.existe(`${C}/2026-10-28 Ateliê - peça A/prompt.txt`)).toBe(true);

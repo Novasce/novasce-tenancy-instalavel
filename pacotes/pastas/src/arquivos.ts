@@ -4,19 +4,25 @@ export interface Entrada {
   pasta: boolean;
 }
 
+/**
+ * A mão responde já (na memória) ou depois (a de verdade fala com o host): quem
+ * usa sempre espera com `await`.
+ */
+type Talvez<T> = T | Promise<T>;
+
 export interface Arquivos {
   /** As entradas diretas de uma pasta; pasta que não existe dá lista vazia. */
-  listar(pasta: string): Entrada[];
+  listar(pasta: string): Talvez<Entrada[]>;
   /** O texto do arquivo, ou null quando ele não existe. */
-  ler(caminho: string): string | null;
+  ler(caminho: string): Talvez<string | null>;
   /** Arquivo ou pasta existe. */
-  existe(caminho: string): boolean;
-  gravar(caminho: string, texto: string): void;
-  apagar(caminho: string): void;
+  existe(caminho: string): Talvez<boolean>;
+  gravar(caminho: string, texto: string): Talvez<void>;
+  apagar(caminho: string): Talvez<void>;
   /** Move arquivo ou pasta; cria a pasta de destino; nunca sobrescreve (erro se o destino existe). */
-  mover(origem: string, destino: string): void;
+  mover(origem: string, destino: string): Talvez<void>;
   /** O caminho com os atalhos (links simbólicos) resolvidos. */
-  caminhoReal(caminho: string): string;
+  caminhoReal(caminho: string): Talvez<string>;
 }
 
 export interface OpcoesDaMemoria {

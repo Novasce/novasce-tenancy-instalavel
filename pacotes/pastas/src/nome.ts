@@ -39,26 +39,25 @@ export function partesDoNome(nome: string): { data: string | null; antes: string
 }
 
 /** As pastas de um lugar, sem oculta e sem arquivo solto, na ordem natural. */
-export function pastasEm(arquivos: Arquivos, lugar: string): string[] {
-  return arquivos
-    .listar(lugar)
+export async function pastasEm(arquivos: Arquivos, lugar: string): Promise<string[]> {
+  return (await arquivos.listar(lugar))
     .filter((e) => e.pasta && !e.nome.startsWith("."))
     .map((e) => e.nome)
     .sort(compararNomes);
 }
 
 /** Move para dentro de `pasta`; nome tomado ganha " 2", " 3" e assim por diante. Devolve o caminho final. */
-export function moverSemSobrescrever(arquivos: Arquivos, origem: string, pasta: string): string {
+export async function moverSemSobrescrever(arquivos: Arquivos, origem: string, pasta: string): Promise<string> {
   const nome = nomeDe(origem);
   let destino = `${pasta}/${nome}`;
-  for (let n = 2; arquivos.existe(destino); n++) destino = `${pasta}/${nome} ${n}`;
-  arquivos.mover(origem, destino);
+  for (let n = 2; await arquivos.existe(destino); n++) destino = `${pasta}/${nome} ${n}`;
+  await arquivos.mover(origem, destino);
   return destino;
 }
 
 /** O desfazer de um mover: volta ao caminho exato, ou falha se ele estiver tomado. */
-export function desfazerMover(arquivos: Arquivos, de: string, para: string): void {
-  if (!arquivos.existe(de)) throw new Error(`não existe mais: ${de}`);
-  if (arquivos.existe(para)) throw new Error(`o lugar de antes está tomado: ${para}`);
-  arquivos.mover(de, para);
+export async function desfazerMover(arquivos: Arquivos, de: string, para: string): Promise<void> {
+  if (!(await arquivos.existe(de))) throw new Error(`não existe mais: ${de}`);
+  if (await arquivos.existe(para)) throw new Error(`o lugar de antes está tomado: ${para}`);
+  await arquivos.mover(de, para);
 }

@@ -1,7 +1,7 @@
 // Persona e regras (UC48): as regras "Sempre" moram na configuração da própria
 // CLI (`.claude/settings.local.json`, `permissions.allow`), por pasta. Ajustes
 // lista e revogar tira na origem.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { nomeDaPasta, type Bancada } from "./bancada";
 import { useBancada } from "../casca/usar";
 
@@ -26,33 +26,44 @@ export function pastasDasRegras(bancada: Bancada): string[] {
   return [...new Set([bancada.mao.arquivos.brain(), ...bancada.abertas().map((s) => s.pasta)])];
 }
 
-export function lerRegras(bancada: Bancada): Regra[] {
+export async function lerRegras(bancada: Bancada): Promise<Regra[]> {
   const arquivos = bancada.mao.arquivos.arquivos();
   const regras: Regra[] = [];
   for (const pasta of pastasDasRegras(bancada)) {
-    const allow = lerJson(arquivos.ler(`${pasta}/${ARQUIVO_DE_REGRAS}`))?.permissions?.allow;
+    const allow = lerJson(await arquivos.ler(`${pasta}/${ARQUIVO_DE_REGRAS}`))?.permissions?.allow;
     if (Array.isArray(allow)) for (const r of allow) if (typeof r === "string") regras.push({ regra: r, pasta });
   }
   return regras;
 }
 
 /** Tira a regra do arquivo. Devolve false quando o arquivo mudou ou não está lá. */
-export function revogar(bancada: Bancada, r: Regra): boolean {
+export async function revogar(bancada: Bancada, r: Regra): Promise<boolean> {
   const arquivos = bancada.mao.arquivos.arquivos();
   const caminho = `${r.pasta}/${ARQUIVO_DE_REGRAS}`;
-  const json = lerJson(arquivos.ler(caminho));
+  const json = lerJson(await arquivos.ler(caminho));
   const allow = json?.permissions?.allow;
   if (!json || !Array.isArray(allow) || !allow.includes(r.regra)) return false;
   json.permissions!.allow = allow.filter((x) => x !== r.regra);
-  arquivos.gravar(caminho, JSON.stringify(json, null, 2) + "\n");
+  await arquivos.gravar(caminho, JSON.stringify(json, null, 2) + "\n");
   return true;
 }
 
 export function RegrasSempre({ bancada }: { bancada: Bancada }) {
   useBancada(bancada);
-  const [, mudou] = useState(0);
+  const [volta, mudou] = useState(0);
   const [erro, setErro] = useState<string | null>(null);
-  const regras = lerRegras(bancada);
+  const [regras, setRegras] = useState<Regra[]>([]);
+  const pastas = pastasDasRegras(bancada).join("\n");
+  useEffect(() => {
+    let vivo = true;
+    void lerRegras(bancada).then(
+      (r) => vivo && setRegras(r),
+      () => vivo && setErro("As regras não foram lidas."),
+    );
+    return () => {
+      vivo = false;
+    };
+  }, [bancada, pastas, volta]);
   const home = bancada.mao.arquivos.home();
   return (
     <section className="grupo regras">
@@ -71,8 +82,8 @@ export function RegrasSempre({ bancada }: { bancada: Bancada }) {
                 type="button"
                 className="link perigo-texto"
                 aria-label={`Revogar ${r.regra}`}
-                onClick={() => {
-                  setErro(revogar(bancada, r) ? null : "Não revogou: o arquivo de regras mudou ou não está lá.");
+                onClick={async () => {
+                  setErro((await revogar(bancada, r).catch(() => false)) ? null : "Não revogou: o arquivo de regras mudou ou não está lá.");
                   mudou((n) => n + 1);
                 }}
               >

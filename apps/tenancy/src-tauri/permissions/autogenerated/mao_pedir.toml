@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-mao-pedir"
+description = "Enables the mao_pedir command without any pre-configured scope."
+commands.allow = ["mao_pedir"]
+
+[[permission]]
+identifier = "deny-mao-pedir"
+description = "Denies the mao_pedir command without any pre-configured scope."
+commands.deny = ["mao_pedir"]

@@ -1,33 +1,53 @@
-// Qual mão o app usa. Na Parte E só existe a de ensaio; a do caminho escolhido
-// pelos portões (Flatpak, ajudante ou direta) entra na Parte F, aqui.
+// Qual mão o app usa. Na janela do app, a de verdade (dentro do app ou pelo
+// ajudante do Flatpak); com `--ensaio`, no navegador e nos testes, a de ensaio.
+import { bancoDoApp } from "../bancada/banco-do-app";
+import { bancoNaMemoria, type BancoDeSessoes, type LinhaDoBanco } from "../bancada/banco";
+import { chamar, noTauri, novoCanal } from "../ponte";
 import { maoDeEnsaio } from "./ensaio";
+import { maoDoHost, type EventoDaMao, type JanelaDoApp, type Lugar } from "./host";
 import type { MaoDoHost } from "./tipos";
-import { noTauri } from "../ponte";
 
 export type { MaoDoHost } from "./tipos";
 
-export function maoDoApp(): MaoDoHost {
-  const mao = maoDeEnsaio();
-  if (!noTauri()) return mao;
-  // Na janela do app, fechar pela moldura pergunta antes (UC22) e sair fecha de verdade.
-  void import("@tauri-apps/api/window").then(({ getCurrentWindow }) => {
-    void getCurrentWindow().onCloseRequested((e) => {
-      e.preventDefault();
-      window.dispatchEvent(new CustomEvent("tenancy:sair"));
-    });
+export interface MaoAberta {
+  mao: MaoDoHost;
+  banco: BancoDeSessoes;
+}
+
+const janela: JanelaDoApp = {
+  async sair() {
+    const { getCurrentWindow } = await import("@tauri-apps/api/window");
+    await getCurrentWindow().destroy();
+  },
+  async abrirNoNavegador(url) {
+    const { openUrl } = await import("@tauri-apps/plugin-opener");
+    await openUrl(url);
+  },
+  async copiar(texto) {
+    await navigator.clipboard.writeText(texto);
+  },
+};
+
+/** Abre a mão do app. Falha com a frase que a pessoa lê (o ajudante que não respondeu). */
+export async function maoDoApp(): Promise<MaoAberta> {
+  if (!noTauri()) return { mao: maoDeEnsaio(), banco: bancoNaMemoria() };
+  // Fechar pela moldura pergunta antes (UC22) e sair fecha de verdade.
+  const { getCurrentWindow } = await import("@tauri-apps/api/window");
+  void getCurrentWindow().onCloseRequested((e) => {
+    e.preventDefault();
+    window.dispatchEvent(new CustomEvent("tenancy:sair"));
   });
-  return {
-    ...mao,
-    async sair() {
-      const { getCurrentWindow } = await import("@tauri-apps/api/window");
-      await getCurrentWindow().destroy();
+  const tipo = await chamar<"ensaio" | "ajudante" | "direta">("tipo_da_mao");
+  if (tipo === "ensaio") return { mao: { ...maoDeEnsaio(), ...janela }, banco: bancoNaMemoria() };
+  const mao = await maoDoHost(
+    {
+      tipo,
+      ligar: async (ouvir) => chamar<Lugar>("mao_ligar", { canal: await novoCanal<EventoDaMao>(ouvir) }),
+      pedir: (pedido) => chamar("mao_pedir", { pedido }),
     },
-    async abrirNoNavegador(url) {
-      const { openUrl } = await import("@tauri-apps/plugin-opener");
-      await openUrl(url);
-    },
-    async copiar(texto) {
-      await navigator.clipboard.writeText(texto);
-    },
-  };
+    janela,
+    (motivo) => window.dispatchEvent(new CustomEvent("tenancy:mao-caiu", { detail: motivo })),
+  );
+  const banco = bancoDoApp(await chamar<LinhaDoBanco[]>("banco_ler").catch(() => []), (sessoes) => chamar("banco_gravar", { sessoes }));
+  return { mao, banco };
 }

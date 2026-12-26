@@ -43,7 +43,7 @@ async function lerPeloTerminal(nome: string): Promise<string> {
   const termo = new Terminal({ cols: 120, rows: 40, allowProposedApi: true });
   const t = await mao.terminal.abrir({ programa: "/bin/bash", args: ["-l", "-c", "exec claude"], pasta: "/home/lia/Brain", ambiente: {}, tirar: [], colunas: 120, linhas: 40 });
   const chegou: Promise<void>[] = [];
-  mao.terminal.aoReceber(t.id, (d) => chegou.push(new Promise((r) => termo.write(d, r))));
+  mao.terminal.aoReceber(t.id, (d) => void chegou.push(new Promise((r) => termo.write(d, r))));
   mao.ensaio.mostrar(t.id, telaDeEnsaio(nome));
   await Promise.all(chegou);
   const texto = ultimasLinhas(termo, 24);
@@ -261,7 +261,7 @@ describe("mão de ensaio: cofre, arquivos e CLIs", () => {
       "/home/lia/Brain/repos/atelie-site",
       "/home/lia/Brain/repos/cadernos",
     ]);
-    expect(mao.arquivos.arquivos().listar("/home/lia/Brain/continuar/a-continuar").map((e) => e.nome)).toEqual(["2026-10-28 Ateliê - peça A"]);
+    expect(mao.ensaio.arquivos.listar("/home/lia/Brain/continuar/a-continuar").map((e) => e.nome)).toEqual(["2026-10-28 Ateliê - peça A"]);
   });
 
   it("CLI ausente responde 127; a que não responde esgota o prazo", async () => {

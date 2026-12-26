@@ -19,17 +19,17 @@ export interface PastaParaContinuar {
 export const HISTORICO = 60;
 
 /** Caminho absoluto, sem "~", sem barra no fim e com os atalhos resolvidos. */
-export function normalizarPasta(arquivos: Arquivos, caminho: string, home: string): string {
+export async function normalizarPasta(arquivos: Arquivos, caminho: string, home: string): Promise<string> {
   let p = caminho === "~" ? home : caminho.startsWith("~/") ? home + caminho.slice(1) : caminho;
-  p = arquivos.caminhoReal(p);
+  p = await arquivos.caminhoReal(p);
   while (p.length > 1 && p.endsWith("/")) p = p.slice(0, -1);
   return p;
 }
 
-export function listarParaContinuar(arquivos: Arquivos, brains: string[], home: string) {
+export async function listarParaContinuar(arquivos: Arquivos, brains: string[], home: string) {
   const unicos: string[] = [];
   for (const b of brains) {
-    const n = normalizarPasta(arquivos, b, home);
+    const n = await normalizarPasta(arquivos, b, home);
     if (!unicos.includes(n)) unicos.push(n);
   }
   const item = (brain: string, estado: EstadoDaPasta, nome: string): PastaParaContinuar => ({
@@ -43,12 +43,12 @@ export function listarParaContinuar(arquivos: Arquivos, brains: string[], home: 
   const continuados: PastaParaContinuar[] = [];
   const emEspera: PastaParaContinuar[] = [];
   for (const brain of unicos) {
-    for (const nome of pastasEm(arquivos, `${brain}/continuar/a-continuar`)) aContinuar.push(item(brain, "a-continuar", nome));
-    for (const nome of pastasEm(arquivos, `${brain}/continuar/continuados`).slice(-HISTORICO))
+    for (const nome of await pastasEm(arquivos, `${brain}/continuar/a-continuar`)) aContinuar.push(item(brain, "a-continuar", nome));
+    for (const nome of (await pastasEm(arquivos, `${brain}/continuar/continuados`)).slice(-HISTORICO))
       continuados.push(item(brain, "continuados", nome));
-    for (const nome of pastasEm(arquivos, `${brain}/continuar/em-espera`)) {
+    for (const nome of await pastasEm(arquivos, `${brain}/continuar/em-espera`)) {
       const p = item(brain, "em-espera", nome);
-      p.ondeParou = ondeParou(lerLeia(arquivos.ler(`${p.caminho}/LEIA.txt`) ?? ""));
+      p.ondeParou = ondeParou(lerLeia((await arquivos.ler(`${p.caminho}/LEIA.txt`)) ?? ""));
       emEspera.push(p);
     }
   }
@@ -236,13 +236,13 @@ export async function abrirPasta(
     iniciar: (prompt: string) => Promise<boolean>;
   },
 ): Promise<ResultadoDeAbrir> {
-  const prompt = arquivos.ler(`${p.pasta}/prompt.txt`) ?? "";
+  const prompt = (await arquivos.ler(`${p.pasta}/prompt.txt`)) ?? "";
   if (!prompt) return { abriu: false, motivo: "sem-prompt", pasta: p.pasta };
   if (bytesUtf8(prompt) > LIMITE_DO_PROMPT) return { abriu: false, motivo: "prompt-grande", pasta: p.pasta };
   if (!(await p.cliExiste().catch(() => false))) return { abriu: false, motivo: "cli-ausente", pasta: p.pasta, ficha: true };
   let destino: string;
   try {
-    destino = moverSemSobrescrever(arquivos, p.pasta, `${p.brain}/continuar/continuados`);
+    destino = await moverSemSobrescrever(arquivos, p.pasta, `${p.brain}/continuar/continuados`);
   } catch {
     return { abriu: false, motivo: "nao-moveu", pasta: p.pasta };
   }
@@ -250,7 +250,7 @@ export async function abrirPasta(
   const texto = `(O ${p.app} já moveu esta pasta para ${relativo}/: o primeiro passo está feito.)\n\n${prompt}`;
   if (await p.iniciar(texto).catch(() => false)) return { abriu: true, pasta: destino };
   try {
-    desfazerMover(arquivos, destino, p.pasta);
+    await desfazerMover(arquivos, destino, p.pasta);
     return { abriu: false, motivo: "sessao-falhou", pasta: p.pasta };
   } catch {
     return { abriu: false, motivo: "sessao-falhou", pasta: destino };
@@ -258,6 +258,6 @@ export async function abrirPasta(
 }
 
 /** Copiar o prompt não move a pasta. */
-export function copiarPrompt(arquivos: Arquivos, pasta: string): string {
-  return arquivos.ler(`${pasta}/prompt.txt`) ?? "";
+export async function copiarPrompt(arquivos: Arquivos, pasta: string): Promise<string> {
+  return (await arquivos.ler(`${pasta}/prompt.txt`)) ?? "";
 }

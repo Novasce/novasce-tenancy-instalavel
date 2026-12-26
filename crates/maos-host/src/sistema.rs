@@ -23,6 +23,11 @@ pub fn da_conta(passwd: &str, uid: u32) -> Option<(String, String)> {
     })
 }
 
+fn em_utf8(lingua: &str) -> bool {
+    let l = lingua.to_ascii_lowercase();
+    l.ends_with("utf-8") || l.ends_with("utf8")
+}
+
 fn serve_de_shell(s: &str) -> bool {
     let nome = s.rsplit('/').next().unwrap_or_default();
     s.starts_with('/') && !matches!(nome, "nologin" | "false" | "") && Path::new(s).is_file()
@@ -55,7 +60,13 @@ impl Sistema for Linux {
         }
     }
 
-    fn preparar(&self, p: PedidoDeTerminal) -> Result<PedidoDeTerminal, String> {
+    /// Sem uma língua em UTF-8 no ambiente (serviço, SSH), a CLI escreveria os
+    /// acentos e as bordas errados. A `C.UTF-8` vem em todo sistema.
+    fn preparar(&self, mut p: PedidoDeTerminal) -> Result<PedidoDeTerminal, String> {
+        let vale = ["LC_ALL", "LC_CTYPE", "LANG"].iter().find_map(|n| std::env::var(n).ok().filter(|v| !v.is_empty()));
+        if !vale.is_some_and(|v| em_utf8(&v)) {
+            p.ambiente.entry("LANG".into()).or_insert_with(|| "C.UTF-8".into());
+        }
         Ok(p)
     }
 
@@ -118,5 +129,6 @@ mod testes {
         assert_eq!(da_conta(p, 7), None);
         assert!(!serve_de_shell("/usr/sbin/nologin"));
         assert!(!serve_de_shell("bash"));
+        assert!(em_utf8("pt_BR.UTF-8") && em_utf8("C.utf8") && !em_utf8("C") && !em_utf8("pt_BR.ISO-8859-1"));
     }
 }

@@ -238,6 +238,7 @@ export function maoDeEnsaio(o: OpcoesDoEnsaio = {}): MaoDeEnsaio {
 
   const mao: MaoDeEnsaio = {
     tipo: "ensaio",
+    sistema: "linux",
     ensaio,
     terminal: {
       async abrir(pedido) {

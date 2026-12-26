@@ -62,7 +62,7 @@ export async function montar(elemento: ReactElement): Promise<Montado> {
       });
     },
     async esperar() {
-      for (let i = 0; i < 5; i++) await act(async () => { await Promise.resolve(); });
+      for (let i = 0; i < 30; i++) await act(async () => { await Promise.resolve(); });
     },
     desmontar() {
       act(() => root.unmount());

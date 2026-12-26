@@ -45,6 +45,7 @@ export function App(p: {
   const [pagina, setPagina] = useState<Pagina>("agentes");
   const [ativa, setAtiva] = useState<string | null>(null);
   const escuro = escuroAgora(escolhas.tema);
+  bancada.escuro = escuro;
   const telas = useMemo(() => new Telas(bancada, p.criarTerminal ?? criarTerminalXterm, () => escuro), [bancada, p.criarTerminal]);
   const [, redesenhar] = useReducer((n: number) => n + 1, 0);
   const [foraDaMain, setForaDaMain] = useState<ForaDaMain[]>([]);
@@ -128,11 +129,22 @@ export function App(p: {
     const pedir = () => {
       const pergunta = perguntaDeSair(bancada);
       if (pergunta) setSair(pergunta);
-      else void p.mao.sair();
+      else void sairDoApp();
     };
     window.addEventListener("tenancy:sair", pedir);
     return () => window.removeEventListener("tenancy:sair", pedir);
   }, [bancada, p.mao]);
+
+  const sairDoApp = async () => {
+    await bancada.despejar().catch(() => {});
+    await p.mao.sair();
+  };
+
+  useEffect(() => {
+    const caiu = (e: Event) => bancada.recado(`As sessões fecharam: ${String((e as CustomEvent<string>).detail)}. Feche e abra o Tenancy para seguir.`, true);
+    window.addEventListener("tenancy:mao-caiu", caiu);
+    return () => window.removeEventListener("tenancy:mao-caiu", caiu);
+  }, [bancada]);
 
   useEffect(() => telas.ouvir(redesenhar), [telas]);
   useEffect(() => bancada.ouvir(redesenhar), [bancada]);
@@ -188,7 +200,7 @@ export function App(p: {
         modoAvancado={escolhas.modoAvancado}
         bancada={bancada}
         espaco="Brain"
-        conta="lia"
+        conta={p.mao.tipo === "ensaio" ? "lia" : "Sem login"}
         foraDaMain={foraDaMain.length}
         sessoes={<ListaDeSessoes bancada={bancada} ativa={atual === "bancada" ? ativa : null} ir={irPara} />}
       />
@@ -198,7 +210,7 @@ export function App(p: {
         ) : atual === "agentes" ? (
           <PaginaDosAgentes estado={agentes} trazer={() => void abrirJanela("")} tentar={() => void entrarNosAgentes()} />
         ) : atual === "nova-sessao" ? (
-          <FolhaNova bancada={bancada} escuro={escuro} aberta={irPara} cancelar={() => setPagina(ativa ? "bancada" : "agentes")} />
+          <FolhaNova bancada={bancada} escuro={escuro} contas={escolhas.contasDoClaude} aberta={irPara} cancelar={() => setPagina(ativa ? "bancada" : "agentes")} />
         ) : atual === "para-continuar" ? (
           <ParaContinuar bancada={bancada} aberta={irPara} />
         ) : atual === "fora-da-main" ? (
@@ -220,7 +232,7 @@ export function App(p: {
               setSair(null);
               bancada.recado("Encerrando as sessões…", false);
               await bancada.encerrarTudo();
-              await p.mao.sair();
+              await sairDoApp();
             }}
           />
         ) : impacto ? (
@@ -230,7 +242,7 @@ export function App(p: {
             reabrir={async () => {
               setImpacto(null);
               await bancada.encerrarTudo();
-              await p.mao.sair();
+              await sairDoApp();
             }}
           />
         ) : orfaos.length ? (

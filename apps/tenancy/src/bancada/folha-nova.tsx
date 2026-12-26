@@ -1,7 +1,10 @@
 // A folha "Nova sessão" do Mac (UC16): onde, qual IA, nome e o comando por trás.
 import { useEffect, useMemo, useState } from "react";
 import { linhaDaCli, nomeDaPasta, type Bancada, type Programa } from "./bancada";
+import type { ContaDoClaude } from "./contas";
 import { abrirEmWorktree, perguntaDeWorktree } from "./guardas";
+import { ehMotor, ESFORCOS, modeloVale, NOME_DA_IA, opcoesDoModelo, type EscolhaDoModelo } from "./modelo";
+import type { Esforco } from "@novasce/pastas";
 
 type Onde = "brain" | "recentes" | "outra";
 const ABAS: { id: Onde; rotulo: string }[] = [
@@ -11,13 +14,13 @@ const ABAS: { id: Onde; rotulo: string }[] = [
 ];
 const IAS: { id: Programa; rotulo: string }[] = [
   { id: "shell", rotulo: "shell" },
-  { id: "claude", rotulo: "claude" },
-  { id: "codex", rotulo: "codex" },
-  { id: "agy", rotulo: "agy" },
+  { id: "claude", rotulo: NOME_DA_IA.claude },
+  { id: "codex", rotulo: NOME_DA_IA.codex },
+  { id: "agy", rotulo: NOME_DA_IA.agy },
   { id: "comando", rotulo: "comando…" },
 ];
 const CLIS = ["claude", "codex", "agy"] as const;
-type EstadoDaCli = "pronto" | "não instalado" | "conferindo…";
+type EstadoDaCli = "pronto" | "não instalado" | "conferindo…" | "não respondeu";
 
 /** Memória por IA aberta e quantas cabem bem. A medir na sede (Parte F); hoje, os números do Mac. */
 export const MB_POR_CLI = 250;
@@ -31,15 +34,19 @@ export function avisoDeMemoria(iasAbertas: number): string | null {
 const ESCAPAR = /([ '"\\()[\]{}$&;|<>*?!#~`])/g;
 
 /** `cd <onde> && <o quê>`, como a folha do Mac mostra. */
-export function comandoPorTras(o: { pasta: string; home: string; shell: string; programa: Programa; comando?: string }): string {
+export function comandoPorTras(o: { pasta: string; home: string; shell: string; programa: Programa; comando?: string; opcoes?: string[]; conta?: ContaDoClaude }): string {
   const casa = o.home.replace(/\/+$/, "");
   const onde =
     o.pasta === casa ? "~" : o.pasta.startsWith(casa + "/") ? "~/" + o.pasta.slice(casa.length + 1).replace(ESCAPAR, "\\$1") : o.pasta.replace(ESCAPAR, "\\$1");
   const oque = linhaDaCli(o) ?? `${o.shell.split("/").pop()} -l`;
-  return `cd ${onde} && ${oque}`;
+  const conta = o.programa === "claude" && o.conta ? `CLAUDE_CONFIG_DIR=${o.conta.pasta.replace(casa + "/", "~/")} ` : "";
+  return `cd ${onde} && ${conta}${oque}`;
 }
 
-export function FolhaNova(p: { bancada: Bancada; escuro: boolean; aberta: (id: string) => void; cancelar: () => void }) {
+/** Os nomes que o Claude Code entende em qualquer versão; os outros a pessoa escreve. */
+const MODELOS_DO_CLAUDE = ["opus", "sonnet", "haiku"];
+
+export function FolhaNova(p: { bancada: Bancada; escuro: boolean; contas?: ContaDoClaude[]; aberta: (id: string) => void; cancelar: () => void }) {
   const mao = p.bancada.mao;
   const home = mao.arquivos.home();
   const brain = mao.arquivos.brain();
@@ -48,6 +55,10 @@ export function FolhaNova(p: { bancada: Bancada; escuro: boolean; aberta: (id: s
   const [outra, setOutra] = useState("");
   const [ia, setIa] = useState<Programa>("shell");
   const [comando, setComando] = useState("");
+  const [modelo, setModelo] = useState("");
+  const [esforco, setEsforco] = useState<Esforco | "">("");
+  const [conta, setConta] = useState("");
+  const [opcoes, setOpcoes] = useState<string[]>([]);
   const [nome, setNome] = useState("");
   const [filtro, setFiltro] = useState("");
   const [repos, setRepos] = useState<string[]>([]);
@@ -59,10 +70,10 @@ export function FolhaNova(p: { bancada: Bancada; escuro: boolean; aberta: (id: s
   useEffect(() => {
     let vivo = true;
     void mao.arquivos.repos().then((r) => vivo && setRepos(r));
-    void mao.arquivos.recentes().then((r) => vivo && setRecentes(r.slice(0, 8)));
+    void p.bancada.recentes().then((r) => vivo && setRecentes(r.slice(0, 8)));
     for (const c of CLIS) {
       void mao.cli.versao(c).then((r) => {
-        if (vivo) setClis((x) => ({ ...x, [c]: "codigo" in r && r.codigo === 0 ? "pronto" : "esgotou" in r ? "conferindo…" : "não instalado" }));
+        if (vivo) setClis((x) => ({ ...x, [c]: "codigo" in r && r.codigo === 0 ? "pronto" : "esgotou" in r ? "não respondeu" : "não instalado" }));
       });
     }
     return () => {
@@ -77,17 +88,32 @@ export function FolhaNova(p: { bancada: Bancada; escuro: boolean; aberta: (id: s
   }, [brain, repos, filtro]);
 
   const onde = aba === "outra" ? outra.trim().replace(/^~(?=\/|$)/, home) || brain : pasta;
-  const ehAgente = ia === "claude" || ia === "codex" || ia === "agy";
+  const ehAgente = ehMotor(ia);
+  const contas = p.contas ?? [];
+  const contaDaSessao = ia === "claude" ? contas.find((c) => c.pasta === conta) : undefined;
+  const modeloRuim = ehAgente && modelo.trim() !== "" && !modeloVale(modelo.trim());
+  const escolha: EscolhaDoModelo | undefined = ehAgente && !modeloRuim && (modelo.trim() || esforco) ? { modelo: modelo.trim() || null, esforco: esforco || null } : undefined;
+  // O comando por trás mostra só o que a CLI aceita; o aviso aparece ao abrir.
+  useEffect(() => {
+    let vivo = true;
+    if (!ehMotor(ia)) setOpcoes([]);
+    else void opcoesDoModelo(mao, ia, escolha).then((r) => vivo && setOpcoes(r.opcoes), () => {});
+    return () => {
+      vivo = false;
+    };
+  }, [mao, ia, escolha?.modelo, escolha?.esforco]);
   const ausente = ehAgente && clis[ia] === "não instalado";
   const iasAbertas = p.bancada.abertas().filter((s) => s.programa === "claude" || s.programa === "codex" || s.programa === "agy").length;
   const aviso = ausente
     ? "Esta CLI não está instalada neste computador. A instalação assistida chega com as ferramentas."
     : ehAgente
-      ? avisoDeMemoria(iasAbertas)
+      ? modeloRuim
+        ? "O modelo é um nome só, como o que a CLI mostra, sem espaço."
+        : avisoDeMemoria(iasAbertas)
       : null;
-  const podeAbrir = !abrindo && !ausente && !(ia === "comando" && !comando.trim());
+  const podeAbrir = !abrindo && !ausente && !modeloRuim && !(ia === "comando" && !comando.trim());
 
-  const pedido = { programa: ia, nome, comando: ia === "comando" ? comando : undefined, escuro: p.escuro };
+  const pedido = { programa: ia, nome, comando: ia === "comando" ? comando : undefined, escuro: p.escuro, conta: contaDaSessao, escolha };
   // Quem não subiu já virou recado na Bancada; a folha volta a abrir.
   const abrir = async () => {
     if (!podeAbrir) return;
@@ -187,10 +213,33 @@ export function FolhaNova(p: { bancada: Bancada; escuro: boolean; aberta: (id: s
         <div className="comando-livre">
           {ia === "comando" ? (
             <input className="campo mono" aria-label="comando" placeholder="npm run dev" value={comando} onChange={(e) => setComando(e.target.value)} />
+          ) : ehAgente ? (
+            <div className="escolhas-da-ia" data-regiao="escolhas-da-ia">
+              <input className="campo" aria-label="modelo" list="modelos-da-ia" placeholder="modelo: o padrão" value={modelo} onChange={(e) => setModelo(e.target.value)} />
+              <datalist id="modelos-da-ia">{ia === "claude" ? MODELOS_DO_CLAUDE.map((m) => <option key={m} value={m} />) : null}</datalist>
+              <select className="campo" aria-label="esforço" value={esforco} onChange={(e) => setEsforco(e.target.value as Esforco | "")}>
+                <option value="">esforço: o padrão</option>
+                {ESFORCOS.map((e) => (
+                  <option key={e} value={e}>
+                    esforço {e}
+                  </option>
+                ))}
+              </select>
+              {ia === "claude" && contas.length ? (
+                <select className="campo" aria-label="conta do Claude" value={conta} onChange={(e) => setConta(e.target.value)}>
+                  <option value="">conta: a de sempre</option>
+                  {contas.map((c) => (
+                    <option key={c.pasta} value={c.pasta}>
+                      {c.nome}
+                    </option>
+                  ))}
+                </select>
+              ) : null}
+            </div>
           ) : null}
         </div>
         <p className="estado-das-clis mono" data-regiao="clis">
-          {CLIS.map((c) => `${c}: ${clis[c]}`).join(" · ")} · a assinatura é sua
+          {CLIS.map((c) => `${NOME_DA_IA[c]}: ${clis[c]}`).join(", ")}. A assinatura é sua.
         </p>
 
         <span className="rotulo-de-campo">nome</span>
@@ -201,7 +250,7 @@ export function FolhaNova(p: { bancada: Bancada; escuro: boolean; aberta: (id: s
 
         <span className="rotulo-de-campo">o comando por trás</span>
         <code className="comando-por-tras" data-regiao="comando">
-          {comandoPorTras({ pasta: onde, home, shell: mao.cli.shell(), programa: ia, comando })}
+          {comandoPorTras({ pasta: onde, home, shell: mao.cli.shell(), programa: ia, comando, opcoes, conta: contaDaSessao })}
         </code>
 
         <div className="aviso-da-folha" aria-live="polite">

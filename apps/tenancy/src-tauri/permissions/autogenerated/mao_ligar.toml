@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-mao-ligar"
+description = "Enables the mao_ligar command without any pre-configured scope."
+commands.allow = ["mao_ligar"]
+
+[[permission]]
+identifier = "deny-mao-ligar"
+description = "Denies the mao_ligar command without any pre-configured scope."
+commands.deny = ["mao_ligar"]

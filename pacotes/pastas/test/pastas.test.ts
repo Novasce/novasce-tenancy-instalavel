@@ -55,10 +55,10 @@ describe("casos de prova de pastas", () => {
 });
 
 describe("Para continuar", () => {
-  it("CP-CON-01 lista sem repetir brain e corta os continuados em 60 por brain", () => {
+  it("CP-CON-01 lista sem repetir brain e corta os continuados em 60 por brain", async () => {
     const c = caso(continuar, "CP-CON-01");
     const arquivos = new ArquivosNaMemoria(c.entrada.arquivos, c.entrada.links);
-    const lista = listarParaContinuar(arquivos, c.entrada.brains, c.entrada.home);
+    const lista = await listarParaContinuar(arquivos, c.entrada.brains, c.entrada.home);
     expect(lista.brains).toEqual(c.esperado.brains);
     expect(lista.aContinuar.map((p) => p.caminho)).toEqual(c.esperado.aContinuar);
     const cont = lista.continuados.map((p) => p.caminho);
@@ -154,7 +154,7 @@ describe("Para continuar", () => {
     for (const [i, passo] of c.entrada.passos.entries()) {
       const e = c.esperado.passos[i];
       if (passo.acao === "copiar") {
-        expect(copiarPrompt(arquivos, passo.pasta)).toBe(e.copiado);
+        expect(await copiarPrompt(arquivos, passo.pasta)).toBe(e.copiado);
         expect(arquivos.existe(`${e.pasta}/prompt.txt`)).toBe(true);
       } else if (passo.acao === "abrir") {
         const r = await abrirPasta(arquivos, {
@@ -167,7 +167,7 @@ describe("Para continuar", () => {
         expect(r.pasta).toBe(e.pasta);
         ultima = { de: passo.pasta, para: r.pasta };
       } else {
-        desfazerMover(arquivos, ultima!.para, ultima!.de);
+        await desfazerMover(arquivos, ultima!.para, ultima!.de);
         expect(arquivos.existe(`${e.pasta}/prompt.txt`)).toBe(true);
       }
     }
@@ -177,10 +177,10 @@ describe("Para continuar", () => {
     );
   });
 
-  it("CP-CON-08 mostra o em-espera à parte, sem abrir", () => {
+  it("CP-CON-08 mostra o em-espera à parte, sem abrir", async () => {
     const c = caso(continuar, "CP-CON-08");
     const arquivos = new ArquivosNaMemoria(c.entrada.arquivos, c.entrada.links);
-    const lista = listarParaContinuar(arquivos, c.entrada.brains, c.entrada.home);
+    const lista = await listarParaContinuar(arquivos, c.entrada.brains, c.entrada.home);
     expect(lista.aContinuar.map((p) => p.caminho)).toEqual(c.esperado.aContinuar);
     expect(
       lista.emEspera.map((p) => ({ pasta: p.caminho, ondeParou: p.ondeParou, podeAbrir: p.podeAbrir })),
@@ -226,9 +226,9 @@ describe("Para continuar, fora dos casos", () => {
 });
 
 describe("Envios", () => {
-  it("CP-ENV-01 lê a pasta e os anexos", () => {
+  it("CP-ENV-01 lê a pasta e os anexos", async () => {
     const c = caso(envios, "CP-ENV-01");
-    const e = lerEnvio(new ArquivosNaMemoria(c.entrada.arquivos), c.entrada.pasta);
+    const e = await lerEnvio(new ArquivosNaMemoria(c.entrada.arquivos), c.entrada.pasta);
     expect({
       estado: e.estado,
       pessoa: e.pessoa,
@@ -242,28 +242,28 @@ describe("Envios", () => {
     }).toEqual(c.esperado);
   });
 
-  it("CP-ENV-02 decide se espera resposta", () => {
+  it("CP-ENV-02 decide se espera resposta", async () => {
     const c = caso(envios, "CP-ENV-02");
     for (const [i, v] of c.entrada.variantes.entries()) {
       const pasta = "/home/lia/Brain/envios/a-enviar/2026-10-28 Lia Pereira - aviso";
-      const e = lerEnvio(new ArquivosNaMemoria({ [`${pasta}/LEIA.txt`]: v.leia }), pasta);
+      const e = await lerEnvio(new ArquivosNaMemoria({ [`${pasta}/LEIA.txt`]: v.leia }), pasta);
       const { nome, ...esperado } = c.esperado.variantes[i];
       expect({ disseOQueVolta: e.disseOQueVolta, esperaResposta: e.esperaResposta }, nome).toEqual(esperado);
     }
   });
 
-  it("CP-ENV-03 Enviei grava o dia, move e desfaz a data se mover falhar", () => {
+  it("CP-ENV-03 Enviei grava o dia, move e desfaz a data se mover falhar", async () => {
     const c = caso(envios, "CP-ENV-03");
     for (const [i, v] of c.entrada.variantes.entries()) {
       const arquivos = new ArquivosNaMemoria(v.arquivos, {}, { falhaAoMover: v.falhaAoMover });
       const e = c.esperado.variantes[i];
       if (e.erro) {
-        expect(() => enviei(arquivos, c.entrada.pasta, hoje(c)), e.nome).toThrow();
+        await expect(enviei(arquivos, c.entrada.pasta, hoje(c)), e.nome).rejects.toThrow();
         expect(arquivos.existe(`${c.entrada.pasta}/enviado-em.txt`)).toBe(false);
         expect(arquivos.existe(`${c.entrada.pasta}/LEIA.txt`)).toBe(true);
         continue;
       }
-      const r = enviei(arquivos, c.entrada.pasta, hoje(c));
+      const r = await enviei(arquivos, c.entrada.pasta, hoje(c));
       expect(r.pergunta, e.nome).toBe(false);
       expect(r.pasta, e.nome).toBe(e.pasta);
       expect(r.gravouAData, e.nome).toBe(e.gravouAData);
@@ -271,11 +271,11 @@ describe("Envios", () => {
     }
   });
 
-  it("CP-ENV-04 LEIA calado pergunta, e a resposta decide", () => {
+  it("CP-ENV-04 LEIA calado pergunta, e a resposta decide", async () => {
     const c = caso(envios, "CP-ENV-04");
     for (const [i, v] of c.entrada.variantes.entries()) {
       const arquivos = new ArquivosNaMemoria(c.entrada.arquivos);
-      const r = enviei(arquivos, c.entrada.pasta, hoje(c), v.resposta ?? undefined);
+      const r = await enviei(arquivos, c.entrada.pasta, hoje(c), v.resposta ?? undefined);
       const e = c.esperado.variantes[i];
       expect(r.pergunta, e.nome).toBe(e.pergunta);
       expect(r.pasta, e.nome).toBe(e.pasta);
@@ -283,12 +283,12 @@ describe("Envios", () => {
     }
   });
 
-  it("CP-ENV-05 informa o dia do envio e desfaz só esse arquivo", () => {
+  it("CP-ENV-05 informa o dia do envio e desfaz só esse arquivo", async () => {
     const c = caso(envios, "CP-ENV-05");
     for (const [i, v] of c.entrada.variantes.entries()) {
       const arquivos = new ArquivosNaMemoria(v.arquivos);
       const antes = arquivos.todos();
-      const r = informarDia(arquivos, v.pasta, v.dia, hoje(c));
+      const r = await informarDia(arquivos, v.pasta, v.dia, hoje(c));
       const e = c.esperado.variantes[i];
       if (e.recusa) {
         expect(r, e.nome).toEqual({ recusa: e.recusa });
@@ -298,7 +298,7 @@ describe("Envios", () => {
       expect(r).toEqual({ gravou: e.gravou });
       expect(arquivos.ler(e.gravou)).toBe(e.conteudo);
       if (v.desfazer) {
-        desfazerDia(arquivos, e.gravou);
+        await desfazerDia(arquivos, e.gravou);
         expect(Object.keys(arquivos.todos())).toEqual(e.depoisDeDesfazer);
       }
     }
