@@ -164,6 +164,9 @@ try {
   await espera(2500);
   const depois = processosDaMarca().length;
   passa("recarregar não deixa sessão solta", antes >= 1 && depois <= 1, `${antes} antes, ${depois} depois (o shell que volta)`);
+  await clicar("Sessões");
+  await digitar("echo NOVO-$((4+4))\n").catch(() => {});
+  passa("o shell que voltou está vivo e à vista", await ate("o shell", async () => (await tela()).includes("NOVO-8"), 5000).catch(() => false));
   await http("DELETE", `/session/${s}`);
   await espera(1500);
   passa("fechar o app leva as sessões", processosDaMarca().length === 0, `${processosDaMarca().length} de pé`);

@@ -82,7 +82,8 @@ function Cartao(p: { bancada: Bancada; pasta: ComLeia; aberta: (id: string) => v
           "prompt-grande": "O prompt.txt passa de 256 KB: abra a sessão e cole o que precisar.",
           "cli-ausente": `O ${NOME_DA_IA[motor]} não está instalado neste computador. A instalação assistida chega com as ferramentas.`,
           "nao-moveu": "A pasta não saiu de a-continuar: a sessão não abriu.",
-          "sessao-falhou": "A sessão não abriu; a pasta voltou para a-continuar.",
+          // A Bancada já disse por que não abriu.
+          "sessao-falhou": `${p.bancada.recadoAtual?.erro ? p.bancada.recadoAtual.texto : "A sessão não abriu."} A pasta voltou para a-continuar.`,
         }[r.motivo!];
         p.bancada.recado(texto, true);
       }

@@ -64,12 +64,12 @@ function ler(caso: Caso, l: LeituraDoCaso) {
 
 describe("casos de prova das sessões", () => {
   it("todos os casos das pastas estão aqui", () => {
-    expect(tela.map((c) => c.id)).toEqual(idsEsperados("CP-TEL-", 9));
+    expect(tela.map((c) => c.id)).toEqual(idsEsperados("CP-TEL-", 10));
     expect(git.map((c) => c.id)).toEqual(idsEsperados("CP-GIT-", 9));
     expect(processos.map((c) => c.id)).toEqual(idsEsperados("CP-PRC-", 4));
   });
 
-  for (const id of ["CP-TEL-01", "CP-TEL-02", "CP-TEL-03", "CP-TEL-04", "CP-TEL-06", "CP-TEL-07", "CP-TEL-08"]) {
+  for (const id of ["CP-TEL-01", "CP-TEL-02", "CP-TEL-03", "CP-TEL-04", "CP-TEL-06", "CP-TEL-07", "CP-TEL-08", "CP-TEL-10"]) {
     it(`${id} leitura da tela`, () => {
       const c = por[id];
       const lidas = c.entrada.leituras.map((l: LeituraDoCaso) => {

@@ -26,11 +26,8 @@ mod ligada {
         Ajudante(Cliente),
     }
 
-    type Canal = Arc<Mutex<Option<Channel<Value>>>>;
-
     #[derive(Default)]
     pub struct Estado {
-        canal: Canal,
         mao: Mutex<Option<Arc<Mao>>>,
     }
 
@@ -42,18 +39,17 @@ mod ligada {
             if let Some(Mao::Direta(s)) = mao.as_deref() {
                 s.soltar_tudo();
             }
-            *self.canal.lock().unwrap() = Some(canal);
-            let nova = Arc::new(self.abrir()?);
+            let nova = Arc::new(Self::abrir(canal)?);
             *mao = Some(nova.clone());
             drop(mao);
             nova.pedir(serde_json::json!({ "op": "lugar" }))
         }
 
-        fn abrir(&self) -> Result<Mao, String> {
-            let canal = self.canal.clone();
+        /// Cada mão fala só com a tela que a abriu: a despedida da anterior não chega à nova.
+        fn abrir(canal: Channel<Value>) -> Result<Mao, String> {
             let emitir = move |e: Evento| {
-                if let (Some(c), Ok(v)) = (canal.lock().unwrap().as_ref(), serde_json::to_value(&e)) {
-                    let _ = c.send(v);
+                if let Ok(v) = serde_json::to_value(&e) {
+                    let _ = canal.send(v);
                 }
             };
             #[cfg(target_os = "linux")]

@@ -130,6 +130,26 @@ describe("a Bancada sobre o ajudante de verdade", () => {
     expect(b.recadoAtual?.erro ?? false).toBe(false);
   });
 
+  it("grupo com o líder morto também sai", async () => {
+    const s = await b.abrir({ programa: "shell", pasta: casa });
+    await mao.terminal.escrever(s.terminal!.id, "true | nohup sleep 300 >/dev/null 2>&1 & sleep 0.3; echo F-$((1+1))\n");
+    await ate("o shell", () => telaDe(s.terminal!.id).includes("F-2"));
+    const tabela = await mao.processos.tabela();
+    const solto = tabela.find((p) => p.argv?.[0] === "sleep" && p.ambiente?.[MARCA] === s.id)!;
+    expect(tabela.some((p) => p.pid === solto.pgid)).toBe(false);
+    await b.encerrar([s.id]);
+    expect((await mao.processos.tabela()).some((p) => p.pid === solto.pid)).toBe(false);
+    expect(b.recadoAtual?.erro ?? false).toBe(false);
+  });
+
+  it("pedido maior do que o sistema entrega diz por quê, em vez de abrir e fechar", async () => {
+    cli("claude", "sleep 60");
+    await expect(b.abrir({ programa: "claude", pasta: casa, opcoes: ["x".repeat(200_000)] })).rejects.toThrow("128 KB");
+    const s = await b.abrir({ programa: "claude", pasta: casa, opcoes: ["x".repeat(120_000)] });
+    await new Promise((r) => setTimeout(r, 300));
+    expect(s.terminal).not.toBeNull();
+  });
+
   it("CP-PRC-03 de verdade: o que seguiu vivo de outra abertura é achado como órfão", async () => {
     cli("claude", 'trap "" HUP TERM; echo PRONTO; while :; do sleep 1; done');
     const s = await b.abrir({ programa: "claude", pasta: casa });
@@ -170,6 +190,15 @@ describe("a Bancada sobre o ajudante de verdade", () => {
     expect((await listarForaDaMain(b)).map((x) => [x.nome, x.assunto])).toEqual([[w.branch, "A peça"]]);
     expect(await mesclar(b, repo, w.branch)).toBe(true);
     expect(existsSync(join(repo, "peça.txt"))).toBe(true);
+    // De uma subpasta e de um worktree da pessoa: a raiz e o exclude quem diz é o git.
+    mkdirSync(join(repo, "sub"));
+    git(repo, "worktree", "add", "-q", "-b", "da-pessoa", join(casa, "arvore"));
+    for (const [pasta, raiz] of [[join(repo, "sub"), repo], [join(casa, "arvore"), join(casa, "arvore")]]) {
+      const w2 = (await abrirEmWorktree(b, { programa: "shell", repo: pasta })).worktree!;
+      expect(w2.repo).toBe(raiz);
+      expect(git(raiz, "status", "--porcelain")).not.toContain(".worktrees");
+    }
+    expect(existsSync(join(repo, "sub/.git"))).toBe(false);
     // Outra, sem nada: some inteira ao fechar.
     const vazia = await abrirEmWorktree(b, { programa: "shell", repo });
     await b.encerrar([vazia.id]);

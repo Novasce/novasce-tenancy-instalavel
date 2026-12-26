@@ -65,7 +65,8 @@ export function alvos(raiz: number, inicio: string, tabela: Processo[], prot: Se
 }
 
 /**
- * Por grupo quando o grupo é só de alvos vivos; pelo pid quem divide o grupo
+ * Por grupo quando o grupo é só de alvos vivos e o líder dele está entre eles (o
+ * sinal ao grupo confere o início do líder; sem líder, vai pid a pid); pelo pid quem divide o grupo
  * com o app ou com um protegido. Nunca o grupo do app, 0 ou 1.
  */
 export function planoDeSinais(
@@ -75,8 +76,9 @@ export function planoDeSinais(
   pidDoApp: number,
 ): { grupos: number[]; avulsos: number[] } {
   const alvo = vivos.filter((p) => p.pid > 1 && !prot.has(p.pid));
+  const pids = new Set(alvo.map((p) => p.pid));
   const grupos = [...new Set(alvo.map((p) => p.pgid))]
-    .filter((g) => g > 1 && g !== grupoDoApp && !prot.has(g))
+    .filter((g) => pids.has(g) && g > 1 && g !== grupoDoApp && !prot.has(g))
     .sort((a, b) => a - b);
   const set = new Set(grupos);
   const avulsos = alvo.filter((p) => !set.has(p.pgid) && p.pid !== pidDoApp).map((p) => p.pid);

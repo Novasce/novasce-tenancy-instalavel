@@ -12,6 +12,8 @@ export type { MaoDoHost } from "./tipos";
 export interface MaoAberta {
   mao: MaoDoHost;
   banco: BancoDeSessoes;
+  /** O que a pessoa precisa saber do banco das sessões. */
+  aviso?: string | null;
 }
 
 const janela: JanelaDoApp = {
@@ -31,12 +33,18 @@ const janela: JanelaDoApp = {
 /** Abre a mão do app. Falha com a frase que a pessoa lê (o ajudante que não respondeu). */
 export async function maoDoApp(): Promise<MaoAberta> {
   if (!noTauri()) return { mao: maoDeEnsaio(), banco: bancoNaMemoria() };
-  // Fechar pela moldura pergunta antes (UC22) e sair fecha de verdade.
+  const aberta = await abrirMao();
+  // Fechar pela moldura pergunta antes (UC22) e sair fecha de verdade. Só depois de a mão
+  // abrir: na tela de erro ninguém ouviria, e a janela não fecharia.
   const { getCurrentWindow } = await import("@tauri-apps/api/window");
   void getCurrentWindow().onCloseRequested((e) => {
     e.preventDefault();
     window.dispatchEvent(new CustomEvent("tenancy:sair"));
   });
+  return aberta;
+}
+
+async function abrirMao(): Promise<MaoAberta> {
   const tipo = await chamar<"ensaio" | "ajudante" | "direta">("tipo_da_mao");
   if (tipo === "ensaio") return { mao: { ...maoDeEnsaio(), ...janela }, banco: bancoNaMemoria() };
   const mao = await maoDoHost(
@@ -48,6 +56,11 @@ export async function maoDoApp(): Promise<MaoAberta> {
     janela,
     (motivo) => window.dispatchEvent(new CustomEvent("tenancy:mao-caiu", { detail: motivo })),
   );
-  const banco = bancoDoApp(await chamar<LinhaDoBanco[]>("banco_ler").catch(() => []), (sessoes) => chamar("banco_gravar", { sessoes }));
-  return { mao, banco };
+  try {
+    const { sessoes, aviso } = await chamar<{ sessoes: LinhaDoBanco[]; aviso: string | null }>("banco_ler");
+    return { mao, banco: bancoDoApp(sessoes, (linhas) => chamar("banco_gravar", { sessoes: linhas })), aviso };
+  } catch (e) {
+    // Sem ler, gravar apagaria o que está lá: esta abertura fica só na memória.
+    return { mao, banco: bancoNaMemoria(), aviso: `As sessões de antes não abriram, e as de agora não serão lembradas: ${e instanceof Error ? e.message : String(e)}.` };
+  }
 }

@@ -59,7 +59,19 @@ fn imprimir_e_sair(app: tauri::AppHandle, json: String) {
 }
 
 pub fn run() {
-    tauri::Builder::default()
+    let mut construtor = tauri::Builder::default();
+    // Um app por pessoa: duas janelas gravariam a lista de sessões uma por cima da outra. Abrir de novo traz a que já
+    // está aberta. O ensaio não mexe em nada da pessoa e pode abrir ao lado.
+    if mao::tipo_da_mao() != "ensaio" {
+        construtor = construtor.plugin(tauri_plugin_single_instance::init(|app, _, _| {
+            if let Some(j) = app.get_webview_window("principal") {
+                let _ = j.unminimize();
+                let _ = j.show();
+                let _ = j.set_focus();
+            }
+        }));
+    }
+    construtor
         .plugin(tauri_plugin_opener::init())
         .manage(std::sync::Arc::new(mao::Estado::default()))
         .setup(|app| {

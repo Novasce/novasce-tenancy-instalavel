@@ -11,8 +11,10 @@ const DICAS_DE_STATUS = ['try "', 'try"', "shift+tab", "esc to interrupt", "? fo
 const MOLDURA = new Set(["╭", "│", "╰", "⎿", "─", "┃", "┌", "└", "├", "═", "║", "╔", "╚", "╠", "▌", "▐"]);
 /** O que o Codex mostra na linha vazia dele (medido na 0.172). */
 const DICA_DO_CODEX = "ask codex to do anything";
-/** A linha do giro do Codex: "• Working (2s • esc to interrupt)". */
-const GIRO_DO_CODEX = /^[•◦]\s.*\(.*esc to interrupt.*\)$/i;
+/** A linha do giro do Codex: "• Working (2s • esc to interrupt)", às vezes com mais texto depois. */
+const GIRO_DO_CODEX = /^[•◦]\s.*\([^)]*esc to interrupt\)/i;
+/** "1 background terminal running · /ps to view", no giro ou logo acima do ›. */
+const FUNDO_DO_CODEX = /\b(\d+) background terminals? running\b/i;
 const PALAVRAS_DE_PEDIDO = [
   "do you want to proceed",
   "(y/n)",
@@ -73,6 +75,14 @@ function linhaDoCodex(aparadas: string[]): number | null {
   return null;
 }
 
+/** O bloco escrito logo acima do › do Codex, até a linha vazia: o giro e os detalhes dele moram ali. */
+function acimaDoCodex(aparadas: string[]): string[] {
+  const linha = ultimaLinha(aparadas, (l) => primeiro(l) === "›");
+  const fim = linha < 0 ? -1 : ultimaLinha(aparadas.slice(0, linha), (l) => l !== "");
+  if (fim < 0) return [];
+  return aparadas.slice(ultimaLinha(aparadas.slice(0, fim), (l) => l === "") + 1, fim + 1);
+}
+
 function primeiro(s: string): string {
   return [...s][0] ?? "";
 }
@@ -128,11 +138,9 @@ function rodape(aparadas: string[], caixa: LeituraDaTela["caixa"]): Rodape {
     const acima = aparadas.slice(Math.max(0, caixa.topo - 16), caixa.topo).filter((l) => GIROS.has(primeiro(l)));
     zona = [...acima, ...aparadas.slice(caixa.base + 1)];
   } else {
-    zona = aparadas.slice(-6);
-    // No Codex o giro fica acima do ›, com vazias no meio: a última linha escrita antes dele.
-    const codex = ultimaLinha(aparadas, (l) => primeiro(l) === "›");
-    const acima = codex < 0 ? undefined : aparadas[ultimaLinha(aparadas.slice(0, codex), (l) => l !== "")];
-    if (acima && GIRO_DO_CODEX.test(acima)) zona.push(acima);
+    const codex = linhaDoCodex(aparadas);
+    zona = codex === null ? aparadas.slice(-6) : aparadas.slice(codex + 1);
+    zona.push(...acimaDoCodex(aparadas).filter((l) => GIRO_DO_CODEX.test(l)));
   }
   const texto = zona.join("\n").toLowerCase();
   if (texto.includes("stop hooks")) return "fim-de-resposta";
@@ -141,7 +149,10 @@ function rodape(aparadas: string[], caixa: LeituraDaTela["caixa"]): Rodape {
 }
 
 function emSegundoPlano(aparadas: string[], caixa: LeituraDaTela["caixa"]): number | null {
-  if (!caixa) return null;
+  if (!caixa) {
+    const fundo = acimaDoCodex(aparadas).map((l) => FUNDO_DO_CODEX.exec(l)).find(Boolean);
+    return fundo ? Number(fundo[1]) : null;
+  }
   for (const linha of aparadas.slice(caixa.base + 1)) {
     const palavras = linha.toLowerCase().split(/[\s·]+/).filter(Boolean);
     for (let i = 0; i + 1 < palavras.length; i++) {

@@ -10,6 +10,9 @@ use maos_comum::servidor::Sistema;
 
 use crate::processos;
 
+/// O maior texto que o Linux aceita num argumento (`MAX_ARG_STRLEN`).
+const LIMITE_DO_ARGUMENTO: usize = 128 * 1024;
+
 pub struct Linux {
     home: PathBuf,
     shell: String,
@@ -62,7 +65,13 @@ impl Sistema for Linux {
 
     /// Sem uma língua em UTF-8 no ambiente (serviço, SSH), a CLI escreveria os
     /// acentos e as bordas errados. A `C.UTF-8` vem em todo sistema.
+    ///
+    /// O tamanho se confere aqui porque a recusa do sistema chega calada: a sessão
+    /// abriria e fecharia na hora.
     fn preparar(&self, mut p: PedidoDeTerminal) -> Result<PedidoDeTerminal, String> {
+        if p.args.iter().any(|a| a.len() >= LIMITE_DO_ARGUMENTO) {
+            return Err("o pedido passa de 128 KB, o máximo que o sistema entrega a um programa ao abrir. Abra a sessão e cole o pedido".into());
+        }
         let vale = ["LC_ALL", "LC_CTYPE", "LANG"].iter().find_map(|n| std::env::var(n).ok().filter(|v| !v.is_empty()));
         if !vale.is_some_and(|v| em_utf8(&v)) {
             p.ambiente.entry("LANG".into()).or_insert_with(|| "C.UTF-8".into());

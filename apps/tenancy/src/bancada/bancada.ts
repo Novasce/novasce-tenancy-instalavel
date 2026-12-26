@@ -201,6 +201,8 @@ export class Bancada {
   /** O recado do pé: sucesso some em 12 s, falha fica até "Entendi". */
   recadoAtual: Recado | null = null;
   private restaurada = false;
+  /** Sessões subindo ou encerrando: um segundo clique não abre outra por cima. */
+  private ocupadas = new Set<string>();
 
   constructor(
     readonly mao: MaoDoHost,
@@ -359,7 +361,8 @@ export class Bancada {
   /** Abre de novo uma sessão fechada, na mesma pasta e com o mesmo programa. */
   async reabrir(id: string, opcoes?: string[]): Promise<void> {
     const s = this.sessao(id);
-    if (!s || s.terminal) return;
+    if (!s || s.terminal || this.ocupadas.has(id)) return;
+    this.ocupadas.add(id);
     s.pendencia = undefined;
     s.estado = s.programa === "shell" || s.programa === "comando" ? "terminal" : "abrindo";
     s.estadoDesde = this.relogio();
@@ -369,6 +372,8 @@ export class Bancada {
     } catch (e) {
       s.estado = "encerrada";
       this.recado(`A sessão não abriu de novo: ${e instanceof Error ? e.message : String(e)}.`, true);
+    } finally {
+      this.ocupadas.delete(id);
     }
   }
 
@@ -389,8 +394,10 @@ export class Bancada {
     }
     sessao.terminal = await this.mao.terminal.abrir(pedidoDeTerminal({ ...sessao, opcoes }, this.opcoesDoTerminal(!!p.escuro)));
     sessao.ultimaVez = this.relogio();
-    const desligar = this.mao.terminal.aoSair(sessao.terminal.id, (codigo) => {
+    const este = sessao.terminal.id;
+    const desligar = this.mao.terminal.aoSair(este, (codigo) => {
       desligar();
+      if (sessao.terminal?.id !== este) return;
       sessao.terminal = null;
       sessao.codigoDeSaida = codigo;
       sessao.ultimaVez = this.relogio();
@@ -425,10 +432,20 @@ export class Bancada {
   /** Dividir: um shell na mesma pasta, ao lado. Só um painel a mais por sessão. */
   async dividir(id: string, escuro = false): Promise<void> {
     const s = this.sessao(id);
-    if (!s?.terminal || s.extra) return;
-    s.extra = await this.mao.terminal.abrir(pedidoDeTerminal({ id: s.id, programa: "shell", pasta: s.pasta }, this.opcoesDoTerminal(escuro)));
-    const desligar = this.mao.terminal.aoSair(s.extra.id, () => {
+    if (!s?.terminal || s.extra || this.ocupadas.has(id)) return;
+    this.ocupadas.add(id);
+    try {
+      s.extra = await this.mao.terminal.abrir(pedidoDeTerminal({ id: s.id, programa: "shell", pasta: s.pasta }, this.opcoesDoTerminal(escuro)));
+    } catch (e) {
+      this.recado(`O painel não abriu: ${e instanceof Error ? e.message : String(e)}.`, true);
+      return;
+    } finally {
+      this.ocupadas.delete(id);
+    }
+    const este = s.extra.id;
+    const desligar = this.mao.terminal.aoSair(este, () => {
       desligar();
+      if (s.extra?.id !== este) return;
       s.extra = null;
       this.avisar();
     });
@@ -461,7 +478,7 @@ export class Bancada {
   /** Tira da lista uma sessão fechada. */
   esquecer(id: string): void {
     const s = this.sessao(id);
-    if (!s || s.terminal) return;
+    if (!s || s.terminal || this.ocupadas.has(id)) return;
     this.lista = this.lista.filter((x) => x.id !== id);
     this.avisar();
   }
@@ -473,6 +490,17 @@ export class Bancada {
    */
   async encerrar(ids: string[], o: { semGuarda?: boolean } = {}): Promise<ResultadoDoEncerrar> {
     const r: ResultadoDoEncerrar = { encerradas: [], ficaram: [] };
+    // Quem já está encerrando segue no pedido de antes; até o fim, não reabre.
+    const estas = ids.filter((id) => !this.ocupadas.has(id));
+    for (const id of estas) this.ocupadas.add(id);
+    try {
+      return await this.encerrarEstas(estas, o, r);
+    } finally {
+      for (const id of estas) this.ocupadas.delete(id);
+    }
+  }
+
+  private async encerrarEstas(ids: string[], o: { semGuarda?: boolean }, r: ResultadoDoEncerrar): Promise<ResultadoDoEncerrar> {
     const vao: SessaoDaBancada[] = [];
     const destinos = new Map<string, DestinoAoFechar>();
     for (const id of ids) {

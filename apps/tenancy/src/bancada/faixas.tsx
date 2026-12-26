@@ -51,7 +51,7 @@ export function FaixasDaSessao({ bancada, s }: { bancada: Bancada; s: SessaoDaBa
   const home = bancada.mao.arquivos.home();
   const nomeDoAgente = NOME_DO_PROGRAMA[s.programa];
   const abrirDiff = () =>
-    void bancada.abrir({ programa: "comando", pasta: s.pasta, nome: `diff · ${s.pasta.split("/").pop()}`, comando: "git status; git --no-pager diff --stat; exec $SHELL -l" });
+    void bancada.abrir({ programa: "comando", pasta: s.pasta, nome: `diff · ${s.pasta.split("/").pop()}`, comando: `git status; git --no-pager diff --stat; ${bancada.mao.sistema === "windows" ? "powershell.exe -NoLogo" : "exec $SHELL -l"}` });
 
   if (p.tipo === "fora-da-main" && s.worktree) {
     const w = s.worktree;

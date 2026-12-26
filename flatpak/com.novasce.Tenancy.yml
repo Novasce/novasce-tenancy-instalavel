@@ -18,6 +18,8 @@ finish-args:
   - --device=dri
   # flatpak-spawn --host: a CLI de IA, o git e os processos da pessoa rodam no sistema
   - --talk-name=org.freedesktop.Flatpak
+  # um app por pessoa: abrir de novo traz a janela que já está aberta
+  - --own-name=org.com_novasce_Tenancy.SingleInstance
   # chaveiro do sistema, onde o Novasce OS guarda o login
   - --talk-name=org.freedesktop.secrets
   - --filesystem=~/Brain

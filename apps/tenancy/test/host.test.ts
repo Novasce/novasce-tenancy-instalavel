@@ -98,6 +98,24 @@ describe("mão de verdade", () => {
   });
 });
 
+describe("abrir de novo", () => {
+  it("dois cliques sobem um processo só, e a saída do terminal velho não fecha o novo", async () => {
+    const { maoDeEnsaio } = await import("../src/mao/ensaio");
+    const mao = maoDeEnsaio();
+    const b = new Bancada(mao, () => 1000, undefined, mao.ensaio.esperar);
+    const s = await b.abrir({ programa: "claude", pasta: "/home/lia/Brain", escolha: { modelo: "opus", esforco: null } });
+    const velho = mao.ensaio.terminais()[0];
+    await b.encerrar([s.id]);
+    await Promise.all([b.reabrir(s.id), b.reabrir(s.id)]);
+    expect(mao.ensaio.terminais()).toHaveLength(2);
+    const novo = s.terminal;
+    expect(novo).not.toBeNull();
+    for (const f of velho.saidas) f(129);
+    expect(s.terminal).toBe(novo);
+    expect(s.estado).not.toBe("encerrada");
+  });
+});
+
 describe("passagem ao fechar", () => {
   it("diz o que apareceu em Para continuar desde que a sessão abriu", async () => {
     const { maoDeEnsaio } = await import("../src/mao/ensaio");

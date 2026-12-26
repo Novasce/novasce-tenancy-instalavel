@@ -11,14 +11,15 @@ use std::process::Command;
 use maos_comum::arquivos::{self, do_sistema, para_a_tela};
 use maos_comum::protocolo::{Alvo, DoApp, Lugar, PedidoDeTerminal, Processo, Recusa, Sinal, PROTOCOLO};
 use maos_comum::servidor::Sistema;
-use windows_sys::Win32::Foundation::{CloseHandle, FILETIME};
 use windows_sys::Win32::Storage::FileSystem::GetShortPathNameW;
-use windows_sys::Win32::System::Threading::{GetProcessTimes, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION};
 
-use crate::processos::{Arvore, PRAZO_PADRAO};
+use crate::processos::{nasceu, Arvore, PRAZO_PADRAO};
 
 /// O Windows não abre programa com a pasta de trabalho acima disto (o `MAX_PATH` menos a barra e o fim do texto).
 pub const LIMITE_DA_PASTA: usize = 258;
+
+/// A maior linha de comando do Windows, em caracteres.
+const LIMITE_DA_LINHA: usize = 32_767;
 
 pub struct Windows {
     home: PathBuf,
@@ -28,19 +29,6 @@ impl Default for Windows {
     fn default() -> Self {
         Self { home: env::var_os("USERPROFILE").map(PathBuf::from).unwrap_or_else(|| PathBuf::from(r"C:\")) }
     }
-}
-
-/// Os 100 nanossegundos desde 1601 em que o processo nasceu: a identidade dele, junto com o pid.
-fn nasceu(pid: i32) -> Option<u64> {
-    let h = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid as u32) };
-    if h.is_null() {
-        return None;
-    }
-    let zero = FILETIME { dwLowDateTime: 0, dwHighDateTime: 0 };
-    let (mut criado, mut saiu, mut nucleo, mut usuario) = (zero, zero, zero, zero);
-    let ok = unsafe { GetProcessTimes(h, &mut criado, &mut saiu, &mut nucleo, &mut usuario) } != 0;
-    unsafe { CloseHandle(h) };
-    ok.then(|| (u64::from(criado.dwHighDateTime) << 32) | u64::from(criado.dwLowDateTime))
 }
 
 /// O nome curto (8.3) da pasta, quando o disco tem.
@@ -156,6 +144,11 @@ impl Sistema for Windows {
         if e_lote(&programa) && !p.args.iter().all(|a| passa_pelo_cmd(a)) {
             return Err(format!("o {} deste computador abre por um arquivo .cmd, que não recebe um pedido com aspas ou mais de uma linha. Abra a sessão e cole o pedido", p.programa));
         }
+        // Cada aspa ou barra pode dobrar ao ir para a linha de comando: conta o pior caso.
+        let linha: usize = p.args.iter().map(|a| a.encode_utf16().count() + a.matches(['"', '\\']).count() + 3).sum::<usize>() + largura(&programa) + 3;
+        if linha >= LIMITE_DA_LINHA {
+            return Err("o pedido passa de 32 mil caracteres, o máximo que o Windows entrega a um programa ao abrir. Abra a sessão e cole o pedido".into());
+        }
         p.programa = programa.to_string_lossy().into_owned();
         p.ambiente.insert(nome, caminhos);
         Ok(p)
@@ -166,7 +159,7 @@ impl Sistema for Windows {
     }
 
     fn inicio_de(&self, pid: i32) -> Option<String> {
-        nasceu(pid).map(|n| n.to_string())
+        nasceu(pid as u32).map(|n| n.to_string())
     }
 
     /// O Windows não mostra a marca de outro processo nem tem sessão de terminal: a tabela só serve para achar órfão, e

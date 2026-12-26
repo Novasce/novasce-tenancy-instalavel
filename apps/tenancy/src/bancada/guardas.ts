@@ -30,19 +30,30 @@ function diaLocal(ms: number): string {
 }
 
 /** Cria o worktree `<repo>/.worktrees/sessao-<N>-<dia>` a partir da principal, com `.worktrees/` no exclude. */
-export async function criarWorktree(bancada: Bancada, repo: string): Promise<Worktree | { erro: string }> {
+export async function criarWorktree(bancada: Bancada, pasta: string): Promise<Worktree | { erro: string }> {
   const mao = bancada.mao;
+  // A pasta pode ser uma subpasta, um submódulo ou um worktree da pessoa: a raiz e o exclude quem diz é o git.
+  const raiz = await mao.git(pasta, ["rev-parse", "--show-toplevel"]);
+  const repo = raiz.codigo === 0 && raiz.saida.trim() ? raiz.saida.trim() : pasta;
   const arquivos = mao.arquivos.arquivos();
   const principal = await principalDe(mao, repo);
   if (!principal) return { erro: "O repositório não tem main nem master: a sessão abre na mesma pasta." };
   let n = Math.max(1, bancada.sessoes().filter((s) => s.pasta.startsWith(repo)).length);
   let w = caminhoDoWorktree(repo, n, diaLocal(bancada.agora()));
-  while (await arquivos.existe(w.caminho)) w = caminhoDoWorktree(repo, ++n, diaLocal(bancada.agora()));
+  // A branch é do repositório inteiro: pode existir sem a pasta, ou ser de outro worktree.
+  const tomado = async () => (await arquivos.existe(w.caminho)) || (await mao.git(repo, ["rev-parse", "--verify", "--quiet", `refs/heads/${w.branch}`])).codigo === 0;
+  while (await tomado()) w = caminhoDoWorktree(repo, ++n, diaLocal(bancada.agora()));
   const s = await mao.git(repo, ["worktree", "add", "-b", w.branch, w.caminho, principal]);
   if (s.codigo !== 0) return { erro: `O git não criou o worktree: ${s.erro.trim().split("\n")[0]}` };
-  const exclude = `${repo}/.git/info/exclude`;
-  const atual = (await arquivos.ler(exclude)) ?? "";
-  if (!atual.split("\n").includes(".worktrees/")) await arquivos.gravar(exclude, `${atual}${atual && !atual.endsWith("\n") ? "\n" : ""}.worktrees/\n`);
+  const onde = (await mao.git(repo, ["rev-parse", "--git-path", "info/exclude"])).saida.trim() || ".git/info/exclude";
+  const exclude = /^(\/|[A-Za-z]:)/.test(onde) ? onde : `${repo}/${onde}`;
+  try {
+    const atual = (await arquivos.ler(exclude)) ?? "";
+    if (!atual.split("\n").includes(".worktrees/")) await arquivos.gravar(exclude, `${atual}${atual && !atual.endsWith("\n") ? "\n" : ""}.worktrees/\n`);
+  } catch {
+    // O worktree já existe e serve: sem o exclude, a pasta só aparece como não rastreada.
+    bancada.recado("O worktree abriu, mas a pasta .worktrees vai aparecer no git status: não consegui gravar o exclude.", true);
+  }
   return { repo, caminho: w.caminho, branch: w.branch };
 }
 

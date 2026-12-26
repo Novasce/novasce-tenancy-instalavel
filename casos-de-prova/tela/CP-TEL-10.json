@@ -1,0 +1,49 @@
+{
+  "id": "CP-TEL-10",
+  "contrato": "tela",
+  "familia": "cli",
+  "regra": "Codex com terminal ao fundo: o giro com texto depois do parêntese segue trabalhando; livre, a linha diz quantos estão em segundo plano",
+  "relogio": "2026-10-28T09:00:00-03:00",
+  "fuso": "America/Maceio",
+  "entrada": {
+    "leituras": [
+      {
+        "tela": "CP-TEL-10-a.txt",
+        "mudouHa": 1,
+        "vistaHa": 300,
+        "abertaHa": 900,
+        "cpu": 0.1,
+        "prontaHa": 900
+      },
+      {
+        "tela": "CP-TEL-10-b.txt",
+        "mudouHa": 600,
+        "vistaHa": 30,
+        "abertaHa": 900,
+        "cpu": 0.1,
+        "prontaHa": 900
+      }
+    ]
+  },
+  "esperado": {
+    "leituras": [
+      {
+        "caixa": false,
+        "promptLivre": true,
+        "rodape": "trabalhando",
+        "emSegundoPlano": 1,
+        "estado": "trabalhando",
+        "linha": "trabalhando"
+      },
+      {
+        "caixa": false,
+        "promptLivre": true,
+        "rodape": "nenhum",
+        "emSegundoPlano": 1,
+        "estado": "livre",
+        "linha": "livre · 1 em segundo plano"
+      }
+    ]
+  },
+  "mac": "pendente: caso novo do P3 do instalável; a cópia do Mac ainda precisa ser puxada, com a regra do Codex"
+}

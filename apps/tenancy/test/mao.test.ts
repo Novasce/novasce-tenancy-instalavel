@@ -52,7 +52,7 @@ async function lerPeloTerminal(nome: string): Promise<string> {
 }
 
 describe("mão de ensaio: tela (CP-TEL)", () => {
-  for (const id of ["CP-TEL-01", "CP-TEL-02", "CP-TEL-03", "CP-TEL-04", "CP-TEL-05", "CP-TEL-06", "CP-TEL-07", "CP-TEL-08", "CP-TEL-09"]) {
+  for (const id of ["CP-TEL-01", "CP-TEL-02", "CP-TEL-03", "CP-TEL-04", "CP-TEL-05", "CP-TEL-06", "CP-TEL-07", "CP-TEL-08", "CP-TEL-09", "CP-TEL-10"]) {
     it(`${id} pelo terminal`, async () => {
       const c = por(id);
       const agora = Date.parse(c.relogio);

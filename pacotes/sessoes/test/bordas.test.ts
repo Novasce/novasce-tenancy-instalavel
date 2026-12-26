@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { duracao, encerrar, lerTela, linhaDoOrfao, type MaoDeProcessos, normalizar, orfaos, type Processo, protegidos, sessaoJaAberta, trabalhoForaDaMain } from "../src/index";
+import { duracao, encerrar, lerTela, linhaDoOrfao, type MaoDeProcessos, normalizar, orfaos, planoDeSinais, type Processo, protegidos, sessaoJaAberta, trabalhoForaDaMain } from "../src/index";
 
 describe("bordas das sessões", () => {
   it("linhas vazias abaixo do rodapé não tiram a caixa da janela", () => {
@@ -30,6 +30,18 @@ describe("bordas das sessões", () => {
     const r = await encerrar([{ pid: 100, inicio: "a" }, { pid: 200, inicio: "b" }], mao, { protegidos: new Set(), grupoDoApp: 50, pidDoApp: 50 });
     expect(sinais).toEqual(["100:HUP", "100:TERM"]);
     expect(r.alvos).toBe(1);
+  });
+
+  it("Codex: o detalhe abaixo do giro não esconde o trabalho, e a fala que cita a frase não conta", () => {
+    const rodape = ["", "› Ask Codex to do anything", "", "  modelo · ~/pasta", "  ? for shortcuts"];
+    expect(lerTela(["• Working (2s • esc to interrupt)", "  └ Lendo o plano", ...rodape].join("\n")).rodape).toBe("trabalhando");
+    expect(lerTela(["• Aperte esc to interrupt para parar.", ...rodape].join("\n")).rodape).toBe("nenhum");
+  });
+
+  it("grupo com o líder morto recebe o sinal pid a pid", () => {
+    const filho: Processo = { pid: 210, ppid: 1, pgid: 200, sid: 100, inicio: "b" };
+    const raiz: Processo = { pid: 100, ppid: 50, pgid: 100, sid: 100, inicio: "a" };
+    expect(planoDeSinais([raiz, filho], new Set(), 50, 50)).toEqual({ grupos: [100], avulsos: [210] });
   });
 
   it("no Linux quem adota o órfão é o systemd da pessoa, e a hora vem à parte do início", () => {

@@ -381,6 +381,7 @@ export function gitDeEnsaio(repos: Record<string, RepoDeEnsaio>, pasta: string, 
   const { repo, aqui } = achado;
   const a = args.join(" ");
   if (a === "rev-parse --show-toplevel") return ok(pasta + "\n");
+  if (a === "rev-parse --git-path info/exclude") return ok(pasta === repo.pasta ? ".git/info/exclude\n" : `${repo.pasta}/.git/info/exclude\n`);
   if (a === "symbolic-ref --quiet --short HEAD") return aqui.head ? ok(aqui.head + "\n") : falha("", 1);
   if (args[0] === "rev-parse" && args[1] === "--verify" && args[2] === "--quiet") {
     const ref = args[3];

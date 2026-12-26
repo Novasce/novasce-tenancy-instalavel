@@ -13,7 +13,7 @@ use std::process::{Child, Command};
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
-use windows_sys::Win32::Foundation::{CloseHandle, HANDLE, INVALID_HANDLE_VALUE, STILL_ACTIVE};
+use windows_sys::Win32::Foundation::{CloseHandle, FILETIME, HANDLE, INVALID_HANDLE_VALUE, STILL_ACTIVE};
 use windows_sys::Win32::System::Console::{GenerateConsoleCtrlEvent, CTRL_BREAK_EVENT};
 use windows_sys::Win32::System::Diagnostics::ToolHelp::{
     CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, Thread32First, Thread32Next, PROCESSENTRY32W,
@@ -26,7 +26,7 @@ use windows_sys::Win32::System::JobObjects::{
     JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
 };
 use windows_sys::Win32::System::Threading::{
-    GetCurrentProcessId, GetExitCodeProcess, OpenProcess, OpenThread, ResumeThread, CREATE_NEW_PROCESS_GROUP,
+    GetCurrentProcessId, GetExitCodeProcess, GetProcessTimes, OpenProcess, OpenThread, ResumeThread, CREATE_NEW_PROCESS_GROUP,
     CREATE_SUSPENDED, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SET_QUOTA, PROCESS_TERMINATE, THREAD_SUSPEND_RESUME,
 };
 
@@ -59,6 +59,20 @@ pub struct Encerramento {
     pub sobraram: u32,
 }
 
+/// Os filhos que ainda não estão em `dentro`. O Windows reaproveita o pid e não corrige o pai de quem o perdeu: um
+/// programa alheio pode apontar para o pid da raiz. Filho de verdade nasceu depois do pai; na dúvida, fica de fora.
+pub fn filhos_de_verdade(dentro: &[(u32, Option<u64>)], tabela: &[Processo], nasceu: impl Fn(u32) -> Option<u64>) -> Vec<(u32, Option<u64>)> {
+    tabela
+        .iter()
+        .filter(|p| !dentro.iter().any(|(d, _)| *d == p.pid))
+        .filter_map(|p| {
+            let pai = dentro.iter().find(|(d, _)| *d == p.ppid)?.1?;
+            let filho = nasceu(p.pid)?;
+            (filho >= pai).then_some((p.pid, Some(filho)))
+        })
+        .collect()
+}
+
 /// A árvore de uma sessão: o job que segura todos os processos dela.
 pub struct Arvore {
     job: Job,
@@ -76,17 +90,16 @@ impl Arvore {
             // Um comando curto pode acabar antes de entrar: não há árvore para segurar, e a saída dele ainda vale.
             return if vivo(raiz) { Err(e) } else { Ok(arvore) };
         }
-        let mut dentro = vec![raiz];
+        let mut dentro = vec![(raiz, nasceu(raiz))];
         for _ in 0..10 {
-            let tabela = listar();
-            let novos: Vec<u32> = tabela.iter().filter(|p| dentro.contains(&p.ppid) && !dentro.contains(&p.pid)).map(|p| p.pid).collect();
+            let novos = filhos_de_verdade(&dentro, &listar(), nasceu);
             if novos.is_empty() {
                 break;
             }
-            for p in novos {
+            for (p, hora) in novos {
                 // Quem já nasceu dentro do job, ou já saiu, não precisa entrar.
                 let _ = arvore.por(p);
-                dentro.push(p);
+                dentro.push((p, hora));
             }
         }
         Ok(arvore)
@@ -346,6 +359,19 @@ pub fn pais_de(pid: u32) -> Vec<u32> {
     pais
 }
 
+/// Os 100 nanossegundos desde 1601 em que o processo nasceu: a identidade dele, junto com o pid.
+pub fn nasceu(pid: u32) -> Option<u64> {
+    let h = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid) };
+    if h.is_null() {
+        return None;
+    }
+    let zero = FILETIME { dwLowDateTime: 0, dwHighDateTime: 0 };
+    let (mut criado, mut saiu, mut nucleo, mut usuario) = (zero, zero, zero, zero);
+    let ok = unsafe { GetProcessTimes(h, &mut criado, &mut saiu, &mut nucleo, &mut usuario) } != 0;
+    unsafe { CloseHandle(h) };
+    ok.then(|| (u64::from(criado.dwHighDateTime) << 32) | u64::from(criado.dwLowDateTime))
+}
+
 /// O processo ainda roda?
 pub fn vivo(pid: u32) -> bool {
     let h = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid) };
@@ -367,5 +393,18 @@ mod testes {
         assert!(!pode_encerrar(&[10, 20], 20, &[]));
         assert!(!pode_encerrar(&[10, 30], 20, &[30, 40]));
         assert!(pode_encerrar(&[10, 11], 20, &[30, 40]));
+    }
+
+    #[test]
+    fn programa_alheio_com_o_pai_de_pid_reaproveitado_fica_de_fora() {
+        let p = |pid, ppid| Processo { pid, ppid, exe: "x".into() };
+        // O 30 nasceu antes da raiz: o pai dele era outro 10, que já morreu.
+        let tabela = [p(10, 1), p(20, 10), p(30, 10), p(40, 10)];
+        let hora = |pid| match pid {
+            20 => Some(200),
+            30 => Some(50),
+            _ => None,
+        };
+        assert_eq!(filhos_de_verdade(&[(10, Some(100))], &tabela, hora), vec![(20, Some(200))]);
     }
 }

@@ -42,13 +42,18 @@ pub trait Sistema: Send + Sync + 'static {
     fn comando_da_cli(&self, cli: &str, args: &[String]) -> Option<Command>;
 }
 
+/// A árvore vem antes do mestre: no Windows, fechar o ConPTY espera quem ainda
+/// escreve nele, e soltar a árvore encerra quem ficou.
 struct Terminal<A> {
+    arvore: A,
     mestre: Mutex<Box<dyn MasterPty + Send>>,
     escritor: mpsc::Sender<Vec<u8>>,
     credito: Arc<Credito>,
     raiz: Alvo,
-    arvore: A,
 }
+
+/// O número dos terminais não recomeça quando a tela recarrega e o servidor é outro.
+static PROXIMO: AtomicU64 = AtomicU64::new(1);
 
 type Terminais<A> = Arc<Mutex<HashMap<String, Arc<Terminal<A>>>>>;
 type Emitir = Arc<dyn Fn(Evento) + Send + Sync>;
@@ -57,7 +62,6 @@ pub struct Servidor<S: Sistema> {
     sistema: Arc<S>,
     terminais: Terminais<S::Arvore>,
     emitir: Emitir,
-    proximo: AtomicU64,
 }
 
 fn ok<T: Serialize>(v: T) -> Result<Value, String> {
@@ -66,7 +70,7 @@ fn ok<T: Serialize>(v: T) -> Result<Value, String> {
 
 impl<S: Sistema> Servidor<S> {
     pub fn novo(sistema: S, emitir: impl Fn(Evento) + Send + Sync + 'static) -> Self {
-        Self { sistema: Arc::new(sistema), terminais: Terminais::default(), emitir: Arc::new(emitir), proximo: AtomicU64::new(1) }
+        Self { sistema: Arc::new(sistema), terminais: Terminais::default(), emitir: Arc::new(emitir) }
     }
 
     pub fn abertos(&self) -> usize {
@@ -162,7 +166,7 @@ impl<S: Sistema> Servidor<S> {
             }
         };
 
-        let id = format!("t{}", self.proximo.fetch_add(1, Ordering::Relaxed));
+        let id = format!("t{}", PROXIMO.fetch_add(1, Ordering::Relaxed));
         let credito = Arc::new(Credito::default());
         let (escrever, para_escrever) = mpsc::channel::<Vec<u8>>();
         let raiz = Alvo { pid, inicio: inicio.clone() };
@@ -204,6 +208,8 @@ impl<S: Sistema> Servidor<S> {
                     mandar(decodificador.terminar());
                 }
                 let _ = acabou.send(());
+                // Fechado, o resto é lido e jogado fora: ninguém fica preso escrevendo.
+                while matches!(leitor.read(&mut buf), Ok(n) if n > 0) {}
             });
         }
 
@@ -220,7 +226,9 @@ impl<S: Sistema> Servidor<S> {
                     }
                 }
                 credito.fechar();
-                terminais.lock().unwrap().remove(&id);
+                // Fechar o terminal pode demorar: nunca com a lista de todos presa.
+                let fechado = terminais.lock().unwrap().remove(&id);
+                drop(fechado);
                 emitir(Evento::Saiu { id, codigo });
             });
         }
