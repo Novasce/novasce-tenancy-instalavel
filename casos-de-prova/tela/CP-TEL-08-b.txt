@@ -1,0 +1,36 @@
+ 
+  >_ OpenAI Codex (v0.172.0)
+     ~/Ateliê de exemplo
+ 
+ 
+› Explique o plano da semana
+ 
+ 
+• O rodapé do Codex diz esc to interrupt enquanto trabalha.
+ 
+  Worked for 4s • 06:01                                                                             
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+› Ask Codex to do anything
+ 
+  modelo-de-exemplo default · ~/Ateliê de exemplo · Explique o plano da semana
+  ← for agents · ? for shortcuts                                           ⚠ 1 warning · f2 to view

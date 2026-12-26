@@ -114,6 +114,11 @@ export async function rodarAutoteste(o: Opcoes): Promise<SaidaDoAutoteste> {
     await medir(lateral, `foco: ${nome}`, () => botao(app.raiz, nome)?.focus());
   }
 
+  // A folha: trocar de IA troca os campos na mesma área reservada.
+  flushSync(() => botao(app.raiz, "Nova sessão")?.click());
+  await esperar();
+  for (const ia of ["Claude", "ChatGPT", "Gemini", "comando…", "shell"]) await medir(conteudo, `ia: ${ia}`, () => flushSync(() => botao(app.raiz, ia)?.click()));
+
   // 2. A Bancada: cada estado da sessão da frente e a troca de sessão.
   flushSync(() => botao(app.raiz, "Sessões")?.click());
   await esperar();

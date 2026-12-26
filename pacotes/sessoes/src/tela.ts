@@ -2,13 +2,17 @@
 // texto visível da aba; o PTY e o relógio ficam com quem chama. Mesmas regras do
 // Mac (AgentesCore), escritas de novo.
 
-import { duracao } from "./formato";
+import { duracao, ultimaLinha } from "./formato";
 
 const GIROS = new Set(["·", "✢", "✳", "✶", "✻", "✽", "*"]);
 const INICIO_DE_PROMPT = new Set(["›", "❯", "$", "%", ">", "#"]);
 const INICIO_DE_STATUS = new Set(["⚠", "⏵", "▶", "✻", "✶", "✽", "⣾", "⣽", "⣻", "⢿", "⡿", "⣟", "⣯", "⣷", "·"]);
 const DICAS_DE_STATUS = ['try "', 'try"', "shift+tab", "esc to interrupt", "? for shortcuts", "/effort", "auto mode"];
 const MOLDURA = new Set(["╭", "│", "╰", "⎿", "─", "┃", "┌", "└", "├", "═", "║", "╔", "╚", "╠", "▌", "▐"]);
+/** O que o Codex mostra na linha vazia dele (medido na 0.172). */
+const DICA_DO_CODEX = "ask codex to do anything";
+/** A linha do giro do Codex: "• Working (2s • esc to interrupt)". */
+const GIRO_DO_CODEX = /^[•◦]\s.*\(.*esc to interrupt.*\)$/i;
 const PALAVRAS_DE_PEDIDO = [
   "do you want to proceed",
   "(y/n)",
@@ -45,11 +49,28 @@ export function lerTela(texto: string): LeituraDaTela {
   return {
     linhas,
     caixa,
-    promptLivre: caixa !== null || livrePeloReserva(aparadas),
+    promptLivre: caixa !== null || livrePeloReserva(aparadas) || linhaDoCodex(aparadas) !== null,
     rodape: rodape(aparadas, caixa),
     emSegundoPlano: emSegundoPlano(aparadas, caixa),
     pedePermissao: pedePermissao(aparadas),
   };
+}
+
+/**
+ * O Codex não tem caixa: a linha dele é um › sozinho entre duas linhas vazias,
+ * com a dica ou sem nada, e abaixo só o rodapé (até três linhas). Uma opção de
+ * menu também começa com ›, mas traz o número e o texto.
+ */
+function linhaDoCodex(aparadas: string[]): number | null {
+  const de = Math.max(1, aparadas.length - 8);
+  for (let p = aparadas.length - 1; p >= de; p--) {
+    if (primeiro(aparadas[p]) !== "›") continue;
+    const resto = aparadas[p].slice(1).trim().toLowerCase();
+    if (resto !== "" && resto !== DICA_DO_CODEX) return null;
+    if (aparadas[p - 1] !== "" || (aparadas[p + 1] ?? "") !== "") return null;
+    return aparadas.slice(p + 1).filter(Boolean).length <= 3 ? p : null;
+  }
+  return null;
 }
 
 function primeiro(s: string): string {
@@ -108,6 +129,10 @@ function rodape(aparadas: string[], caixa: LeituraDaTela["caixa"]): Rodape {
     zona = [...acima, ...aparadas.slice(caixa.base + 1)];
   } else {
     zona = aparadas.slice(-6);
+    // No Codex o giro fica acima do ›, com vazias no meio: a última linha escrita antes dele.
+    const codex = ultimaLinha(aparadas, (l) => primeiro(l) === "›");
+    const acima = codex < 0 ? undefined : aparadas[ultimaLinha(aparadas.slice(0, codex), (l) => l !== "")];
+    if (acima && GIRO_DO_CODEX.test(acima)) zona.push(acima);
   }
   const texto = zona.join("\n").toLowerCase();
   if (texto.includes("stop hooks")) return "fim-de-resposta";

@@ -67,7 +67,7 @@ describe("autoteste de geometria (E9)", () => {
   it("roda no jsdom com a mão de ensaio e devolve o JSON com cada ação medida", async () => {
     const saida = await rodarAutoteste({ criarTerminal: criarHeadless, esperar: async () => {}, tema: "claro" });
     expect(saida.mao).toBe("ensaio");
-    expect(saida.acoes.length).toBe(31);
+    expect(saida.acoes.length).toBe(36);
     for (const nome of ["pagina: bancada", "estado: pediu-permissao", "troca de sessão", "foco: Nova sessão", "lista: 300 sessões", "estado da tela: offline"]) {
       expect(saida.acoes.map((a: { nome: string }) => a.nome)).toContain(nome);
     }

@@ -28,7 +28,7 @@ export async function passagemDe(mao: MaoDoHost, s: { pasta: string; paraContinu
 
 export function fraseDaPassagem(novas: string[] | null | undefined): string {
   if (!novas) return "";
-  if (novas.length === 0) return " Nada novo em Para continuar desde que ela abriu.";
-  if (novas.length === 1) return ` Em Para continuar apareceu: ${novas[0]}.`;
-  return ` Em Para continuar apareceram ${novas.length} pastas.`;
+  if (novas.length === 0) return " Para continuar: nada novo.";
+  if (novas.length === 1) return ` Novo em Para continuar: ${novas[0]}.`;
+  return ` Novas em Para continuar: ${novas.length} pastas.`;
 }

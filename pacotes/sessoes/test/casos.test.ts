@@ -64,12 +64,12 @@ function ler(caso: Caso, l: LeituraDoCaso) {
 
 describe("casos de prova das sessões", () => {
   it("todos os casos das pastas estão aqui", () => {
-    expect(tela.map((c) => c.id)).toEqual(idsEsperados("CP-TEL-", 6));
+    expect(tela.map((c) => c.id)).toEqual(idsEsperados("CP-TEL-", 9));
     expect(git.map((c) => c.id)).toEqual(idsEsperados("CP-GIT-", 9));
     expect(processos.map((c) => c.id)).toEqual(idsEsperados("CP-PRC-", 4));
   });
 
-  for (const id of ["CP-TEL-01", "CP-TEL-02", "CP-TEL-03", "CP-TEL-04", "CP-TEL-06"]) {
+  for (const id of ["CP-TEL-01", "CP-TEL-02", "CP-TEL-03", "CP-TEL-04", "CP-TEL-06", "CP-TEL-07", "CP-TEL-08"]) {
     it(`${id} leitura da tela`, () => {
       const c = por[id];
       const lidas = c.entrada.leituras.map((l: LeituraDoCaso) => {
@@ -86,6 +86,16 @@ describe("casos de prova das sessões", () => {
       expect(lidas).toEqual(c.esperado.leituras);
     });
   }
+
+  it("CP-TEL-09 pedido de permissão do Codex", () => {
+    const c = por["CP-TEL-09"];
+    const lidas = c.entrada.leituras.map((l: LeituraDoCaso) => {
+      const pedido = lerPedido(textoDa(l.tela))!;
+      return { estado: ler(c, l).estado.estado, tipo: pedido.tipo, texto: pedido.texto, sempre: pedido.sempre, podeSempre: podeSempre(pedido), frase: pedido.frase };
+    });
+    expect(lidas).toEqual(c.esperado.leituras);
+    for (const t of ["CP-TEL-07-a.txt", "CP-TEL-08-a.txt"]) expect(lerPedido(textoDa(t))).toBeNull();
+  });
 
   it("CP-TEL-05 pedido de permissão", () => {
     const c = por["CP-TEL-05"];

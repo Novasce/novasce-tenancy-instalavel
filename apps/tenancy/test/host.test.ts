@@ -110,7 +110,7 @@ describe("passagem ao fechar", () => {
     await b.fechar(s.id);
     expect(s.pendencia).toEqual({ tipo: "encerrar", passagem: ["2026-10-29 Ateliê - peça B"] });
     await b.encerrar([s.id]);
-    expect(b.recadoAtual).toEqual({ texto: "A sessão encerrou. Em Para continuar apareceu: 2026-10-29 Ateliê - peça B.", erro: false });
+    expect(b.recadoAtual).toEqual({ texto: "A sessão encerrou. Novo em Para continuar: 2026-10-29 Ateliê - peça B.", erro: false });
   });
 });
 

@@ -106,7 +106,8 @@ fn acha_o_sleep_marcado_e_encerra_so_ele() {
     let alvo = achados[0];
     assert_eq!(alvo.pid as u32, marcado.id());
     assert_eq!(alvo.argv, vec!["sleep", "60"]);
-    let json = serde_json::to_string(&tabela).unwrap();
+    // Só a linha dele: o argv de outro programa da máquina pode ter um `HOME=` escrito.
+    let json = serde_json::to_string(alvo).unwrap();
     assert!(!json.contains("HOME="), "o ambiente não sai na tabela");
 
     // Início errado: é outro processo, não recebe.

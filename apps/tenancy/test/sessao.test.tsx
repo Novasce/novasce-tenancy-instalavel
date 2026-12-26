@@ -207,9 +207,10 @@ describe("estados e Sua vez (UC17, UC19)", () => {
   it("Codex pedindo: responde na CLI", async () => {
     const c = await cena();
     await abrirPelaFolha(c, "ChatGPT");
-    await mostrar(c, "CP-TEL-05-a.txt");
+    await mostrar(c, "CP-TEL-09-a.txt");
     await c.ler();
     await c.ler();
+    expect(c.m.raiz.querySelector("[data-regiao=sua-vez]")?.textContent).toContain("quer rodar rm -rf build");
     expect(c.m.raiz.querySelector("[data-regiao=sua-vez]")?.textContent).toContain("Responda na CLI, abaixo.");
     expect(c.m.temBotao("Sim, só agora")).toBe(false);
   });

@@ -1,5 +1,5 @@
 {
-  "fonte": "Spec do Tenancy instalável v0.1, tabelas 6.3 e 6.5; spec do onboarding conversado v0.1, seção 7 (a família formatos do brain); spec do instalável v0.2, seção 4 (as três famílias e os arquivados)",
+  "fonte": "Spec do Tenancy instalável v0.1, tabelas 6.3 e 6.5; spec do onboarding conversado v0.1, seção 7 (a família formatos do brain); spec do instalável v0.2, seção 4 (as três famílias, as telas do Codex e os arquivados)",
   "ids": [
     "CP-API-01",
     "CP-API-02",
@@ -28,6 +28,9 @@
     "CP-TEL-04",
     "CP-TEL-05",
     "CP-TEL-06",
+    "CP-TEL-07",
+    "CP-TEL-08",
+    "CP-TEL-09",
     "CP-GIT-01",
     "CP-GIT-02",
     "CP-GIT-03",

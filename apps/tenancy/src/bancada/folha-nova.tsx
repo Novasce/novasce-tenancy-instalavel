@@ -22,7 +22,7 @@ const IAS: { id: Programa; rotulo: string }[] = [
 const CLIS = ["claude", "codex", "agy"] as const;
 type EstadoDaCli = "pronto" | "não instalado" | "conferindo…" | "não respondeu";
 
-/** Memória por IA aberta e quantas cabem bem. A medir na sede (Parte F); hoje, os números do Mac. */
+/** Memória por IA aberta e quantas cabem bem. A medir num Linux de uso; hoje, os números do Mac. */
 export const MB_POR_CLI = 250;
 export const CONFORTAVEL = 3;
 
@@ -210,11 +210,11 @@ export function FolhaNova(p: { bancada: Bancada; escuro: boolean; contas?: Conta
             </button>
           ))}
         </div>
-        <div className="comando-livre">
+        <div className="comando-livre" data-regiao="escolhas-da-ia">
           {ia === "comando" ? (
             <input className="campo mono" aria-label="comando" placeholder="npm run dev" value={comando} onChange={(e) => setComando(e.target.value)} />
           ) : ehAgente ? (
-            <div className="escolhas-da-ia" data-regiao="escolhas-da-ia">
+            <div className="escolhas-da-ia">
               <input className="campo" aria-label="modelo" list="modelos-da-ia" placeholder="modelo: o padrão" value={modelo} onChange={(e) => setModelo(e.target.value)} />
               <datalist id="modelos-da-ia">{ia === "claude" ? MODELOS_DO_CLAUDE.map((m) => <option key={m} value={m} />) : null}</datalist>
               <select className="campo" aria-label="esforço" value={esforco} onChange={(e) => setEsforco(e.target.value as Esforco | "")}>
@@ -253,7 +253,7 @@ export function FolhaNova(p: { bancada: Bancada; escuro: boolean; contas?: Conta
           {comandoPorTras({ pasta: onde, home, shell: mao.cli.shell(), programa: ia, comando, opcoes, conta: contaDaSessao })}
         </code>
 
-        <div className="aviso-da-folha" aria-live="polite">
+        <div className="aviso-da-folha" data-regiao="aviso-da-folha" aria-live="polite">
           {worktree ? (
             <div className="faixa ambar" data-regiao="worktree">
               <span className="rotulo-da-faixa">worktree</span>
@@ -268,7 +268,7 @@ export function FolhaNova(p: { bancada: Bancada; escuro: boolean; contas?: Conta
               </button>
             </div>
           ) : (
-            <p data-regiao="aviso-da-folha">{aviso ?? ""}</p>
+            <p>{aviso ?? ""}</p>
           )}
         </div>
 
