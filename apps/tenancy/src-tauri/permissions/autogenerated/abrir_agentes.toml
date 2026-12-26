@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-abrir-agentes"
+description = "Enables the abrir_agentes command without any pre-configured scope."
+commands.allow = ["abrir_agentes"]
+
+[[permission]]
+identifier = "deny-abrir-agentes"
+description = "Denies the abrir_agentes command without any pre-configured scope."
+commands.deny = ["abrir_agentes"]

@@ -1,0 +1,182 @@
+//! O ajudante de verdade (`maos-host servir`) falando com o lado do app, como no
+//! Flatpak, só sem o `flatpak-spawn` no meio: o G2 e o G3 pelo caminho B.
+#![cfg(target_os = "linux")]
+
+use std::process::Command;
+use std::sync::mpsc::{channel, Receiver};
+use std::time::{Duration, Instant};
+
+use maos_host::ajudante::Cliente;
+use maos_host::processos;
+use maos_host::protocolo::{Evento, MARCA};
+use maos_host::terminal::LIMITE_SEM_DESENHAR;
+use serde_json::{json, Value};
+
+const PRAZO: Duration = Duration::from_secs(20);
+
+fn ajudante() -> (Cliente, Receiver<Evento>) {
+    let (manda, recebe) = channel();
+    let c = Cliente::abrir(Command::new(env!("CARGO_BIN_EXE_maos-host")).arg("servir"), move |e| {
+        let _ = manda.send(e);
+    })
+    .expect("o ajudante sobe e fala o mesmo protocolo");
+    (c, recebe)
+}
+
+fn abrir(c: &Cliente, args: &[&str], marca: &str) -> Value {
+    let pedido = json!({
+        "op": "abrir", "programa": "bash", "args": args, "pasta": std::env::temp_dir(),
+        "ambiente": { "TERM": "xterm-256color", "PS1": "$ ", MARCA: marca },
+        "tirar": ["CLAUDECODE"], "colunas": 80, "linhas": 24
+    });
+    c.pedir(pedido).expect("abrir")
+}
+
+fn escrever(c: &Cliente, id: &Value, dados: &str) {
+    c.pedir(json!({ "op": "escrever", "id": id, "dados": dados })).unwrap();
+}
+
+/// Lê até aparecer o texto, devolvendo o crédito como a tela faz.
+fn ler_ate(c: &Cliente, r: &Receiver<Evento>, texto: &str) -> String {
+    let fim = Instant::now() + PRAZO;
+    let mut tudo = String::new();
+    while !tudo.contains(texto) {
+        match r.recv_timeout(fim.saturating_duration_since(Instant::now())) {
+            Ok(Evento::Dados { id, texto, bytes }) => {
+                tudo.push_str(&texto);
+                c.pedir(json!({ "op": "recebi", "id": id, "bytes": bytes })).unwrap();
+            }
+            outro => panic!("esperava {texto:?}, veio {outro:?}; até aqui: {tudo:?}"),
+        }
+    }
+    tudo
+}
+
+fn sumiu(pid: i32) -> bool {
+    let fim = Instant::now() + Duration::from_secs(5);
+    while processos::inicio_de(pid).is_some() {
+        if Instant::now() > fim {
+            return false;
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    true
+}
+
+#[test]
+fn g2_terminal_de_controle_e_a_tela_que_redesenha() {
+    let (c, r) = ajudante();
+    let t = abrir(&c, &["--norc", "--noprofile", "-i"], "g2");
+    let id = &t["id"];
+    // O que falhou no G2 pelo flatpak-spawn: `tty ?` e `tpgid -1`.
+    escrever(&c, id, "ps -o tty=,tpgid= -p $$; echo FIM-$((1+1))\n");
+    let saida = ler_ate(&c, &r, "FIM-2");
+    assert!(saida.contains("pts/"), "sem terminal de controle: {saida:?}");
+    assert!(!saida.contains(" -1"), "sem grupo na frente: {saida:?}");
+    // Um programa de tela cheia ouve a mudança de tamanho.
+    escrever(&c, id, "trap 'echo REDESENHOU-$(stty size)' WINCH; echo ARMADO-$((1+1))\n");
+    ler_ate(&c, &r, "ARMADO-2");
+    c.pedir(json!({ "op": "redimensionar", "id": id, "colunas": 140, "linhas": 40 })).unwrap();
+    escrever(&c, id, "\n");
+    ler_ate(&c, &r, "REDESENHOU-40 140");
+    // Controle de tarefas: o Ctrl+Z para e o `fg` devolve.
+    escrever(&c, id, "sleep 30\n");
+    std::thread::sleep(Duration::from_millis(300));
+    escrever(&c, id, "\u{1a}");
+    ler_ate(&c, &r, "Stopped");
+}
+
+#[test]
+fn a_ultima_linha_chega_antes_do_codigo_de_saida() {
+    let (c, r) = ajudante();
+    abrir(&c, &["-c", "printf 'última: ❯'; exit 7"], "fim");
+    let mut tudo = String::new();
+    loop {
+        match r.recv_timeout(PRAZO).unwrap() {
+            Evento::Dados { texto, .. } => tudo.push_str(&texto),
+            Evento::Saiu { codigo, .. } => {
+                assert_eq!(codigo, 7);
+                break;
+            }
+            outro => panic!("{outro:?}"),
+        }
+    }
+    assert_eq!(tudo, "última: ❯");
+}
+
+#[test]
+fn quem_despeja_texto_espera_a_tela() {
+    let (c, r) = ajudante();
+    // 6 MB sem a tela desenhar nada: a saída para perto do limite.
+    let t = abrir(&c, &["-c", "head -c 6000000 /dev/zero | tr '\\0' x; echo; echo ACABOU"], "despejo");
+    let mut sem_desenhar = 0;
+    while let Ok(e) = r.recv_timeout(Duration::from_secs(1)) {
+        match e {
+            Evento::Dados { bytes, .. } => sem_desenhar += bytes,
+            outro => panic!("saiu sem a tela ler: {outro:?}"),
+        }
+    }
+    assert!(sem_desenhar >= LIMITE_SEM_DESENHAR, "parou cedo: {sem_desenhar}");
+    assert!(sem_desenhar < LIMITE_SEM_DESENHAR + 64 * 1024, "não parou: {sem_desenhar}");
+    // A tela desenhou: o resto vem inteiro.
+    c.pedir(json!({ "op": "recebi", "id": t["id"], "bytes": sem_desenhar })).unwrap();
+    let resto = ler_ate(&c, &r, "ACABOU");
+    assert!(sem_desenhar + resto.len() >= 6_000_000);
+}
+
+#[test]
+fn g3_o_app_que_some_leva_as_sessoes() {
+    let (c, _r) = ajudante();
+    let t = abrir(&c, &["-c", "sleep 300"], "some");
+    let pid = t["pid"].as_i64().unwrap() as i32;
+    assert_eq!(processos::inicio_de(pid).as_deref(), t["inicio"].as_str());
+    drop(c);
+    assert!(sumiu(pid), "a sessão seguiu sem dona");
+}
+
+#[test]
+fn g3_acha_pela_marca_e_nunca_atinge_o_ajudante() {
+    let (c, _r) = ajudante();
+    let t = abrir(&c, &["-c", "sleep 300; true"], "marca-g3");
+    let do_app = c.pedir(json!({ "op": "do-app" })).unwrap();
+    assert_eq!(do_app["pid"].as_u64().unwrap() as u32, c.pid());
+    std::thread::sleep(Duration::from_millis(200));
+    let tabela = c.pedir(json!({ "op": "tabela" })).unwrap();
+    let marcados: Vec<&Value> = tabela.as_array().unwrap().iter().filter(|p| p["marca"] == "marca-g3").collect();
+    assert_eq!(marcados.len(), 2, "o bash e o sleep: {marcados:?}");
+    assert!(marcados.iter().all(|p| p["sid"] == t["pid"] && p["mb"].is_number() && p["comecouEm"].is_number()));
+    let agora = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as i64;
+    let comecou = marcados[0]["comecouEm"].as_i64().unwrap();
+    assert!((agora - comecou).abs() < 60_000, "a hora do começo está longe: {comecou} e agora {agora}");
+
+    let ajudante = c.pid() as i32;
+    let alvo = json!({ "pid": ajudante, "inicio": processos::inicio_de(ajudante).unwrap() });
+    assert_eq!(c.pedir(json!({ "op": "sinal", "alvos": [alvo], "sinal": "KILL" })).unwrap(), json!(["Proibido"]));
+    assert_eq!(c.pedir(json!({ "op": "sinal-ao-grupo", "lider": alvo, "sinal": "KILL" })).unwrap(), json!("Proibido"));
+    let raiz = json!({ "pid": t["pid"], "inicio": t["inicio"] });
+    assert_eq!(c.pedir(json!({ "op": "sinal-ao-grupo", "lider": raiz, "sinal": "KILL" })).unwrap(), Value::Null);
+    assert!(sumiu(t["pid"].as_i64().unwrap() as i32));
+}
+
+#[test]
+fn erros_dizem_o_que_houve() {
+    let (c, _r) = ajudante();
+    let sem_pasta = json!({ "op": "abrir", "programa": "bash", "pasta": "/nao/existe", "colunas": 80, "linhas": 24 });
+    assert_eq!(c.pedir(sem_pasta).unwrap_err(), "a pasta não existe: /nao/existe");
+    let sem_programa = json!({ "op": "abrir", "programa": "cli-que-nao-existe", "pasta": "/tmp", "colunas": 80, "linhas": 24 });
+    assert!(c.pedir(sem_programa).unwrap_err().contains("não subiu"));
+    assert_eq!(c.pedir(json!({ "op": "escrever", "id": "t99", "dados": "x" })).unwrap_err(), "o terminal já fechou");
+    assert!(c.pedir(json!({ "op": "inventado" })).unwrap_err().contains("desconhecido"));
+    // A CLI ausente responde 127; o nome com coisa de shell nem roda.
+    assert_eq!(c.pedir(json!({ "op": "cli", "cli": "cli-que-nao-existe", "args": ["--version"] })).unwrap()["codigo"], 127);
+    assert!(c.pedir(json!({ "op": "cli", "cli": "x; touch /tmp/ruim", "args": [] })).is_err());
+    let r = c.pedir(json!({ "op": "cli", "cli": "bash", "args": ["-c", "echo \"$1\"", "x", "a b; c"] })).unwrap();
+    assert_eq!(r, json!({ "codigo": 0, "saida": "a b; c\n" }));
+}
+
+#[test]
+fn ajudante_que_nao_e_ajudante_nao_serve() {
+    let e = Cliente::abrir(Command::new("cat").arg("/dev/null"), |_| {}).err().unwrap();
+    assert!(e.contains("parou"), "{e}");
+    assert!(Cliente::abrir(&mut Command::new("/nao/existe/maos-host"), |_| {}).is_err());
+}

@@ -1,0 +1,17 @@
+[package]
+name = "maos-comum"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "O que as mãos do Linux e do Windows têm em comum: o protocolo, o servidor das sessões, os arquivos, o git e as CLIs."
+
+[dependencies]
+portable-pty = "0.9"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[dev-dependencies]
+tempfile = "3"

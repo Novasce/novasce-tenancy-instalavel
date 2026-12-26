@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-tipo-da-mao"
+description = "Enables the tipo_da_mao command without any pre-configured scope."
+commands.allow = ["tipo_da_mao"]
+
+[[permission]]
+identifier = "deny-tipo-da-mao"
+description = "Denies the tipo_da_mao command without any pre-configured scope."
+commands.deny = ["tipo_da_mao"]

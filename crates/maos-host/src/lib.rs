@@ -1,9 +1,10 @@
-//! As mãos diretas do Tenancy no host Linux. É o código que roda no host: no
-//! caminho C dentro do app, no caminho B dentro do ajudante e, no caminho A, só
-//! a parte de processos, chamada pelo `flatpak-spawn --host` em modo linha de
-//! comando (`maos-host tabela`, `maos-host sinal`).
+//! As mãos do Tenancy no host Linux. No app fora do Flatpak rodam dentro dele; no
+//! Flatpak, dentro do ajudante (`maos-host servir`), que o app chama pelo
+//! `flatpak-spawn --host` (caminho B da spec 8.2: só um processo do próprio
+//! sistema abre terminal de controle nele).
 
 pub mod cofre;
-pub mod git;
 pub mod processos;
-pub mod pty;
+pub mod sistema;
+
+pub use maos_comum::{ajudante, arquivos, comandos, protocolo, servidor, terminal};
