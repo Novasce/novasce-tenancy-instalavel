@@ -49,7 +49,7 @@ const hoje = (c: Caso, relogio = c.relogio) => hojeNoFuso(relogio, c.fuso);
 
 describe("casos de prova de pastas", () => {
   it("tem todos os casos de Para continuar e de Envios", () => {
-    expect(continuar.map((c) => c.id)).toEqual(idsEsperados("CP-CON-", 9));
+    expect(continuar.map((c) => c.id)).toEqual(idsEsperados("CP-CON-", 10));
     expect(envios.map((c) => c.id)).toEqual(idsEsperados("CP-ENV-", 7));
   });
 });
@@ -154,7 +154,7 @@ describe("Para continuar", () => {
     for (const [i, passo] of c.entrada.passos.entries()) {
       const e = c.esperado.passos[i];
       if (passo.acao === "copiar") {
-        expect(await copiarPrompt(arquivos, passo.pasta)).toBe(e.copiado);
+        expect(await copiarPrompt(arquivos, c.entrada.brain, passo.pasta)).toBe(e.copiado);
         expect(arquivos.existe(`${e.pasta}/prompt.txt`)).toBe(true);
       } else if (passo.acao === "abrir") {
         const r = await abrirPasta(arquivos, {
@@ -175,6 +175,26 @@ describe("Para continuar", () => {
     expect(arquivos.ler("/home/lia/Brain/continuar/continuados/2026-10-28 Produto A - passo 2/prompt.txt")).toBe(
       "Versão antiga.\n",
     );
+  });
+
+  it("CP-CON-10 o prompt só sai de dentro do brain", async () => {
+    const c = caso(continuar, "CP-CON-10");
+    for (const [i, pasta] of c.entrada.pastas.entries()) {
+      const e = c.esperado.pastas[i];
+      const arquivos = new ArquivosNaMemoria(c.entrada.arquivos, c.entrada.links);
+      const copiado = await copiarPrompt(arquivos, c.entrada.brain, pasta).catch((erro: Error) => erro.message);
+      let enviado = "";
+      const r = await abrirPasta(arquivos, { brain: c.entrada.brain, pasta, app: c.entrada.app, cliExiste: async () => true, iniciar: async (t) => ((enviado = t), true) });
+      expect({ abriu: r.abriu, motivo: r.motivo }, pasta).toEqual({ abriu: e.abriu, motivo: e.motivo });
+      if (e.prompt) {
+        expect(enviado.endsWith(e.prompt)).toBe(true);
+        expect(copiado).toBe(e.prompt);
+      } else {
+        expect(r.pasta).toBe(pasta);
+        expect(copiado).toContain("fora das notas");
+      }
+      for (const t of c.esperado.naoTem) expect(enviado + copiado).not.toContain(t);
+    }
   });
 
   it("CP-CON-08 mostra o em-espera à parte, sem abrir", async () => {

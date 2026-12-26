@@ -4,7 +4,7 @@
 import {
   abrirPasta,
   copiarPrompt,
-  lerLeia,
+  lerLeiaDaPasta,
   listarParaContinuar,
   modeloDoLeia,
   moverSemSobrescrever,
@@ -36,7 +36,7 @@ const VAZIA: Lista = { "a-continuar": [], continuados: [], "em-espera": [] };
 async function lerLista(mao: Bancada["mao"]): Promise<Lista> {
   const arquivos = mao.arquivos.arquivos();
   const l = await listarParaContinuar(arquivos, [mao.arquivos.brain(), ...mao.arquivos.espacos()], mao.arquivos.home());
-  const comLeia = (ps: PastaParaContinuar[]) => Promise.all(ps.map(async (p) => ({ ...p, leia: lerLeia((await arquivos.ler(`${p.caminho}/LEIA.txt`)) ?? "") })));
+  const comLeia = (ps: PastaParaContinuar[]) => Promise.all(ps.map(async (p) => ({ ...p, leia: await lerLeiaDaPasta(arquivos, p.brain, p.caminho) })));
   const [aContinuar, continuados, emEspera] = await Promise.all([comLeia(l.aContinuar), comLeia(l.continuados), comLeia(l.emEspera)]);
   return { "a-continuar": aContinuar, continuados, "em-espera": emEspera };
 }
@@ -79,6 +79,7 @@ function Cartao(p: { bancada: Bancada; pasta: ComLeia; aberta: (id: string) => v
       if (!r.abriu) {
         const texto = {
           "sem-prompt": "O prompt.txt desta pasta está vazio: nada para abrir.",
+          "prompt-fora": "O prompt.txt desta pasta é um atalho para fora das notas: não abri nem li.",
           "prompt-grande": "O prompt.txt passa de 256 KB: abra a sessão e cole o que precisar.",
           "cli-ausente": `O ${NOME_DA_IA[motor]} não está instalado neste computador. A instalação assistida chega com as ferramentas.`,
           "nao-moveu": "A pasta não saiu de a-continuar: a sessão não abriu.",
@@ -95,7 +96,7 @@ function Cartao(p: { bancada: Bancada; pasta: ComLeia; aberta: (id: string) => v
   };
 
   const copiar = async () => {
-    await mao.copiar(await copiarPrompt(arquivos, p.pasta.caminho));
+    await mao.copiar(await copiarPrompt(arquivos, p.pasta.brain, p.pasta.caminho));
     p.bancada.recado("Prompt copiado. A pasta não saiu do lugar.", false);
   };
   const falhou = (e: unknown) => p.bancada.recado(`Não deu certo: ${e instanceof Error ? e.message : String(e)}.`, true);

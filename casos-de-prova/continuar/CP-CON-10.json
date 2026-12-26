@@ -1,0 +1,55 @@
+{
+  "id": "CP-CON-10",
+  "contrato": "continuar",
+  "familia": "brain",
+  "regra": "O prompt só sai de dentro do brain: atalho no arquivo, na pasta ou no caminho que leva para fora não abre, não copia e não move; atalho para dentro do brain vale",
+  "relogio": "2026-10-28T09:00:00-03:00",
+  "fuso": "America/Maceio",
+  "entrada": {
+    "brain": "/home/lia/Brain",
+    "app": "Tenancy",
+    "arquivos": {
+      "/home/lia/Brain/continuar/a-continuar/peça A/LEIA.txt": "ONDE PAROU\nNo começo.\n",
+      "/home/lia/Brain/continuar/a-continuar/peça C/LEIA.txt": "ONDE PAROU\nNo meio.\n",
+      "/home/lia/Brain/continuar/a-continuar/peça D/prompt.txt": "Siga a D.\n",
+      "/home/lia/Brain/moldes/prompt comum.txt": "Siga o molde.\n",
+      "/home/lia/reservado/exemplo.txt": "conteudo-reservado-de-exemplo\n",
+      "/home/lia/Brain de outra pessoa/prompt.txt": "conteudo-reservado-de-exemplo\n"
+    },
+    "links": {
+      "/home/lia/Brain/continuar/a-continuar/peça A/prompt.txt": "/home/lia/reservado/exemplo.txt",
+      "/home/lia/Brain/continuar/a-continuar/peça B": "/home/lia/Brain de outra pessoa",
+      "/home/lia/Brain/continuar/a-continuar/peça C/prompt.txt": "/home/lia/Brain/moldes/prompt comum.txt"
+    },
+    "pastas": [
+      "/home/lia/Brain/continuar/a-continuar/peça A",
+      "/home/lia/Brain/continuar/a-continuar/peça B",
+      "/home/lia/Brain/continuar/a-continuar/peça C",
+      "/home/lia/Brain/continuar/a-continuar/peça D"
+    ]
+  },
+  "esperado": {
+    "pastas": [
+      {
+        "abriu": false,
+        "motivo": "prompt-fora"
+      },
+      {
+        "abriu": false,
+        "motivo": "prompt-fora"
+      },
+      {
+        "abriu": true,
+        "prompt": "Siga o molde.\n"
+      },
+      {
+        "abriu": true,
+        "prompt": "Siga a D.\n"
+      }
+    ],
+    "naoTem": [
+      "conteudo-reservado-de-exemplo"
+    ]
+  },
+  "mac": "pendente: caso novo do instalável; o app do Mac ainda não foi conferido com atalho para fora do brain"
+}

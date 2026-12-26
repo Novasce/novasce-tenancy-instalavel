@@ -30,6 +30,21 @@ export interface OpcoesDaMemoria {
   falhaAoMover?: boolean;
 }
 
+/** O arquivo existe, mas um atalho leva para fora da pasta que podia ser lida. */
+export class ForaDaRaiz extends Error {}
+
+/**
+ * O texto de um arquivo que tem de estar mesmo dentro de `raiz`, depois de
+ * resolvidos os atalhos dos dois. A leitura segue atalho sozinha, e numa pasta
+ * compartilhada quem põe o atalho é outra pessoa.
+ */
+export async function lerDentro(arquivos: Arquivos, raiz: string, caminho: string): Promise<string | null> {
+  const [casa, real] = await Promise.all([arquivos.caminhoReal(raiz), arquivos.caminhoReal(caminho)]);
+  if (real.startsWith(casa.replace(/\/+$/, "") + "/")) return arquivos.ler(real);
+  if (!(await arquivos.existe(caminho))) return null;
+  throw new ForaDaRaiz(`${caminho.slice(caminho.lastIndexOf("/") + 1)} é um atalho para fora das notas`);
+}
+
 /**
  * Arquivos na memória para os testes. Chave terminada em "/" é pasta vazia; `links` leva o
  * caminho do atalho ao caminho real.
@@ -68,10 +83,12 @@ export class ArquivosNaMemoria implements Arquivos {
   }
 
   ler(caminho: string): string | null {
-    return this.arquivos.get(caminho) ?? null;
+    return this.arquivos.get(this.caminhoReal(caminho)) ?? null;
   }
 
   existe(caminho: string): boolean {
+    if (caminho in this.links) return true;
+    caminho = this.caminhoReal(caminho);
     if (this.arquivos.has(caminho) || this.pastasVazias.has(caminho)) return true;
     const prefixo = caminho + "/";
     for (const c of this.arquivos.keys()) if (c.startsWith(prefixo)) return true;
