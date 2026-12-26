@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useReducer, useState } from "react";
+import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { Bancada } from "./bancada/bancada";
 import { FolhaNova } from "./bancada/folha-nova";
 import { ParaContinuar } from "./pastas/ParaContinuar";
 import { ATUALIZAR_FORA_DA_MAIN_MS, TelaForaDaMain } from "./bancada/fora-da-main";
 import { listarForaDaMain, type ForaDaMain } from "./bancada/guardas";
-import { FaixaDeSair, FaixaDosOrfaos, perguntaDeSair, Recado } from "./bancada/pe";
+import { FaixaDeSair, FaixaDoNaoGravou, FaixaDosOrfaos, perguntaDeSair, Recado } from "./bancada/pe";
 import { protegidosDoHost } from "./bancada/processos";
 import { MARCA } from "./bancada/bancada";
 import { orfaos as acharOrfaos, type Orfao } from "@novasce/sessoes";
@@ -51,6 +51,8 @@ export function App(p: {
   const [foraDaMain, setForaDaMain] = useState<ForaDaMain[]>([]);
   const [orfaos, setOrfaos] = useState<Orfao[]>([]);
   const [sair, setSair] = useState<string | null>(null);
+  const [naoGravou, setNaoGravou] = useState<string | null>(null);
+  const saindo = useRef(false);
   const [impacto, setImpacto] = useState<Impacto | null>(null);
   const [agentes, setAgentes] = useState<EstadoDosAgentes>("abrindo");
   const abrirJanela = p.abrirJanelaDosAgentes ?? abrirAgentes;
@@ -124,9 +126,10 @@ export function App(p: {
     return () => clearTimeout(t);
   }, [recado, bancada, p.semRelogio]);
 
-  // Sair com agentes abertos pergunta uma vez; sem agente, sai direto.
+  // Sair com agentes abertos pergunta uma vez; sem agente, encerra o resto e sai.
   useEffect(() => {
     const pedir = () => {
+      if (saindo.current) return;
       const pergunta = perguntaDeSair(bancada);
       if (pergunta) setSair(pergunta);
       else void sairDoApp();
@@ -135,8 +138,24 @@ export function App(p: {
     return () => window.removeEventListener("tenancy:sair", pedir);
   }, [bancada, p.mao]);
 
+  // Shell e comando também têm filhos: a árvore sai antes da janela, senão quem
+  // ignora o HUP ficaria rodando. Fechar de novo no meio não atropela o prazo.
   const sairDoApp = async () => {
-    await bancada.despejar().catch(() => {});
+    if (saindo.current) return;
+    saindo.current = true;
+    setSair(null);
+    setNaoGravou(null);
+    try {
+      if (bancada.abertas().length) bancada.recado("Encerrando as sessões…", false);
+      // Sem a mão (ela caiu), não há o que encerrar: a janela precisa fechar igual.
+      await bancada.encerrarTudo().catch(() => {});
+      await bancada.despejar();
+    } catch (e) {
+      setNaoGravou(e instanceof Error ? e.message : String(e));
+      return;
+    } finally {
+      saindo.current = false;
+    }
     await p.mao.sair();
   };
 
@@ -228,20 +247,16 @@ export function App(p: {
           <FaixaDeSair
             texto={sair}
             ficar={() => setSair(null)}
-            sair={async () => {
-              setSair(null);
-              bancada.recado("Encerrando as sessões…", false);
-              await bancada.encerrarTudo();
-              await sairDoApp();
-            }}
+            sair={() => void sairDoApp()}
           />
+        ) : naoGravou ? (
+          <FaixaDoNaoGravou motivo={naoGravou} tentar={() => void sairDoApp()} sair={() => void p.mao.sair()} />
         ) : impacto ? (
           <FaixaDeAtualizar
             impacto={impacto}
             depois={() => setImpacto(null)}
             reabrir={async () => {
               setImpacto(null);
-              await bancada.encerrarTudo();
               await sairDoApp();
             }}
           />

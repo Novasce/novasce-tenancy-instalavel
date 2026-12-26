@@ -17,14 +17,14 @@ export function bancoDoApp(
   let gravada = forma(linhas);
   let gravouEm = relogio();
   let pendente = false;
-  let falhou = false;
+  let falha: Error | null = null;
   let emCurso: Promise<void> | null = null;
 
   // Uma gravação por vez; o que mudar no meio vai na próxima, com a lista mais nova.
-  const despejar = async (): Promise<void> => {
+  const tentar = async (): Promise<void> => {
     if (emCurso) {
       await emCurso;
-      return despejar();
+      return tentar();
     }
     if (!pendente) return;
     pendente = false;
@@ -32,9 +32,12 @@ export function bancoDoApp(
     gravouEm = relogio();
     emCurso = noDisco(linhas)
       .then(
-        () => void (falhou = false),
+        () => void (falha = null),
         // Disco cheio ou travado: tenta de novo no próximo carimbo.
-        () => void (falhou = pendente = true),
+        (e: unknown) => {
+          falha = e instanceof Error ? e : new Error(String(e));
+          pendente = true;
+        },
       )
       .finally(() => {
         emCurso = null;
@@ -47,9 +50,12 @@ export function bancoDoApp(
     gravar(sessoes: SessaoDaBancada[]) {
       linhas = sessoes.map(linhaDe);
       pendente = true;
-      const mudou = !falhou && forma(linhas) !== gravada;
-      if (mudou || relogio() - gravouEm >= CARIMBO_A_CADA_MS) void despejar();
+      const mudou = !falha && forma(linhas) !== gravada;
+      if (mudou || relogio() - gravouEm >= CARIMBO_A_CADA_MS) void tentar();
     },
-    despejar,
+    async despejar() {
+      await tentar();
+      if (falha) throw falha;
+    },
   };
 }

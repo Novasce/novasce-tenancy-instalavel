@@ -109,6 +109,10 @@ export async function encerrar(
   // não leva a sessão, porque o pid dela pode ter voltado como líder de outra.
   const noComeco = await mao.tabela();
   const vivas = raizes.filter((r) => noComeco.some((p) => p.pid === r.pid && p.inicio === r.inicio));
+  const vivosDe = (tabela: Processo[]) => {
+    const agora = new Set(tabela.map(chave));
+    return [...conhecidos.values()].filter((p) => agora.has(chave(p)));
+  };
   const juntar = (tabela: Processo[]): Processo[] => {
     const novos: Processo[] = [];
     for (const r of vivas) {
@@ -119,11 +123,12 @@ export async function encerrar(
         }
       }
     }
-    // Quem nasceu de um alvo ainda vivo.
+    // Quem nasceu de um alvo ainda vivo. O pid de um alvo que já saiu pode ter
+    // voltado como outro processo: só vale como pai quem está na tabela de agora com o mesmo início.
     let cresceu = true;
     while (cresceu) {
       cresceu = false;
-      const pids = new Set([...conhecidos.values()].map((p) => p.pid));
+      const pids = new Set(vivosDe(tabela).map((p) => p.pid));
       for (const p of tabela) if (!conhecidos.has(chave(p)) && pids.has(p.ppid) && p.pid > 1 && !o.protegidos.has(p.pid)) {
         conhecidos.set(chave(p), p);
         novos.push(p);
@@ -131,10 +136,6 @@ export async function encerrar(
       }
     }
     return novos;
-  };
-  const vivosDe = (tabela: Processo[]) => {
-    const agora = new Set(tabela.map(chave));
-    return [...conhecidos.values()].filter((p) => agora.has(chave(p)));
   };
   const mandar = async (lista: Processo[], sinais: Sinal[]) => {
     const plano = planoDeSinais(lista, o.protegidos, o.grupoDoApp, o.pidDoApp);

@@ -1,7 +1,7 @@
 // As faixas da sessão (UC20, UC22, decisão 11), uma por vez, numa área própria
 // acima do terminal. Rótulo, texto numa linha e botões de 76 px, como o Mac.
 import { useState } from "react";
-import { nomeDaPasta, type Bancada, type SessaoDaBancada } from "./bancada";
+import { nomeDaPasta, seguirNoShell, type Bancada, type SessaoDaBancada } from "./bancada";
 import { fraseDaPassagem } from "./passagem";
 import { abrirPR, mesclar, NOME_DO_PROGRAMA, opcoesDeRetomar, quandoFechou } from "./guardas";
 
@@ -51,7 +51,7 @@ export function FaixasDaSessao({ bancada, s }: { bancada: Bancada; s: SessaoDaBa
   const home = bancada.mao.arquivos.home();
   const nomeDoAgente = NOME_DO_PROGRAMA[s.programa];
   const abrirDiff = () =>
-    void bancada.abrir({ programa: "comando", pasta: s.pasta, nome: `diff · ${s.pasta.split("/").pop()}`, comando: `git status; git --no-pager diff --stat; ${bancada.mao.sistema === "windows" ? "powershell.exe -NoLogo" : "exec $SHELL -l"}` });
+    void bancada.abrir({ programa: "comando", pasta: s.pasta, nome: `diff · ${s.pasta.split("/").pop()}`, comando: `git status; git --no-pager diff --stat; ${seguirNoShell(bancada.mao.sistema)}` });
 
   if (p.tipo === "fora-da-main" && s.worktree) {
     const w = s.worktree;
@@ -117,11 +117,12 @@ export function FaixasDaSessao({ bancada, s }: { bancada: Bancada; s: SessaoDaBa
       />
     );
   }
+  const onde = nomeDaPasta(s.pasta, home);
   return (
     <Faixa
       rotulo="do disco"
       cor="acento"
-      texto={`${s.programa === "comando" ? (s.comando ?? "comando") : (nomeDoAgente ?? s.programa)} em ${nomeDaPasta(s.pasta, home)} veio de volta. Abrir de novo?`}
+      texto={s.programa === "comando" ? `O comando não fica guardado: em ${onde} abre só o shell.` : `${nomeDoAgente ?? s.programa} em ${onde} veio de volta. Abrir de novo?`}
       botoes={[{ rotulo: "abrir", primario: true, fazer: () => bancada.reabrir(s.id) }]}
     />
   );

@@ -36,6 +36,24 @@ export function FaixaDeSair(p: { texto: string; ficar: () => void; sair: () => v
   );
 }
 
+/** A última gravação falhou: a pessoa escolhe, em vez de perder a lista calada. */
+export function FaixaDoNaoGravou(p: { motivo: string; tentar: () => void; sair: () => void }) {
+  return (
+    <div className="faixa-do-pe" data-regiao="nao-gravou">
+      <div className="textos">
+        <strong>A lista das sessões não foi gravada.</strong>
+        <span className="explica">{`${p.motivo}. Sair sem gravar perde o que mudou na lista por último.`}</span>
+      </div>
+      <button type="button" className="secundario" onClick={p.sair}>
+        Sair sem gravar
+      </button>
+      <button type="button" className="primario" onClick={p.tentar}>
+        Tentar de novo
+      </button>
+    </div>
+  );
+}
+
 export function tituloDosOrfaos(orfaos: Orfao[]): string {
   const programas = orfaos.some((o) => o.rotulo === "node" || o.rotulo === "npm exec");
   const quem = programas

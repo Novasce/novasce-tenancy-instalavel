@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   alvos,
   aoFechar,
+  destinoDoPR,
   enderecoDoPR,
   decidirMescla,
   encerrar,
@@ -156,6 +157,8 @@ describe("casos de prova das sessões", () => {
     const enderecos = c.entrada.remotos.map((r: string) => enderecoDoPR(r, c.entrada.principal, c.entrada.branch));
     expect(enderecos).toEqual(c.esperado.enderecos);
     for (const e of enderecos) if (e) expect(e).not.toMatch(/@|credencial/);
+    const destinos = c.entrada.envios.map((e: { leitura: string; envios: string[] }) => destinoDoPR(e.leitura, e.envios, c.entrada.principal, c.entrada.branch));
+    expect(destinos).toEqual(c.esperado.destinos);
   });
 
   it("CP-GIT-09 trabalho fora da main", () => {
@@ -213,11 +216,12 @@ interface ProcessoDeMentira extends Processo {
 
 function maoDeMentira(lista: ProcessoDeMentira[]): MaoDeProcessos & { sinais: { em: number; grupo?: number; pid?: number; sinal: Sinal }[] } {
   let agora = 0;
-  const mortos = new Set<number>();
+  // Pelo processo, não pelo pid: o caso reaproveita um.
+  const mortos = new Set<ProcessoDeMentira>();
   const sinais: { em: number; grupo?: number; pid?: number; sinal: Sinal }[] = [];
-  const vivos = () => lista.filter((p) => !mortos.has(p.pid) && (p.nasceEm ?? 0) <= agora);
+  const vivos = () => lista.filter((p) => !mortos.has(p) && (p.nasceEm ?? 0) <= agora);
   const receber = (p: ProcessoDeMentira, s: Sinal) => {
-    if (s === "KILL" || !p.ignora.includes(s)) mortos.add(p.pid);
+    if (s === "KILL" || !p.ignora.includes(s)) mortos.add(p);
   };
   return {
     sinais,

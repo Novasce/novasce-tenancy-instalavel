@@ -11,7 +11,6 @@ export interface LinhaDoBanco {
   nomeManual: boolean;
   pasta: string;
   programa: SessaoDaBancada["programa"];
-  comando?: string;
   criadaEm: number;
   ultimaVez: number;
   ordem: number;
@@ -25,13 +24,17 @@ export interface LinhaDoBanco {
 export interface BancoDeSessoes {
   ler(): LinhaDoBanco[];
   gravar(sessoes: SessaoDaBancada[]): void;
-  /** Espera o que falta ir para o disco, antes de sair. */
+  /** Espera o que falta ir para o disco, antes de sair; falha quando não foi. */
   despejar?(): Promise<void>;
 }
 
+/**
+ * O que vai para o disco. O comando livre fica de fora: a pessoa pode ter
+ * escrito uma chave nele, e o banco é texto puro.
+ */
 export function linhaDe(s: SessaoDaBancada): LinhaDoBanco {
-  const { id, nome, nomeManual, pasta, programa, comando, criadaEm, ultimaVez, ordem, worktree, conta, escolha, origem, paraContinuarAntes } = s;
-  return { id, nome, nomeManual, pasta, programa, comando, criadaEm, ultimaVez, ordem, worktree, conta, escolha, origem, paraContinuarAntes };
+  const { id, nome, nomeManual, pasta, programa, criadaEm, ultimaVez, ordem, worktree, conta, escolha, origem, paraContinuarAntes } = s;
+  return { id, nome, nomeManual, pasta, programa, criadaEm, ultimaVez, ordem, worktree, conta, escolha, origem, paraContinuarAntes };
 }
 
 export function bancoNaMemoria(inicial: LinhaDoBanco[] = []): BancoDeSessoes & { linhas: LinhaDoBanco[] } {

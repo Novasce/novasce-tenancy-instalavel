@@ -2,7 +2,7 @@
   "id": "CP-GIT-07",
   "contrato": "git",
   "familia": "instalavel",
-  "regra": "Abrir PR vai à página de comparação, sem credencial na URL; fora do GitHub não há página",
+  "regra": "Abrir PR vai à página de comparação, sem credencial na URL; fora do GitHub não há página; o origin que envia para outro lugar não recebe a branch",
   "relogio": "2026-10-28T09:00:00-03:00",
   "fuso": "America/Maceio",
   "entrada": {
@@ -14,6 +14,50 @@
       "https://lia:credencial-de-exemplo@github.com/Exemplo/produto-a.git\n",
       "https://github.com/Exemplo/produto-a",
       "git@gitlab.exemplo.invalid:Exemplo/produto-a.git"
+    ],
+    "envios": [
+      {
+        "leitura": "git@github.com:Exemplo/produto-a.git",
+        "envios": [
+          "git@github.com:Exemplo/produto-a.git"
+        ]
+      },
+      {
+        "leitura": "https://github.com/Exemplo/produto-a.git",
+        "envios": [
+          "git@github.com:exemplo/Produto-A.git",
+          "ssh://git@github.com/Exemplo/produto-a"
+        ]
+      },
+      {
+        "leitura": "git@github.com:Exemplo/produto-a.git",
+        "envios": [
+          "https://git.exemplo.invalid/Exemplo/produto-a.git"
+        ]
+      },
+      {
+        "leitura": "git@github.com:Exemplo/produto-a.git",
+        "envios": [
+          "git@github.com:Exemplo/produto-a.git",
+          "/srv/copia/produto-a.git"
+        ]
+      },
+      {
+        "leitura": "git@github.com:Exemplo/produto-a.git",
+        "envios": [
+          "git@github.com:Outra/produto-a.git"
+        ]
+      },
+      {
+        "leitura": "git@github.com:Exemplo/produto-a.git",
+        "envios": []
+      },
+      {
+        "leitura": "git@gitlab.exemplo.invalid:Exemplo/produto-a.git",
+        "envios": [
+          "git@gitlab.exemplo.invalid:Exemplo/produto-a.git"
+        ]
+      }
     ]
   },
   "esperado": {
@@ -23,6 +67,29 @@
       "https://github.com/Exemplo/produto-a/compare/main...sessao-2-2026-10-28?expand=1",
       "https://github.com/Exemplo/produto-a/compare/main...sessao-2-2026-10-28?expand=1",
       null
+    ],
+    "destinos": [
+      {
+        "endereco": "https://github.com/Exemplo/produto-a/compare/main...sessao-2-2026-10-28?expand=1"
+      },
+      {
+        "endereco": "https://github.com/Exemplo/produto-a/compare/main...sessao-2-2026-10-28?expand=1"
+      },
+      {
+        "recusa": "envia-para-outro-lugar"
+      },
+      {
+        "recusa": "envia-para-outro-lugar"
+      },
+      {
+        "recusa": "envia-para-outro-lugar"
+      },
+      {
+        "recusa": "envia-para-outro-lugar"
+      },
+      {
+        "recusa": "fora-do-github"
+      }
     ]
   },
   "mac": "fora"

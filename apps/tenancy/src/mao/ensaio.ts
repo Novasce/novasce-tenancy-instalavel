@@ -45,6 +45,8 @@ export interface RepoDeEnsaio extends PastaDeTrabalho {
   /** A branch principal, ou null quando o repositório não tem main nem master. */
   principal: string | null;
   remoto: string | null;
+  /** Para onde o push vai, quando não é o mesmo endereço da leitura. */
+  envio?: string[];
   branches: Record<string, BranchDeEnsaio>;
   /** Os worktrees, pelo caminho. */
   worktrees: Record<string, PastaDeTrabalho>;
@@ -408,6 +410,10 @@ export function gitDeEnsaio(repos: Record<string, RepoDeEnsaio>, pasta: string, 
     return repo.branches[args[3]] ? ok() : falha(`error: src refspec ${args[3]} does not match any`, 1);
   }
   if (a === "remote get-url origin") return repo.remoto ? ok(repo.remoto + "\n") : falha("error: No such remote 'origin'", 2);
+  if (a === "remote get-url --push --all origin") {
+    const envios = repo.envio ?? (repo.remoto ? [repo.remoto] : []);
+    return envios.length ? ok(envios.map((e) => e + "\n").join("")) : falha("error: No such remote 'origin'", 2);
+  }
   if (args[0] === "for-each-ref") {
     const linhas = Object.entries(repo.branches)
       .filter(([nome]) => nome !== repo.principal)

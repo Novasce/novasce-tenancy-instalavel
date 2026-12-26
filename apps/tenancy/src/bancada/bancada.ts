@@ -65,7 +65,7 @@ export interface SessaoDaBancada {
   nomeManual: boolean;
   pasta: string;
   programa: Programa;
-  /** O comando livre, quando o programa é "comando". */
+  /** O comando livre, quando o programa é "comando". Só na memória: ver `linhaDe`. */
   comando?: string;
   criadaEm: number;
   ultimaVez: number;
@@ -120,6 +120,11 @@ export function linhaDaCli(s: { programa: Programa; comando?: string; opcoes?: s
   if (s.programa === "shell") return null;
   if (s.programa === "comando") return (s.comando ?? "").trim() || null;
   return [s.programa, ...(s.opcoes ?? []).map(aspas)].join(" ");
+}
+
+/** O fim de um comando que mostra algo e deixa a pessoa num shell. */
+export function seguirNoShell(sistema: MaoDoHost["sistema"]): string {
+  return sistema === "windows" ? "powershell.exe -NoLogo" : "exec $SHELL -l";
 }
 
 /** O programa e os argumentos: no Linux pelo shell de login; no Windows a CLI direto. */
@@ -203,6 +208,8 @@ export class Bancada {
   private restaurada = false;
   /** Sessões subindo ou encerrando: um segundo clique não abre outra por cima. */
   private ocupadas = new Set<string>();
+  /** Os encerramentos no meio: sair do app espera por eles. */
+  private encerrando = new Set<Promise<unknown>>();
 
   constructor(
     readonly mao: MaoDoHost,
@@ -255,7 +262,7 @@ export class Bancada {
     this.avisar();
   }
 
-  /** Espera o banco ir para o disco, antes de o app fechar. */
+  /** Espera o banco ir para o disco, antes de o app fechar. Falha com o porquê quando não foi. */
   async despejar(): Promise<void> {
     await this.banco.despejar?.();
   }
@@ -316,6 +323,7 @@ export class Bancada {
       this.abertas().map((s) => s.id),
       { semGuarda: true },
     );
+    await Promise.allSettled(this.encerrando);
   }
 
   mudarEstado(id: string, estado: EstadoDaSessao): void {
@@ -347,6 +355,8 @@ export class Bancada {
       escolha: p.escolha,
     };
     this.lista.push(sessao);
+    // Enquanto sobe, a tela a mostra sem terminal: "Abrir de novo" não pode subir outra.
+    this.ocupadas.add(id);
     try {
       await this.subir(sessao, p);
     } catch (e) {
@@ -354,6 +364,8 @@ export class Bancada {
       this.lista = this.lista.filter((x) => x !== sessao);
       this.recado(`A sessão não abriu: ${e instanceof Error ? e.message : String(e)}.`, true);
       throw e;
+    } finally {
+      this.ocupadas.delete(id);
     }
     return sessao;
   }
@@ -493,9 +505,12 @@ export class Bancada {
     // Quem já está encerrando segue no pedido de antes; até o fim, não reabre.
     const estas = ids.filter((id) => !this.ocupadas.has(id));
     for (const id of estas) this.ocupadas.add(id);
+    const feito = this.encerrarEstas(estas, o, r);
+    this.encerrando.add(feito);
     try {
-      return await this.encerrarEstas(estas, o, r);
+      return await feito;
     } finally {
+      this.encerrando.delete(feito);
       for (const id of estas) this.ocupadas.delete(id);
     }
   }

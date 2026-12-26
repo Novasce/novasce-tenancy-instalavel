@@ -3,7 +3,7 @@
 import { duracao } from "@novasce/sessoes";
 import { useState } from "react";
 import { nomeDaPasta, type Bancada } from "./bancada";
-import { abrirPR, mesclar, type ForaDaMain } from "./guardas";
+import { abrirPR, mesclar, verCommits, type ForaDaMain } from "./guardas";
 
 export const ATUALIZAR_FORA_DA_MAIN_MS = 300_000;
 
@@ -11,13 +11,6 @@ export function TelaForaDaMain(p: { bancada: Bancada; lista: ForaDaMain[]; atual
   const [confirmar, setConfirmar] = useState<string | null>(null);
   const home = p.bancada.mao.arquivos.home();
   const chave = (b: ForaDaMain) => `${b.repo}|${b.nome}`;
-  const verCommits = (b: ForaDaMain) =>
-    void p.bancada.abrir({
-      programa: "comando",
-      pasta: b.repo,
-      nome: `${b.nome} · ${b.repo.split("/").pop()}`,
-      comando: `git --no-pager log --oneline --stat '${b.principal}..${b.nome}'; exec $SHELL -l`,
-    });
   return (
     <div className="pagina fora-da-main" data-pagina="fora-da-main">
       <h1>Trabalho fora da main</h1>
@@ -65,7 +58,7 @@ export function TelaForaDaMain(p: { bancada: Bancada; lista: ForaDaMain[]; atual
                   </>
                 ) : (
                   <>
-                    <button type="button" className="secundario" onClick={() => verCommits(b)}>
+                    <button type="button" className="secundario" onClick={() => void verCommits(p.bancada, b).catch(() => {})}>
                       Ver os commits
                     </button>
                     <span className="espaco-flex" />

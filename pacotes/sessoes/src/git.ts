@@ -108,6 +108,21 @@ export function enderecoDoPR(remoto: string, principal: string, branch: string):
   return `${r}/compare/${principal}...${branch}?expand=1`;
 }
 
+export type DestinoDoPR = { endereco: string } | { recusa: "fora-do-github" | "envia-para-outro-lugar" };
+
+/**
+ * A página do PR, só quando o push do origin vai para o mesmo repositório que
+ * ele lê. O git guarda os dois endereços à parte (`pushurl`, `pushInsteadOf`) e
+ * aceita mais de um destino: basta um diferente para nada sair.
+ */
+export function destinoDoPR(leitura: string, envios: string[], principal: string, branch: string): DestinoDoPR {
+  const endereco = enderecoDoPR(leitura, principal, branch);
+  if (!endereco) return { recusa: "fora-do-github" };
+  // O GitHub não distingue maiúscula no dono nem no repositório.
+  const mesmo = (e: string) => enderecoDoPR(e, principal, branch)?.toLowerCase() === endereco.toLowerCase();
+  return envios.length > 0 && envios.every(mesmo) ? { endereco } : { recusa: "envia-para-outro-lugar" };
+}
+
 export interface BranchDeSessao {
   nome: string;
   commitsForaDaMain: number;

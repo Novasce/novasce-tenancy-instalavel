@@ -1,16 +1,16 @@
 // A Bancada sobre o ajudante de verdade (`maos-host servir`), numa casa
 // temporária: bash, git, sinais, arquivos e CLIs de mentira no PATH.
 import { spawn, execFileSync, type ChildProcess } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { Terminal } from "@xterm/headless";
 import { orfaos } from "@novasce/sessoes";
-import { listarParaContinuar } from "@novasce/pastas";
+import { abrirPasta, copiarPrompt, listarParaContinuar } from "@novasce/pastas";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { Bancada, MARCA } from "../src/bancada/bancada";
-import { abrirEmWorktree, listarForaDaMain, mesclar, perguntaDeWorktree } from "../src/bancada/guardas";
+import { abrirEmWorktree, abrirPR, listarForaDaMain, mesclar, perguntaDeWorktree, verCommits } from "../src/bancada/guardas";
 import { protegidosDoHost } from "../src/bancada/processos";
 import { Telas } from "../src/bancada/telas";
 import type { TerminalDaTela } from "../src/bancada/terminal";
@@ -229,6 +229,63 @@ describe("a Bancada sobre o ajudante de verdade", () => {
     await arquivos.gravar(join(casa, "Brain/continuar/a-continuar/2026-10-29 Ateliê - peça B/prompt.txt"), "Siga.\n");
     await b.fechar(s.id);
     expect(s.pendencia).toEqual({ tipo: "encerrar", passagem: ["2026-10-29 Ateliê - peça B"] });
+  });
+
+  it("Ver os commits com uma branch de nome hostil mostra os commits e não roda o nome", async () => {
+    const repo = join(casa, "Brain/repos/atelie-site");
+    const nome = "sessao-1';touch${IFS}INVADIU;'";
+    git(repo, "switch", "-q", "-c", nome);
+    git(repo, "-c", "user.name=Lia", "-c", "user.email=lia@exemplo.invalid", "commit", "-q", "--allow-empty", "-m", "A peça hostil");
+    git(repo, "switch", "-q", "main");
+    await b.abrir({ programa: "shell", pasta: repo });
+    const [achada] = await listarForaDaMain(b);
+    expect(achada.nome).toBe(nome);
+    const s = (await verCommits(b, achada))!;
+    await ate("os commits", () => telaDe(s.terminal!.id).includes("A peça hostil"));
+    await mao.terminal.escrever(s.terminal!.id, "echo F-$((1+1))\n");
+    await ate("o shell depois", () => telaDe(s.terminal!.id).includes("F-2"));
+    expect(existsSync(join(repo, "INVADIU"))).toBe(false);
+  });
+
+  it("CP-GIT-07 de verdade: leitura no GitHub e envio para outro lugar não manda nada", async () => {
+    const repo = join(casa, "Brain/repos/atelie-site");
+    const fora = join(casa, "fora.git");
+    git(casa, "init", "-q", "--bare", fora);
+    git(repo, "branch", "sessao-1-2026-10-28");
+    git(repo, "remote", "add", "origin", "https://github.com/exemplo/atelie-site.git");
+    // Os três jeitos de o git enviar para outro lugar.
+    for (const [por, tirar] of [
+      [["remote", "set-url", "--push", "origin", fora], ["config", "--unset-all", "remote.origin.pushurl"]],
+      [["config", `url.${fora}.pushInsteadOf`, "https://github.com/exemplo/atelie-site.git"], ["config", "--unset-all", `url.${fora}.pushInsteadOf`]],
+      [["config", `url.${fora}.insteadOf`, "https://github.com/exemplo/atelie-site.git"], ["config", "--unset-all", `url.${fora}.insteadOf`]],
+    ]) {
+      git(repo, ...por);
+      expect(await abrirPR(b, repo, "sessao-1-2026-10-28")).toBe(false);
+      expect(git(fora, "branch", "--list")).toBe("");
+      git(repo, ...tirar);
+    }
+  });
+
+  it("CP-CON-10 de verdade: prompt.txt que é atalho para fora do brain não vai para a IA nem para a área de transferência", async () => {
+    const brain = join(casa, "Brain");
+    const pasta = join(brain, "continuar/a-continuar/2026-10-30 Ateliê - atalho");
+    mkdirSync(pasta);
+    writeFileSync(join(casa, "reservado.txt"), "conteudo-reservado-de-exemplo\n");
+    symlinkSync(join(casa, "reservado.txt"), join(pasta, "prompt.txt"));
+    const arquivos = mao.arquivos.arquivos();
+    let enviado = "";
+    const r = await abrirPasta(arquivos, { brain, pasta, app: "Tenancy", cliExiste: async () => true, iniciar: async (t) => ((enviado = t), true) });
+    expect(enviado).toBe("");
+    expect(r).toEqual({ abriu: false, motivo: "prompt-fora", pasta });
+    await expect(copiarPrompt(arquivos, brain, pasta)).rejects.toThrow("fora das notas");
+  });
+
+  it("encerrar tudo com só um shell aberto leva o filho que ignora HUP e TERM", async () => {
+    const s = await b.abrir({ programa: "shell", pasta: casa });
+    await mao.terminal.escrever(s.terminal!.id, "bash -c 'trap \"\" HUP TERM; echo TEI\"\"MOSO; while :; do sleep 1; done' &\n");
+    await ate("o filho", () => telaDe(s.terminal!.id).includes("TEIMOSO"));
+    await b.encerrarTudo();
+    expect((await mao.processos.tabela()).filter((p) => p.ambiente?.[MARCA] === s.id)).toEqual([]);
   });
 
   it("pasta que sumiu e programa que não existe viram recado, sem sessão na lista", async () => {

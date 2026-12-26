@@ -1,10 +1,10 @@
 // As guardas do git das sessões (UC20) do lado do app: abrir em worktree,
 // mesclar, abrir PR e o Trabalho fora da main. As decisões são do pacote
 // sessoes; aqui se roda o git pela mão e se escrevem os recados do Mac.
-import { decidirMescla, enderecoDoPR, sessaoJaAberta, trabalhoForaDaMain, duracao, type BranchDeSessao } from "@novasce/sessoes";
-import { nomeDaPasta, type Bancada, type PedidoDeSessao, type Programa, type Worktree } from "./bancada";
+import { decidirMescla, destinoDoPR, sessaoJaAberta, trabalhoForaDaMain, duracao, type BranchDeSessao } from "@novasce/sessoes";
+import { nomeDaPasta, seguirNoShell, type Bancada, type PedidoDeSessao, type Programa, type SessaoDaBancada, type Worktree } from "./bancada";
 import { NOME_DA_IA } from "./modelo";
-import { branchesDeSessao, caminhoDoWorktree, principalDe, remotoDe, retratoDaMescla, temGit } from "./repos";
+import { branchesDeSessao, caminhoDoWorktree, commitDaBranch, enviosDe, principalDe, remotoDe, retratoDaMescla, temGit } from "./repos";
 
 export const NOME_DO_PROGRAMA: Record<string, string> = NOME_DA_IA;
 
@@ -100,7 +100,13 @@ export async function abrirPR(bancada: Bancada, repo: string, branch: string): P
   const mao = bancada.mao;
   const principal = (await principalDe(mao, repo)) ?? "main";
   const remoto = await remotoDe(mao, repo);
-  const endereco = remoto ? enderecoDoPR(remoto, principal, branch) : null;
+  const destino = remoto ? destinoDoPR(remoto, await enviosDe(mao, repo), principal, branch) : null;
+  if (destino && "recusa" in destino && destino.recusa === "envia-para-outro-lugar") {
+    const curto = nomeDaPasta(repo, mao.arquivos.home());
+    bancada.recado(`Não mandei ${branch}: o origin de ${curto} envia para um endereço diferente do que lê. A branch ficou. O git remote -v mostra os dois.`, true);
+    return false;
+  }
+  const endereco = destino && "endereco" in destino ? destino.endereco : null;
   const push = endereco ? await mao.git(repo, ["push", "-u", "origin", branch]) : null;
   if (!endereco || !push || push.codigo !== 0) {
     bancada.recado(`O push de ${branch} não passou (remoto fora do GitHub ou sem acesso). A branch ficou.`, true);
@@ -114,6 +120,25 @@ export async function abrirPR(bancada: Bancada, repo: string, branch: string): P
 export interface ForaDaMain extends BranchDeSessao {
   repo: string;
   principal: string;
+}
+
+/**
+ * Uma sessão com os commits da branch. O git aceita aspas, `$` e `;` em nome de
+ * branch, e o comando passa por um shell: vão os identificadores dos commits,
+ * nunca os nomes.
+ */
+export async function verCommits(bancada: Bancada, b: ForaDaMain): Promise<SessaoDaBancada | null> {
+  const [de, ate] = await Promise.all([commitDaBranch(bancada.mao, b.repo, b.principal), commitDaBranch(bancada.mao, b.repo, b.nome)]);
+  if (!de || !ate) {
+    bancada.recado(`Não achei os commits de ${b.nome}: a branch mudou ou saiu.`, true);
+    return null;
+  }
+  return bancada.abrir({
+    programa: "comando",
+    pasta: b.repo,
+    nome: `${b.nome} · ${b.repo.split("/").pop()}`,
+    comando: `git --no-pager log --oneline --stat ${de}..${ate}; ${seguirNoShell(bancada.mao.sistema)}`,
+  });
 }
 
 /** Os repos que já tiveram worktree do app e os das sessões abertas; as branches de sessão com commit e sem aba. */
