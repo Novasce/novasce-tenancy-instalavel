@@ -5,6 +5,8 @@
 use std::fs;
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::Serialize;
 
@@ -88,21 +90,47 @@ pub fn existe(caminho: &str) -> Result<bool, String> {
     Ok(fs::symlink_metadata(absoluto(caminho)?).is_ok())
 }
 
+/// Um arquivo novo ao lado do que vai ser trocado. O `create_new` recusa o que já
+/// existe, também um atalho posto ali de propósito, e o nome não se repete entre
+/// duas gravações ao mesmo tempo. Trocando um arquivo, nasce só da pessoa, e as
+/// permissões do antigo entram depois do texto.
+fn temporario_em(pai: &Path, trocando: bool) -> io::Result<(fs::File, PathBuf)> {
+    static VEZ: AtomicU64 = AtomicU64::new(0);
+    let mut o = fs::OpenOptions::new();
+    o.write(true).create_new(true);
+    #[cfg(unix)]
+    if trocando {
+        std::os::unix::fs::OpenOptionsExt::mode(&mut o, 0o600);
+    }
+    #[cfg(not(unix))]
+    let _ = trocando;
+    for _ in 0..100 {
+        let agora = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.subsec_nanos()).unwrap_or_default();
+        let p = pai.join(format!(".tenancy-{}-{}-{agora:x}.tmp", std::process::id(), VEZ.fetch_add(1, Ordering::Relaxed)));
+        match o.open(&p) {
+            Ok(a) => return Ok((a, p)),
+            Err(e) if e.kind() == io::ErrorKind::AlreadyExists => continue,
+            Err(e) => return Err(e),
+        }
+    }
+    Err(io::ErrorKind::AlreadyExists.into())
+}
+
 pub fn gravar(caminho: &str, texto: &str) -> Result<(), String> {
     let pedido = absoluto(caminho)?;
     // Atalho: quem muda é o arquivo de verdade, o atalho fica.
     let p = fs::canonicalize(&pedido).unwrap_or(pedido);
     let pai = p.parent().ok_or_else(|| format!("{caminho}: sem pasta"))?;
     fs::create_dir_all(pai).map_err(dizer(caminho))?;
-    let nome = p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-    let temporario = pai.join(format!(".{nome}.{}.tmp", std::process::id()));
+    let antigo = fs::metadata(&p).ok();
+    let (mut a, temporario) = temporario_em(pai, antigo.is_some()).map_err(dizer(caminho))?;
     let r = (|| {
-        let mut a = fs::File::create(&temporario)?;
         a.write_all(texto.as_bytes())?;
         a.sync_all()?;
-        if let Ok(meta) = fs::metadata(&p) {
-            fs::set_permissions(&temporario, meta.permissions())?;
+        if let Some(meta) = &antigo {
+            a.set_permissions(meta.permissions())?;
         }
+        drop(a);
         fs::rename(&temporario, &p)
     })();
     if r.is_err() {
@@ -243,6 +271,43 @@ mod testes {
         assert_eq!(ler(&format!("{r}/de verdade.md")).unwrap().as_deref(), Some("b"));
         assert!(fs::symlink_metadata(format!("{r}/atalho.md")).unwrap().file_type().is_symlink());
         assert_eq!(caminho_real(&format!("{r}/atalho.md")).unwrap(), format!("{r}/de verdade.md"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn gravar_nao_passa_por_atalho_deixado_no_lugar_do_temporario() {
+        use std::os::unix::fs::PermissionsExt;
+        let (_d, r) = raiz();
+        gravar(&format!("{r}/vitima.txt"), "intacta").unwrap();
+        let a = format!("{r}/regras.json");
+        // O nome que a gravação usava até aqui: o pid diz qual seria.
+        std::os::unix::fs::symlink(format!("{r}/vitima.txt"), format!("{r}/.regras.json.{}.tmp", std::process::id())).unwrap();
+        gravar(&a, "novo").unwrap();
+        assert_eq!(ler(&format!("{r}/vitima.txt")).unwrap().as_deref(), Some("intacta"));
+        assert_eq!(ler(&a).unwrap().as_deref(), Some("novo"));
+        assert!(!fs::symlink_metadata(&a).unwrap().file_type().is_symlink());
+        // Quem já era só da pessoa continua só dela.
+        fs::set_permissions(&a, fs::Permissions::from_mode(0o600)).unwrap();
+        gravar(&a, "outro").unwrap();
+        assert_eq!(fs::metadata(&a).unwrap().permissions().mode() & 0o777, 0o600);
+    }
+
+    #[test]
+    fn gravacoes_ao_mesmo_tempo_deixam_um_texto_inteiro() {
+        let (_d, r) = raiz();
+        let a = format!("{r}/regras.json");
+        let textos: Vec<String> = (0..8).map(|n| n.to_string().repeat(200_000 + n)).collect();
+        for _ in 0..5 {
+            std::thread::scope(|s| {
+                let feitas: Vec<_> = textos.iter().map(|t| s.spawn(|| gravar(&a, t))).collect();
+                for f in feitas {
+                    f.join().unwrap().unwrap();
+                }
+            });
+            let ficou = ler(&a).unwrap().unwrap();
+            assert!(textos.contains(&ficou), "o arquivo ficou misturado, com {} bytes", ficou.len());
+        }
+        assert_eq!(listar(&r).unwrap().len(), 1, "sobrou temporário");
     }
 
     #[test]
