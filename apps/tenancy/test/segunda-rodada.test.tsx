@@ -370,6 +370,18 @@ describe("Para continuar entrega o pedido pelo terminal", () => {
     expect(await entregar("a", cli({ envia: false }))).toBe("na-caixa");
     expect(await entregar("a", cli({}))).toBe("entregue");
   });
+  it("o pedido grande que entra devagar (20 s para 256 KB no ConPTY) não é dado por recusado", async () => {
+    let passou = 0;
+    let colou = Infinity;
+    let enviou = false;
+    const linha = () => (enviou || passou < colou + 20_000 ? "❯ " : "❯ [Pasted text #1]");
+    const r = await entregar("a".repeat(256 * 1024), {
+      termo: () => ({ modes: { bracketedPasteMode: true }, buffer: { active: { length: 1, getLine: () => ({ translateToString: linha }) } } }),
+      escrever: async (d) => void (d === "\r" ? (enviou = true) : (colou = passou)),
+      esperar: async (ms) => void (passou += ms),
+    });
+    expect([r, enviou]).toEqual(["entregue", true]);
+  });
   it("o texto do arquivo não consegue virar tecla na CLI", () => {
     expect(colagem("a\r\nb\tc\u001b[201~\u0003\u001b[Z\u009b201~\r")).toBe("\u001b[200~a\rb\tc[201~[Z201~\r\u001b[201~");
   });

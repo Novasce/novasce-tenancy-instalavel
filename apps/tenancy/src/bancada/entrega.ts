@@ -17,6 +17,8 @@ export type Entrega =
 export const PASSO_DA_ENTREGA_MS = 100;
 /** Quanto a CLI livre tem para pedir a colagem marcada, mostrar o texto e aceitar o Enter. */
 export const PRAZO_DA_COLAGEM_MS = 10_000;
+/** A mais no prazo, por mil letras: o ConPTY leva 20 s para 256 KB (medido no CI do Windows), e aqui cabem três vezes isso. */
+const POR_MIL_LETRAS_MS = 250;
 /** Depois disto sem a caixa livre (login, a pergunta de confiar na pasta), a pessoa fica sabendo o que falta. */
 export const AVISO_DA_ESPERA_MS = 15_000;
 
@@ -69,7 +71,7 @@ export async function entregar(texto: string, d: DestinoDaEntrega): Promise<Entr
   if (r !== "sim") return r === "saiu" ? "saiu" : "sem-colar";
   try {
     await d.escrever(colagem(texto));
-    r = await ate((l) => !l, PRAZO_DA_COLAGEM_MS);
+    r = await ate((l) => !l, PRAZO_DA_COLAGEM_MS + (texto.length / 1000) * POR_MIL_LETRAS_MS);
     if (r !== "sim") return r === "saiu" ? "saiu" : "sem-colar";
     await d.escrever("\r");
   } catch {
