@@ -260,6 +260,29 @@ describe("o worktree que sai", () => {
     expect(mao.ensaio.repos[REPO].worktrees[WT]).toBeDefined();
     expect(b.sessoes()).toHaveLength(2);
   });
+  it("fechado junto com a outra sessão que estava nele, sai", async () => {
+    const mao = comWorktree();
+    const b = novaBancada(mao);
+    const s = await b.abrir(noWorktree);
+    const diff = await b.abrir({ programa: "comando", pasta: WT, comando: "git diff" });
+    await b.encerrar([s.id, diff.id]);
+    expect(mao.ensaio.repos[REPO].worktrees).toEqual({});
+    expect(b.sessoes()).toEqual([]);
+  });
+  it("o git que falha ao tirar a pasta não prende as outras do lote no meio", async () => {
+    const mao = comWorktree();
+    const b = novaBancada(mao);
+    const s = await b.abrir(noWorktree);
+    const outra = await b.abrir({ programa: "shell", pasta: BRAIN });
+    const git = mao.git;
+    mao.git = async (p, a) => {
+      if (a[0] === "worktree") throw new Error("a mão não respondeu");
+      return git(p, a);
+    };
+    expect(await b.encerrar([s.id, outra.id])).toEqual({ encerradas: [s.id, outra.id], ficaram: [] });
+    expect([s.estado, outra.estado]).toEqual(["encerrada", "encerrada"]);
+    expect(b.sessoes()).toHaveLength(2);
+  });
   it("o que o agente gravou enquanto fechava segura a pasta", async () => {
     const mao = comWorktree();
     const b = novaBancada(mao);

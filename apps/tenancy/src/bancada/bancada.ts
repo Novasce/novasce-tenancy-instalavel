@@ -603,6 +603,7 @@ export class Bancada {
       sobras = new Map(vao.map(({ s }) => [s.id, { processos: null, restos: s.restos }]));
     }
     let sobraram = 0;
+    const recolher: SessaoDaBancada[] = [];
     for (const { s, estado, apagar } of vao) {
       const sobra = sobras.get(s.id);
       s.estadoDesde = this.relogio();
@@ -620,9 +621,11 @@ export class Bancada {
       s.extra = null;
       s.ultimaVez = this.relogio();
       s.estado = "encerrada";
-      if (apagar && !sobra) await this.recolherWorktree(s);
+      if (apagar && !sobra) recolher.push(s);
       r.encerradas.push(s.id);
     }
+    // Só depois de todas: a pasta de uma pode ter outra do lote aberta nela.
+    for (const s of recolher) await this.recolherWorktree(s, ids).catch(() => {});
     const novas = [...new Set(passagens.flatMap((x) => x ?? []))];
     if (falha !== null && r.ficaram.length) this.recado(`Não encerrei: ${falha}.`, true);
     else if (sobraram) this.recado(sobraram === 1 ? "1 processo da sessão não saiu, nem à força." : `${sobraram} processos da sessão não saíram, nem à força.`, true);
@@ -659,11 +662,11 @@ export class Bancada {
    * perder: o agente pode ter gravado algo enquanto fechava. Com a pasta fora do
    * disco, a sessão sai da lista: reabrir não teria onde.
    */
-  private async recolherWorktree(s: SessaoDaBancada): Promise<void> {
+  private async recolherWorktree(s: SessaoDaBancada, lote: string[]): Promise<void> {
     const w = s.worktree!;
     const nele = (x: SessaoDaBancada) => x.pasta === w.caminho || x.pasta.startsWith(`${w.caminho}/`);
     // Outra sessão aberta ali (o "ver o diff", um shell) ficaria sem pasta.
-    if (this.lista.some((x) => x !== s && nele(x) && (viva(x) || this.vez.has(x.id)))) return;
+    if (this.lista.some((x) => x !== s && nele(x) && (viva(x) || (this.vez.has(x.id) && !lote.includes(x.id))))) return;
     if (aoFechar({ ...(await retratoAoFechar(this.mao, w)), branch: w.branch }).tipo !== "apagar") return;
     if ((await this.mao.git(w.repo, ["worktree", "remove", w.caminho])).codigo !== 0) return;
     const saiu = (await this.mao.git(w.repo, ["branch", "-d", w.branch])).codigo === 0;
