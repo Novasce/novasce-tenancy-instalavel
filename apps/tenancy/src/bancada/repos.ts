@@ -9,6 +9,12 @@ export async function temGit(mao: MaoDoHost, pasta: string): Promise<boolean> {
   return (await mao.git(pasta, ["rev-parse", "--show-toplevel"])).codigo === 0;
 }
 
+/** A pasta `.git` comum: a mesma na raiz, numa subpasta e em cada worktree do repositório. */
+export async function repositorioDe(mao: MaoDoHost, pasta: string): Promise<string> {
+  const s = await mao.git(pasta, ["rev-parse", "--path-format=absolute", "--git-common-dir"]);
+  return (s.codigo === 0 && s.saida.trim()) || pasta;
+}
+
 /** A principal do repositório: main, depois master; null sem nenhuma. */
 export async function principalDe(mao: MaoDoHost, repo: string): Promise<string | null> {
   for (const nome of ["main", "master"]) {

@@ -27,7 +27,7 @@ let telas: Telas;
 let b: Bancada;
 const quedas: string[] = [];
 
-const git = (pasta: string, ...a: string[]) => execFileSync("git", a, { cwd: pasta, encoding: "utf8", env: { ...process.env, HOME: casa } });
+const git = (pasta: string, ...a: string[]) => execFileSync("git", a, { cwd: pasta, encoding: "utf8", env: { ...process.env, HOME: casa, GIT_AUTHOR_NAME: "Lia", GIT_AUTHOR_EMAIL: "lia@exemplo.invalid", GIT_COMMITTER_NAME: "Lia", GIT_COMMITTER_EMAIL: "lia@exemplo.invalid" } });
 const cli = (nome: string, texto: string) => {
   writeFileSync(join(casa, ".local/bin", nome), `#!/bin/bash\n${texto}\n`);
   chmodSync(join(casa, ".local/bin", nome), 0o755);
@@ -210,6 +210,20 @@ describe("a Bancada sobre o ajudante de verdade", () => {
     await b.encerrar([vazia.id]);
     expect(existsSync(vazia.worktree!.caminho)).toBe(false);
     expect(git(repo, "branch", "--list", vazia.worktree!.branch)).toBe("");
+  });
+
+  it("a mesma branch em dois repositórios de verdade: a aberta num não esconde os commits da outra", async () => {
+    const [site, loja] = ["atelie-site", "atelie-loja"].map((n) => join(casa, "Brain/repos", n));
+    mkdirSync(loja);
+    git(loja, "init", "-q", "-b", "main");
+    git(loja, "commit", "-q", "--allow-empty", "-m", "Primeiro");
+    const [a, c] = [await noWorktree({ programa: "shell", repo: site }), await noWorktree({ programa: "shell", repo: loja })];
+    expect(a.worktree!.branch).toBe(c.worktree!.branch);
+    for (const s of [a, c]) git(s.pasta, "commit", "-q", "--allow-empty", "-m", "A peça");
+    // Um shell dentro do worktree aberto é do mesmo repositório: a branch segue de fora da lista.
+    await b.abrir({ programa: "shell", pasta: c.pasta });
+    await b.encerrarDeixando(a.id);
+    expect((await listarForaDaMain(b)).map((x) => [x.repo, x.nome])).toEqual([[site, a.worktree!.branch]]);
   });
 
   it("as CLIs da pessoa pelo PATH do shell de login, com modelo, conta e a passagem ao fechar", async () => {

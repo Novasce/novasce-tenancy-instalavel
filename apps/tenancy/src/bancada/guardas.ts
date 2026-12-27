@@ -3,9 +3,9 @@
 // sessoes; aqui se roda o git pela mão e se escrevem os recados do Mac.
 import { alterarDentro } from "@novasce/pastas";
 import { decidirMescla, destinoDoPR, sessaoJaAberta, trabalhoForaDaMain, duracao, type BranchDeSessao } from "@novasce/sessoes";
-import { nomeDaPasta, seguirNoShell, type Bancada, type PedidoDeSessao, type Programa, type SessaoDaBancada, type Worktree } from "./bancada";
+import { nomeDaPasta, seguirNoShell, viva, type Bancada, type PedidoDeSessao, type Programa, type SessaoDaBancada, type Worktree } from "./bancada";
 import { NOME_DA_IA } from "./modelo";
-import { branchesDeSessao, caminhoDoWorktree, commitDaBranch, enviosDe, principalDe, remotoDe, retratoDaMescla, temGit } from "./repos";
+import { branchesDeSessao, caminhoDoWorktree, commitDaBranch, enviosDe, principalDe, remotoDe, repositorioDe, retratoDaMescla, temGit } from "./repos";
 
 export const NOME_DO_PROGRAMA: Record<string, string> = NOME_DA_IA;
 
@@ -156,10 +156,16 @@ export async function listarForaDaMain(bancada: Bancada): Promise<ForaDaMain[]> 
   const repos = new Set<string>();
   for (const s of bancada.sessoes()) if (s.worktree) repos.add(s.worktree.repo);
   for (const s of bancada.abertas()) if (!s.worktree && (await temGit(mao, s.pasta))) repos.add(s.pasta.replace(/\/+$/, ""));
-  const abertas = bancada.abertas().flatMap((s) => (s.worktree ? [s.worktree.branch] : []));
+  // O nome da branch se repete entre repositórios (`sessao-1-<dia>`): a aberta só esconde a do dela.
+  const abertas = new Map<string, string[]>();
+  for (const { worktree: w } of bancada.abertas()) {
+    if (!w) continue;
+    const dono = await repositorioDe(mao, w.repo);
+    abertas.set(dono, [...(abertas.get(dono) ?? []), w.branch]);
+  }
   const lista: ForaDaMain[] = [];
   for (const repo of repos) {
-    const r = trabalhoForaDaMain(await branchesDeSessao(mao, repo), abertas);
+    const r = trabalhoForaDaMain(await branchesDeSessao(mao, repo), abertas.get(await repositorioDe(mao, repo)) ?? []);
     const principal = (await principalDe(mao, repo)) ?? "main";
     lista.push(...r.lista.map((b) => ({ ...b, repo, principal })));
   }
@@ -176,11 +182,29 @@ export function quandoFechou(ms: number): string {
   return `fechada há ${d} ${d === 1 ? "dia" : "dias"}`;
 }
 
-/** O comando de retomar que o --help da CLI aceita; null quando ela não tem. */
-export async function opcoesDeRetomar(bancada: Bancada, programa: Programa): Promise<string[] | null> {
+/**
+ * A última conversa da pasta pode ser de outra sessão: a mesma IA, na mesma conta
+ * e pasta, aberta ao mesmo tempo que esta ou depois. A que fechou antes de esta
+ * nascer não conta.
+ */
+export function divideAConversa(bancada: Bancada, s: SessaoDaBancada): boolean {
+  const pasta = (x: SessaoDaBancada) => x.pasta.replace(/\/+$/, "");
+  return bancada
+    .sessoes()
+    .some((x) => x.id !== s.id && x.programa === s.programa && pasta(x) === pasta(s) && x.conta?.pasta === s.conta?.pasta && (viva(x) || x.ultimaVez >= s.criadaEm));
+}
+
+/**
+ * O comando de retomar que o --help da CLI aceita; null quando ela não tem. Com
+ * mais de uma conversa possível, a lista da CLI: "a última" poria duas sessões na mesma.
+ */
+export async function opcoesDeRetomar(bancada: Bancada, s: SessaoDaBancada): Promise<string[] | null> {
+  const { programa } = s;
   if (programa !== "claude" && programa !== "codex") return null;
+  const escolher = divideAConversa(bancada, s);
   const r = await bancada.mao.cli.ajuda(programa);
   if (!("codigo" in r) || r.codigo !== 0) return null;
-  if (programa === "codex" && /\bresume\b/.test(r.saida)) return ["resume", "--last"];
+  if (programa === "codex" && /\bresume\b/.test(r.saida)) return escolher ? ["resume"] : ["resume", "--last"];
+  if (escolher) return /--resume\b/.test(r.saida) ? ["--resume"] : null;
   return r.saida.includes("--continue") ? ["--continue"] : null;
 }

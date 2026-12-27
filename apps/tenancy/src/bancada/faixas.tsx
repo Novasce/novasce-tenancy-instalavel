@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { nomeDaPasta, seguirNoShell, type Bancada, type SessaoDaBancada } from "./bancada";
 import { fraseDaPassagem } from "./passagem";
-import { abrirPR, mesclar, NOME_DO_PROGRAMA, opcoesDeRetomar, quandoFechou } from "./guardas";
+import { abrirPR, divideAConversa, mesclar, NOME_DO_PROGRAMA, opcoesDeRetomar, quandoFechou } from "./guardas";
 
 interface Botao {
   rotulo: string;
@@ -114,13 +114,15 @@ export function FaixasDaSessao({ bancada, s }: { bancada: Bancada; s: SessaoDaBa
     return (
       <Faixa
         rotulo="retomar"
-        texto={`${nomeDoAgente ?? s.programa} · ${quandoFechou(bancada.agora() - p.fechadaEm)}, quando o app fechou. Retomar devolve a conversa onde estava.`}
+        texto={`${nomeDoAgente ?? s.programa} · ${quandoFechou(bancada.agora() - p.fechadaEm)}, quando o app fechou. ${
+          divideAConversa(bancada, s) ? `Há outra conversa do ${nomeDoAgente ?? s.programa} nesta pasta: escolha na lista que abre.` : "Retomar devolve a conversa onde estava."
+        }`}
         botoes={[
           {
             rotulo: "retomar onde parou",
             primario: true,
             fazer: async () => {
-              const opcoes = await opcoesDeRetomar(bancada, s.programa);
+              const opcoes = await opcoesDeRetomar(bancada, s);
               if (!opcoes) bancada.recado(`O ${nomeDoAgente ?? s.programa} deste computador não aceitou retomar: a sessão abriu do zero.`, true);
               await bancada.reabrir(s.id, opcoes ?? undefined);
             },
