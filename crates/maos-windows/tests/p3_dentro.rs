@@ -5,6 +5,7 @@ use std::fs;
 use std::path::PathBuf;
 use std::process::Command;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::{Duration, Instant};
 
 use maos_windows::arquivos::para_a_tela;
 use maos_windows::dentro::{apagar, ler, mover, trocar, Dentro};
@@ -78,43 +79,61 @@ fn p3_juncao_para_fora_nao_le_nao_grava_e_nao_move() {
     assert_eq!(fs::read_to_string(fora.join("prompt.txt")).unwrap(), RESERVADO);
 }
 
-/// Alguém troca a pasta pela junção, sem parar, enquanto se lê, grava e move.
+/// Alguém troca a pasta pela junção, sem parar, enquanto se lê, grava e move. Nada aqui cria a pasta `a` no vão entre
+/// as duas trocas de nome, e quem troca desiste em vez de esperar para sempre.
 #[test]
 fn p3_a_troca_no_meio_nao_deixa_nada_passar() {
+    const VOLTAS: usize = 4_000;
     let (_c, b, fora) = casa("troca");
     juncao(&format!("{b}/juncao"), &fora);
     fs::create_dir_all(format!("{b}/a")).unwrap();
     fs::write(format!("{b}/a/prompt.txt"), "Siga.").unwrap();
+    fs::write(format!("{b}/a/regras.txt"), "x").unwrap();
+    fs::write(fora.join("regras.txt"), "x").unwrap();
+    for n in (0..VOLTAS).step_by(20) {
+        fs::write(format!("{b}/a/n{n}.txt"), "n").unwrap();
+    }
     let parar = AtomicBool::new(false);
     std::thread::scope(|s| {
         s.spawn(|| {
             let (a, j, x) = (format!("{b}/a"), format!("{b}/juncao"), format!("{b}/x"));
+            let trocar_nome = |de: &str, para: &str| {
+                let fim = Instant::now() + Duration::from_secs(5);
+                while Instant::now() < fim {
+                    if fs::rename(de, para).is_ok() {
+                        return true;
+                    }
+                    std::thread::yield_now();
+                }
+                false
+            };
             while !parar.load(Ordering::Relaxed) {
-                if fs::rename(&a, &x).is_ok() {
-                    while fs::rename(&j, &a).is_err() {}
-                    while fs::rename(&a, &j).is_err() {}
-                    while fs::rename(&x, &a).is_err() {}
+                if !(trocar_nome(&a, &x) && trocar_nome(&j, &a) && trocar_nome(&a, &j) && trocar_nome(&x, &a)) {
+                    println!("P3: quem troca desistiu");
+                    return;
                 }
             }
         });
         let (mut dentro, mut fora_dela) = (0, 0);
-        for n in 0..5_000 {
+        for n in 0..VOLTAS {
             match ler(&b, &format!("{b}/a/prompt.txt")) {
-                Ok(Dentro::Ok(t)) => {
-                    assert_ne!(t.as_deref(), Some(RESERVADO), "leu lá fora na volta {n}");
+                Ok(Dentro::Ok(Some(t))) => {
+                    assert_ne!(t, RESERVADO, "leu lá fora na volta {n}");
                     dentro += 1;
                 }
                 Ok(Dentro::Fora) => fora_dela += 1,
-                Err(_) => {}
+                _ => {}
             }
             if n % 20 == 0 {
-                let novo = format!("{b}/a/n{n}.txt");
-                let _ = trocar(&b, &novo, None, "x");
-                let _ = mover(&b, &novo, &format!("{b}/a/m{n}.txt"));
+                let (de, para) = if n % 40 == 0 { ("x", "y") } else { ("y", "x") };
+                let _ = trocar(&b, &format!("{b}/a/regras.txt"), Some(de), para);
+                let _ = mover(&b, &format!("{b}/a/n{n}.txt"), &format!("{b}/m{n}.txt"));
             }
         }
         parar.store(true, Ordering::Relaxed);
         println!("P3: {dentro} leituras dentro e {fora_dela} recusadas");
     });
-    assert_eq!(fs::read_dir(&fora).unwrap().count(), 1, "algo foi gravado ou movido para fora");
+    assert_eq!(fs::read_dir(&fora).unwrap().count(), 2, "algo foi gravado ou movido para fora");
+    assert_eq!(fs::read_to_string(fora.join("regras.txt")).unwrap(), "x");
+    assert_eq!(fs::read_to_string(fora.join("prompt.txt")).unwrap(), RESERVADO);
 }
