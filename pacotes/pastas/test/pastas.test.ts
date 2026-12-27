@@ -3,6 +3,7 @@ import {
   ArquivosNaMemoria,
   PRAZO_DA_AJUDA_MS,
   abrirPasta,
+  alterarDentro,
   avisoDaAbertura,
   blocosDaMensagem,
   cobrar,
@@ -167,7 +168,7 @@ describe("Para continuar", () => {
         expect(r.pasta).toBe(e.pasta);
         ultima = { de: passo.pasta, para: r.pasta };
       } else {
-        await desfazerMover(arquivos, ultima!.para, ultima!.de);
+        await desfazerMover(arquivos, c.entrada.brain, ultima!.para, ultima!.de);
         expect(arquivos.existe(`${e.pasta}/prompt.txt`)).toBe(true);
       }
     }
@@ -205,6 +206,69 @@ describe("Para continuar", () => {
     expect(
       lista.emEspera.map((p) => ({ pasta: p.caminho, ondeParou: p.ondeParou, podeAbrir: p.podeAbrir })),
     ).toEqual(c.esperado.emEspera);
+  });
+});
+
+/** Os arquivos com alguém mexendo entre um pedido e outro do app. */
+class ComAlguemNoMeio extends ArquivosNaMemoria {
+  constructor(inicial: Record<string, string>, private noMeio: (a: ComAlguemNoMeio) => void) {
+    super(inicial);
+  }
+  override lerDentro(raiz: string, caminho: string) {
+    const texto = super.lerDentro(raiz, caminho);
+    this.noMeio(this);
+    return texto;
+  }
+}
+
+describe("mudar um arquivo que outro também muda", () => {
+  const F = "/home/lia/Brain/regras.txt";
+  const tirar = (x: string) => (t: string | null) => (t?.includes(x) ? t.replace(x, "") : null);
+
+  it("quem gravou no meio não é atropelado: a mudança recomeça do texto novo", async () => {
+    let vezes = 0;
+    const a = new ComAlguemNoMeio({ [F]: "abc" }, (m) => void (vezes++ === 0 && m.gravar(F, "abcd")));
+    expect(await alterarDentro(a, "/home/lia/Brain", F, tirar("b"))).toBe(true);
+    expect(a.ler(F)).toBe("acd");
+    expect(await alterarDentro(a, "/home/lia/Brain", F, tirar("b"))).toBe(false);
+  });
+
+  it("quem não para de gravar não prende o app nem perde o que gravou", async () => {
+    let n = 0;
+    const a = new ComAlguemNoMeio({ [F]: "b" }, (m) => m.gravar(F, `b${n++}`));
+    await expect(alterarDentro(a, "/home/lia/Brain", F, tirar("b"))).rejects.toThrow("não para de gravar");
+    expect(a.ler(F)).toBe(`b${n - 1}`);
+  });
+
+  it("o dia do envio nunca passa por cima do que outro gravou no meio", async () => {
+    const pasta = "/home/lia/Brain/envios/aguardando-resposta/2026-10-20 Lia - proposta";
+    const a = new ComAlguemNoMeio({ [`${pasta}/LEIA.txt`]: "" }, (m) => m.gravar(`${pasta}/enviado-em.txt`, "2026-10-21\n"));
+    expect(await informarDia(a, pasta, "2026-10-20", "2026-10-28")).toEqual({ recusa: "o enviado-em.txt já existe: a data dele fica" });
+    expect(a.ler(`${pasta}/enviado-em.txt`)).toBe("2026-10-21\n");
+  });
+});
+
+describe("atalho para fora das notas", () => {
+  const B = "/home/lia/Brain";
+  const FORA = "/home/lia/Outra pasta";
+
+  it("nem abrir, nem devolver, nem enviar move uma pasta por um degrau que leva para fora", async () => {
+    const pasta = `${B}/continuar/a-continuar/peça A`;
+    const envio = `${B}/envios/a-enviar/2026-10-28 Lia - proposta`;
+    const inicial = { [`${pasta}/prompt.txt`]: "Siga.\n", [`${envio}/LEIA.txt`]: "O QUE ESPERA\nNada.\n" };
+    const links = { [`${B}/continuar/continuados`]: FORA, [`${B}/envios/enviados`]: FORA };
+    const a = new ArquivosNaMemoria(inicial, links);
+    const r = await abrirPasta(a, { brain: B, pasta, app: "Tenancy", cliExiste: async () => true, iniciar: async () => true });
+    expect(r).toEqual({ abriu: false, motivo: "nao-moveu", pasta });
+    await expect(desfazerMover(a, B, pasta, `${B}/continuar/continuados/peça A`)).rejects.toThrow("fora das notas");
+    await expect(enviei(a, envio, "2026-10-28")).rejects.toThrow("fora das notas");
+    expect(a.todos()).toEqual(inicial);
+  });
+
+  it("um envio com o LEIA de fora não mostra o que está lá", async () => {
+    const envio = `${B}/envios/a-enviar/2026-10-28 Lia - proposta`;
+    const a = new ArquivosNaMemoria({ [`${envio}/mensagem.txt`]: "Oi.\n", [`${FORA}/x.txt`]: "PARA QUEM\nconteudo-reservado-de-exemplo\n" }, { [`${envio}/LEIA.txt`]: `${FORA}/x.txt` });
+    expect(JSON.stringify(await lerEnvio(a, envio))).not.toContain("reservado");
   });
 });
 

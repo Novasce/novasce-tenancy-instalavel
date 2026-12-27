@@ -151,6 +151,8 @@ export function App(p: {
       await bancada.encerrarTudo().catch(() => {});
       await bancada.despejar();
     } catch (e) {
+      // A janela fica: as sessões voltam a poder abrir.
+      bancada.seguir();
       setNaoGravou(e instanceof Error ? e.message : String(e));
       return;
     } finally {
@@ -231,11 +233,11 @@ export function App(p: {
         ) : atual === "nova-sessao" ? (
           <FolhaNova bancada={bancada} escuro={escuro} contas={escolhas.contasDoClaude} aberta={irPara} cancelar={() => setPagina(ativa ? "bancada" : "agentes")} />
         ) : atual === "para-continuar" ? (
-          <ParaContinuar bancada={bancada} aberta={irPara} />
+          <ParaContinuar bancada={bancada} aberta={irPara} entregar={(...a) => telas.entregar(...a)} />
         ) : atual === "fora-da-main" ? (
           <TelaForaDaMain bancada={bancada} lista={foraDaMain} atualizar={atualizarForaDaMain} />
         ) : atual === "bancada" ? (
-          <TelaDaSessao bancada={bancada} telas={telas} ativa={ativa ?? bancada.sessoes()[0]?.id ?? null} ir={irPara} escuro={escuro} />
+          <TelaDaSessao bancada={bancada} telas={telas} ativa={(ativa && bancada.sessao(ativa) ? ativa : bancada.sessoes()[0]?.id) ?? null} ir={irPara} escuro={escuro} />
         ) : (
           <div className="pagina" data-pagina={atual}>
             <EstadoDaTela estado="vazio" titulo="Nada aqui" texto="Escolha um item na lateral." />

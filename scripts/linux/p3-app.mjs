@@ -6,7 +6,7 @@
 //
 //   xvfb-run -a -s "-screen 0 1700x1100x24" node scripts/linux/p3-app.mjs <pasta das fotos>
 import { execFileSync, spawn } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -32,10 +32,8 @@ mkdirSync(join(casa, "Brain/repos/atelie-site"), { recursive: true });
 git(join(casa, "Brain/repos/atelie-site"), "init", "-q", "-b", "main");
 git(join(casa, "Brain/repos/atelie-site"), "commit", "-q", "--allow-empty", "-m", "Primeiro");
 if (!process.env.CLI) {
-  // Uma CLI de mentira, com a tela livre do caso CP-TEL-01.
-  const tela = join(raiz, "casos-de-prova/tela/CP-TEL-01.txt");
-  writeFileSync(join(casa, ".local/bin/claude"), `#!/bin/bash\ncase "$1" in --version) echo 9.9.9; exit;; --help) echo "--model --effort"; exit;; esac\nprintf '%s\\n' "$*" > "$HOME/pedido.txt"\ncat '${tela}'\nwhile :; do sleep 1; done\n`);
-  chmodSync(join(casa, ".local/bin/claude"), 0o755);
+  // Uma CLI de mentira: caixa livre, colagem marcada e o pedido gravado no Enter.
+  symlinkSync(join(raiz, "scripts/linux/cli-de-mentira.mjs"), join(casa, ".local/bin/claude"));
 }
 
 const driver = spawn("WebKitWebDriver", [`--port=${PORTA}`], { env, stdio: "ignore" });
@@ -152,7 +150,9 @@ try {
     await clicar("Abrir");
     await ate("a sessão com o prompt", () => existsSync(join(casa, "pedido.txt")) && readFileSync(join(casa, "pedido.txt"), "utf8").includes("Siga a peça A."));
     const pedido = readFileSync(join(casa, "pedido.txt"), "utf8");
-    passa("Para continuar abre com modelo, esforço e o prompt inteiro", pedido.startsWith("--model opus --effort high (O Tenancy já moveu"), pedido.split("\n")[0].slice(0, 60));
+    passa("Para continuar entrega o prompt inteiro pelo terminal", pedido.startsWith("(O Tenancy já moveu") && pedido.endsWith("Siga a peça A.\n"), pedido.split("\n")[0].slice(0, 60));
+    const argumentos = readFileSync(join(casa, "argumentos.txt"), "utf8").split("\n").join(" ");
+    passa("a linha de comando leva só o modelo e o esforço", argumentos === "--model opus --effort high", argumentos);
     passa("a pasta foi para continuados", existsSync(join(casa, "Brain/continuar/continuados/2026-10-28 Ateliê - peça A/prompt.txt")));
   }
 

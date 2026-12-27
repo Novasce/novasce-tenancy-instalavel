@@ -1,6 +1,7 @@
 // As guardas do git das sessões (UC20) do lado do app: abrir em worktree,
 // mesclar, abrir PR e o Trabalho fora da main. As decisões são do pacote
 // sessoes; aqui se roda o git pela mão e se escrevem os recados do Mac.
+import { alterarDentro } from "@novasce/pastas";
 import { decidirMescla, destinoDoPR, sessaoJaAberta, trabalhoForaDaMain, duracao, type BranchDeSessao } from "@novasce/sessoes";
 import { nomeDaPasta, seguirNoShell, type Bancada, type PedidoDeSessao, type Programa, type SessaoDaBancada, type Worktree } from "./bancada";
 import { NOME_DA_IA } from "./modelo";
@@ -37,7 +38,7 @@ export async function criarWorktree(bancada: Bancada, pasta: string): Promise<Wo
   const repo = raiz.codigo === 0 && raiz.saida.trim() ? raiz.saida.trim() : pasta;
   const arquivos = mao.arquivos.arquivos();
   const principal = await principalDe(mao, repo);
-  if (!principal) return { erro: "O repositório não tem main nem master: a sessão abre na mesma pasta." };
+  if (!principal) return { erro: "O repositório não tem main nem master: não há de onde tirar um worktree." };
   let n = Math.max(1, bancada.sessoes().filter((s) => s.pasta.startsWith(repo)).length);
   let w = caminhoDoWorktree(repo, n, diaLocal(bancada.agora()));
   // A branch é do repositório inteiro: pode existir sem a pasta, ou ser de outro worktree.
@@ -48,8 +49,10 @@ export async function criarWorktree(bancada: Bancada, pasta: string): Promise<Wo
   const onde = (await mao.git(repo, ["rev-parse", "--git-path", "info/exclude"])).saida.trim() || ".git/info/exclude";
   const exclude = /^(\/|[A-Za-z]:)/.test(onde) ? onde : `${repo}/${onde}`;
   try {
-    const atual = (await arquivos.ler(exclude)) ?? "";
-    if (!atual.split("\n").includes(".worktrees/")) await arquivos.gravar(exclude, `${atual}${atual && !atual.endsWith("\n") ? "\n" : ""}.worktrees/\n`);
+    await alterarDentro(arquivos, exclude.replace(/\/info\/exclude$/, ""), exclude, (texto) => {
+      const atual = texto ?? "";
+      return atual.split("\n").includes(".worktrees/") ? null : `${atual}${atual && !atual.endsWith("\n") ? "\n" : ""}.worktrees/\n`;
+    });
   } catch {
     // O worktree já existe e serve: sem o exclude, a pasta só aparece como não rastreada.
     bancada.recado("O worktree abriu, mas a pasta .worktrees vai aparecer no git status: não consegui gravar o exclude.", true);
@@ -57,14 +60,20 @@ export async function criarWorktree(bancada: Bancada, pasta: string): Promise<Wo
   return { repo, caminho: w.caminho, branch: w.branch };
 }
 
-export async function abrirEmWorktree(bancada: Bancada, { repo, ...p }: Omit<PedidoDeSessao, "pasta" | "worktree"> & { repo: string }) {
+/**
+ * A sessão num worktree novo. Sem worktree, nada abre e volta o porquê: a pessoa
+ * pediu para separar, e só ela escolhe pôr dois agentes nos mesmos arquivos.
+ */
+export async function abrirEmWorktree(bancada: Bancada, { repo, ...p }: Omit<PedidoDeSessao, "pasta" | "worktree"> & { repo: string }): Promise<SessaoDaBancada | { erro: string }> {
   const w = await criarWorktree(bancada, repo);
-  if ("erro" in w) {
-    bancada.recado(w.erro, true);
-    return bancada.abrir({ ...p, pasta: repo });
-  }
+  if ("erro" in w) return w;
   const base = p.nome?.trim() || nomeDaPasta(repo, bancada.mao.arquivos.home());
-  return bancada.abrir({ ...p, pasta: w.caminho, nome: `${base} · ${w.branch}`, worktree: w });
+  try {
+    return await bancada.abrir({ ...p, pasta: w.caminho, nome: `${base} · ${w.branch}`, worktree: w });
+  } catch (e) {
+    await bancada.desfazerWorktree(w).catch(() => {});
+    throw e;
+  }
 }
 
 /** Mesclar a branch na principal, na pasta principal do repo (CP-GIT-06). Devolve se mesclou. */

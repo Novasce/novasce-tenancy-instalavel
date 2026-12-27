@@ -20,7 +20,7 @@
 | `crates/maos-comum/` | O protocolo entre a tela e as mãos, o servidor das sessões e o cliente do ajudante |
 | `crates/maos-host/` | As mãos do host Linux e o ajudante (`maos-host servir`) |
 | `crates/maos-windows/` | As mãos do Windows; os testes em `tests/` são os portões W2, W3, W4 e W7 e as sessões do P3 |
-| `scripts/linux/` | A prova do P3 no app de verdade, dirigido pelo WebKitWebDriver |
+| `scripts/linux/` | A prova do P3 no app de verdade, dirigido pelo WebKitWebDriver, e a CLI de mentira que as provas usam (também no Windows) |
 | `scripts/windows/` | O roteiro do W1 (instalar, desinstalar e reinstalar), rodado no CI |
 | `flatpak/` | Manifestos, canal de teste e a chave pública do canal |
 
@@ -75,6 +75,10 @@ O CI deste repositório (público, sem custo) roda em todo PR: `segredos`, `web`
 - **Nome na tela é o do Mac de hoje:** Agora, Sessões, Mensagens, Máquinas, Ferramentas, Começar. No código, `bancada` continua o nome interno das sessões (como no Mac).
 - **Fim de linha:** o `.gitattributes` força LF em todo checkout, também no Windows; sem ele, o git do Windows troca para `\r\n` e os testes que leem arquivo do repositório (`include_str!`, as telas `.txt` dos casos) quebram.
 - **Texto e caminho:** fim de linha `\r\n` conta como uma quebra; nomes em NFC antes de comparar; caminho com espaço e acento em todo teste de arquivo.
+- **Arquivo se lê e se muda sempre com a raiz** (`crates/maos-comum/src/dentro.rs`; `lerDentro`, `trocarDentro`, `moverDentro` e `apagarDentro` em `pacotes/pastas`): a mão abre, confere pelo que está aberto e faz, num pedido só. Resolver o caminho num pedido e usar em outro deixa trocar o atalho no meio. Mudar um arquivo que outro também muda (as regras, o exclude, o dia do envio) é `alterarDentro`, que recomeça se alguém gravou antes. Não criar pedido de arquivo sem raiz.
+- **A sessão tem uma vez** (`naVez`, em `bancada.ts`): abrir, reabrir, dividir e encerrar passam por ela. "Ainda tem algo rodando?" é `viva(s)` (o painel principal, o do lado e o que não saiu nem à força), nunca `s.terminal`. O teste das ordens sorteadas (`segunda-rodada.test.tsx`) cobra que nada fique rodando sem uma sessão que o encerre: ação nova da Bancada entra no sorteio.
+- **O pedido entra pelo terminal, como colagem marcada** (`entrega.ts`), depois que a CLI mostra a caixa livre; nunca pelos argumentos. A pasta só fica em `continuados` se a CLI recebeu. O Claude Code troca o tab por quatro espaços ao colar.
+- **Pid se confere e se usa pelo mesmo descritor:** `pidfd` no Linux, o handle do `OpenProcess` no Windows. Conferir o início e depois agir pelo número deixa pegar outro processo.
 - **ConPTY pergunta pelo cursor ao abrir** (`ESC [ 6 n`) e não segue até ouvir a resposta: quem lê a saída responde `ESC [ 1 ; 1 R` (`maos_windows::terminal`). Sem isso, nada chega do programa.
 - **Início do processo no Linux é o `boot_id` mais os jiffies,** nunca o `btime`: ele muda de um segundo quando o relógio é acertado, e o sinal seria recusado. Zumbi (`Z`) não conta como vivo. Órfão, numa sessão gráfica, é adotado pelo `systemd --user`, não pelo pid 1.
 - **A leitura do terminal espera a tela desenhar** (até 1 MB sem o `recebi`): quem escreve um ouvinte de `aoReceber` devolve a promessa de quando desenhou, senão o programa para. As teclas vão uma leva por vez, porque os pedidos do Tauri não têm ordem garantida.

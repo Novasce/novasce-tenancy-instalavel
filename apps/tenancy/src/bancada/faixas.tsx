@@ -97,6 +97,19 @@ export function FaixasDaSessao({ bancada, s }: { bancada: Bancada; s: SessaoDaBa
       />
     );
   }
+  if (p.tipo === "nao-saiu") {
+    const quem = p.processos === null ? "A sessão não encerrou" : `${plural(p.processos, "processo da sessão não saiu", "processos da sessão não saíram")}, nem à força`;
+    return (
+      <Faixa
+        rotulo="não saiu"
+        texto={`${quem}. A sessão fica na lista${s.worktree ? " e a pasta dela também" : ""}.`}
+        botoes={[
+          { rotulo: "tentar de novo", primario: true, fazer: async () => void (await bancada.encerrar([s.id])) },
+          { rotulo: "ficar", fazer: () => bancada.ficar(s.id) },
+        ]}
+      />
+    );
+  }
   if (p.tipo === "retomar") {
     return (
       <Faixa

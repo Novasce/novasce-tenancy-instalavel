@@ -88,8 +88,8 @@ describe("mão de verdade", () => {
   it("no Windows a CLI abre sem shell no meio e o encerrar é do sistema, sem sinal", async () => {
     const { mao, pedidos } = await cena("windows", { encerrar: () => [{ id: "t1", forcou: true, sobraram: 0 }] });
     const b = new Bancada(mao, () => 1000);
-    const s = await b.abrir({ programa: "claude", pasta: "C:/Users/Lia/Brain", opcoes: ["Siga.\nDuas linhas com \"aspas\""] });
-    expect(pedidos.find((p) => p.op === "abrir")).toMatchObject({ programa: "claude", args: ["Siga.\nDuas linhas com \"aspas\""] });
+    const s = await b.abrir({ programa: "claude", pasta: "C:/Users/Lia/Brain", opcoes: ["--model", "opus"] });
+    expect(pedidos.find((p) => p.op === "abrir")).toMatchObject({ programa: "claude", args: ["--model", "opus"] });
     await b.encerrar([s.id]);
     expect(pedidos.filter((p) => p.op === "encerrar")).toEqual([{ op: "encerrar", ids: ["t1"] }]);
     expect(pedidos.some((p) => p.op === "sinal" || p.op === "sinal-ao-grupo")).toBe(false);

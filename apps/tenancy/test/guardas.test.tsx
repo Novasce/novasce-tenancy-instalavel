@@ -112,7 +112,8 @@ describe("fechar o worktree (CP-GIT-03, 04, 05, 08)", () => {
     expect(c.mao.ensaio.repos[REPO].branches["sessao-1-2026-10-28"]).toBeDefined();
     await c.m.clicar("encerrar");
     expect(c.mao.ensaio.repos[REPO].branches["sessao-1-2026-10-28"]).toBeUndefined();
-    expect(c.bancada.sessoes()[0].terminal).toBeNull();
+    // A pasta saiu do disco: a sessão não fica na lista apontando para ela.
+    expect(c.bancada.sessoes()).toEqual([]);
   });
 
   it("arquivo solto sem commit: faixa SEM COMMIT, nada some", async () => {

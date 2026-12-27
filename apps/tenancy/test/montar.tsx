@@ -20,6 +20,8 @@ export interface Montado {
   clicar(nome: string | RegExp): Promise<void>;
   digitar(campo: HTMLInputElement | HTMLTextAreaElement, valor: string): Promise<void>;
   esperar(): Promise<void>;
+  /** Espera de relógio, para o que corre em segundo plano (a entrega do pedido). */
+  ate(o: string, f: () => unknown): Promise<void>;
   desmontar(): void;
 }
 
@@ -60,6 +62,13 @@ export async function montar(elemento: ReactElement): Promise<Montado> {
         Object.getOwnPropertyDescriptor(proto, "value")!.set!.call(campo, valor);
         campo.dispatchEvent(new Event("input", { bubbles: true }));
       });
+    },
+    async ate(o, f) {
+      for (const fim = Date.now() + 5_000; !f(); ) {
+        if (Date.now() > fim) throw new Error(`não aconteceu: ${o}; a tela: ${raiz.textContent}`);
+        await act(async () => void (await new Promise((r) => setTimeout(r, 20))));
+      }
+      await m.esperar();
     },
     async esperar() {
       for (let i = 0; i < 30; i++) await act(async () => { await Promise.resolve(); });

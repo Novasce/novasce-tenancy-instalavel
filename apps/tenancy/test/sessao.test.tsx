@@ -106,6 +106,7 @@ describe("folha Nova sessão (UC16)", () => {
     // Retomar em outra conta seria outra conversa: a conta e o modelo voltam juntos.
     const s = c.bancada.sessoes()[0];
     await act(async () => c.bancada.encerrarTudo());
+    c.bancada.seguir();
     await act(async () => c.bancada.reabrir(s.id, ["--continue"]));
     expect(pedido().args[2]).toBe("exec claude --model opus --effort high --continue");
     expect(pedido().ambiente.CLAUDE_CONFIG_DIR).toBe("/home/lia/.claude-atelie");

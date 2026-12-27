@@ -95,10 +95,10 @@ export interface MaoDoHost {
   terminal: MaoDeTerminal;
   processos: MaoDeProcessosDoHost;
   /**
-   * Encerra a árvore de cada terminal pelo sistema e devolve quantos processos
-   * sobraram. Só no Windows, que não tem sinal; sem ela valem os sinais (CP-PRC).
+   * Encerra a árvore de cada terminal pelo sistema e devolve, por terminal,
+   * quantos processos sobraram. Só no Windows, que não tem sinal; sem ela valem os sinais (CP-PRC).
    */
-  encerrarPeloSistema?(ids: string[]): Promise<number>;
+  encerrarPeloSistema?(ids: string[]): Promise<Record<string, number>>;
   git(pasta: string, args: string[]): Promise<SaidaDoGit>;
   cofre: MaoDoCofre;
   arquivos: MaoDeArquivos;

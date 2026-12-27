@@ -4,6 +4,7 @@
 import type { Pedido } from "@novasce/sessoes";
 import { lerPedido } from "@novasce/sessoes";
 import type { Bancada, EstadoDaSessao, SessaoDaBancada } from "./bancada";
+import { entregar, type Entrega } from "./entrega";
 import { ultimasLinhas } from "./tela";
 import type { CriarTerminal, TerminalDaTela } from "./terminal";
 import { Vigia } from "./vigia";
@@ -129,6 +130,21 @@ export class Telas {
     this.pedidos.delete(sessao);
     this.avisar();
     return true;
+  }
+
+  /** O pedido inteiro para a CLI desta sessão, quando ela estiver pronta. Sair do app espera. */
+  entregar(sessao: string, texto: string, demorou?: () => void): Promise<Entrega> {
+    const terminal = this.bancada.sessao(sessao)?.terminal?.id;
+    if (!terminal) return Promise.resolve("saiu");
+    return entregar(texto, {
+      termo: () => {
+        const s = this.bancada.sessao(sessao);
+        return s?.terminal?.id === terminal && s.estado !== "encerrando" ? this.painel(terminal) : null;
+      },
+      escrever: (dados) => this.bancada.mao.terminal.escrever(terminal, dados),
+      esperar: (ms) => new Promise((r) => setTimeout(r, ms)),
+      demorou,
+    });
   }
 
   /** Digitar para a sessão só com a caixa vazia, como o Mac. */

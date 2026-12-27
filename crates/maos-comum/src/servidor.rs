@@ -17,7 +17,7 @@ use serde_json::{json, Value};
 use crate::protocolo::{Aberto, Alvo, DoApp, Encerramento, Evento, Lugar, Pedido, PedidoDeTerminal, Processo, Recusa, Sinal};
 use crate::terminal::{tamanho, Credito, Pseudoterminal};
 use crate::texto::Decodificador;
-use crate::{arquivos, comandos};
+use crate::{arquivos, comandos, dentro};
 
 /// O que muda de um sistema para o outro.
 pub trait Sistema: Send + Sync + 'static {
@@ -122,12 +122,12 @@ impl<S: Sistema> Servidor<S> {
             }
             Pedido::Repos { pasta } => ok(arquivos::repos(&pasta)?),
             Pedido::Listar { caminho } => ok(arquivos::listar(&caminho)?),
-            Pedido::Ler { caminho } => ok(arquivos::ler(&caminho)?),
             Pedido::Existe { caminho } => ok(arquivos::existe(&caminho)?),
-            Pedido::Gravar { caminho, texto } => ok(arquivos::gravar(&caminho, &texto)?),
-            Pedido::Apagar { caminho } => ok(arquivos::apagar(&caminho)?),
-            Pedido::Mover { origem, destino } => ok(arquivos::mover(&origem, &destino)?),
             Pedido::CaminhoReal { caminho } => ok(arquivos::caminho_real(&caminho)?),
+            Pedido::LerDentro { raiz, caminho } => ok(dentro::ler(&raiz, &caminho)?),
+            Pedido::TrocarDentro { raiz, caminho, antes, depois } => ok(dentro::trocar(&raiz, &caminho, antes.as_deref(), &depois)?),
+            Pedido::ApagarDentro { raiz, caminho } => ok(dentro::apagar(&raiz, &caminho)?),
+            Pedido::MoverDentro { raiz, origem, destino } => ok(dentro::mover(&raiz, &origem, &destino)?),
         }
     }
 

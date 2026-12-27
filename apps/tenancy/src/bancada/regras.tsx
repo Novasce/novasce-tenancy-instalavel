@@ -1,6 +1,7 @@
 // Persona e regras (UC48): as regras "Sempre" moram na configuração da própria
 // CLI (`.claude/settings.local.json`, `permissions.allow`), por pasta. Ajustes
 // lista e revogar tira na origem.
+import { alterarDentro, ForaDaRaiz } from "@novasce/pastas";
 import { useEffect, useState } from "react";
 import { nomeDaPasta, type Bancada } from "./bancada";
 import { useBancada } from "../casca/usar";
@@ -12,6 +13,7 @@ export interface Regra {
   pasta: string;
 }
 
+/** Lê o JSON das regras; null quando não é um. */
 function lerJson(texto: string | null): { permissions?: { allow?: unknown } } | null {
   if (!texto) return null;
   try {
@@ -26,38 +28,47 @@ export function pastasDasRegras(bancada: Bancada): string[] {
   return [...new Set([bancada.mao.arquivos.brain(), ...bancada.abertas().map((s) => s.pasta)])];
 }
 
-export async function lerRegras(bancada: Bancada): Promise<Regra[]> {
+/** As regras de cada pasta, e as pastas cujo arquivo é um atalho para fora: essas não se leem, e a tela diz. */
+export async function lerRegras(bancada: Bancada): Promise<{ regras: Regra[]; fora: string[] }> {
   const arquivos = bancada.mao.arquivos.arquivos();
   const regras: Regra[] = [];
+  const fora: string[] = [];
   for (const pasta of pastasDasRegras(bancada)) {
-    const allow = lerJson(await arquivos.ler(`${pasta}/${ARQUIVO_DE_REGRAS}`))?.permissions?.allow;
-    if (Array.isArray(allow)) for (const r of allow) if (typeof r === "string") regras.push({ regra: r, pasta });
+    try {
+      const allow = lerJson(await arquivos.lerDentro(pasta, `${pasta}/${ARQUIVO_DE_REGRAS}`))?.permissions?.allow;
+      if (Array.isArray(allow)) for (const r of allow) if (typeof r === "string") regras.push({ regra: r, pasta });
+    } catch (e) {
+      if (!(e instanceof ForaDaRaiz)) throw e;
+      fora.push(pasta);
+    }
   }
-  return regras;
+  return { regras, fora };
 }
 
-/** Tira a regra do arquivo. Devolve false quando o arquivo mudou ou não está lá. */
+/**
+ * Tira a regra do arquivo, sem levar junto o que outra revogação ou a própria CLI
+ * gravou no meio. Devolve false quando a regra já não está lá.
+ */
 export async function revogar(bancada: Bancada, r: Regra): Promise<boolean> {
-  const arquivos = bancada.mao.arquivos.arquivos();
-  const caminho = `${r.pasta}/${ARQUIVO_DE_REGRAS}`;
-  const json = lerJson(await arquivos.ler(caminho));
-  const allow = json?.permissions?.allow;
-  if (!json || !Array.isArray(allow) || !allow.includes(r.regra)) return false;
-  json.permissions!.allow = allow.filter((x) => x !== r.regra);
-  await arquivos.gravar(caminho, JSON.stringify(json, null, 2) + "\n");
-  return true;
+  return alterarDentro(bancada.mao.arquivos.arquivos(), r.pasta, `${r.pasta}/${ARQUIVO_DE_REGRAS}`, (texto) => {
+    const json = lerJson(texto);
+    const allow = json?.permissions?.allow;
+    if (!json || !Array.isArray(allow) || !allow.includes(r.regra)) return null;
+    json.permissions!.allow = allow.filter((x) => x !== r.regra);
+    return JSON.stringify(json, null, 2) + "\n";
+  });
 }
 
 export function RegrasSempre({ bancada }: { bancada: Bancada }) {
   useBancada(bancada);
   const [volta, mudou] = useState(0);
   const [erro, setErro] = useState<string | null>(null);
-  const [regras, setRegras] = useState<Regra[]>([]);
+  const [{ regras, fora }, setLidas] = useState<{ regras: Regra[]; fora: string[] }>({ regras: [], fora: [] });
   const pastas = pastasDasRegras(bancada).join("\n");
   useEffect(() => {
     let vivo = true;
     void lerRegras(bancada).then(
-      (r) => vivo && setRegras(r),
+      (r) => vivo && setLidas(r),
       () => vivo && setErro("As regras não foram lidas."),
     );
     return () => {
@@ -94,7 +105,7 @@ export function RegrasSempre({ bancada }: { bancada: Bancada }) {
         </ul>
       )}
       <p className="aviso-reservado-curto" aria-live="polite">
-        {erro ?? ""}
+        {erro ?? (fora.length ? `Não li as regras de ${fora.map((f) => nomeDaPasta(f, home)).join(", ")}: o arquivo é um atalho para fora da pasta. Confira na própria CLI.` : "")}
       </p>
     </section>
   );

@@ -6,6 +6,7 @@
 pub mod ajudante;
 pub mod arquivos;
 pub mod comandos;
+pub mod dentro;
 pub mod protocolo;
 pub mod servidor;
 pub mod terminal;

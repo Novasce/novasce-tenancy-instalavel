@@ -103,7 +103,7 @@ export function FolhaNova(p: { bancada: Bancada; escuro: boolean; contas?: Conta
     };
   }, [mao, ia, escolha?.modelo, escolha?.esforco]);
   const ausente = ehAgente && clis[ia] === "não instalado";
-  const iasAbertas = p.bancada.abertas().filter((s) => s.programa === "claude" || s.programa === "codex" || s.programa === "agy").length;
+  const iasAbertas = p.bancada.abertas().filter((s) => s.terminal && ehMotor(s.programa)).length;
   const aviso = ausente
     ? "Esta CLI não está instalada neste computador. A instalação assistida chega com as ferramentas."
     : ehAgente
@@ -134,6 +134,8 @@ export function FolhaNova(p: { bancada: Bancada; escuro: boolean; contas?: Conta
     setAbrindo(true);
     try {
       const s = emWorktree ? await abrirEmWorktree(p.bancada, { ...pedido, repo: worktree.repo }) : await p.bancada.abrir({ ...pedido, pasta: onde });
+      // A pergunta volta com o porquê: abrir na mesma pasta é escolha da pessoa, nunca o que sobra.
+      if ("erro" in s) return setWorktree({ ...worktree, texto: `${s.erro} Nada abriu. Abrir na mesma pasta?` });
       setWorktree(null);
       p.aberta(s.id);
     } catch {

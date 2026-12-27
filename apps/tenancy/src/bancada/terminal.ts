@@ -12,6 +12,8 @@ export interface Desligar {
 export interface TerminalDaTela extends BufferDeTerminal {
   readonly cols: number;
   readonly rows: number;
+  /** O que o programa pediu ao terminal: com a colagem marcada, um texto de várias linhas entra inteiro. */
+  readonly modes: { readonly bracketedPasteMode: boolean };
   /** Desenha dentro do elemento, também na volta a uma página; o headless não desenha. */
   abrirEm(el: HTMLElement): void;
   /** Ocupa a caixa e devolve o tamanho; null sem caixa à vista. O headless não tem. */

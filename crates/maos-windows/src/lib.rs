@@ -14,4 +14,4 @@ pub mod processos;
 pub mod sistema;
 pub mod terminal;
 
-pub use maos_comum::{arquivos, comandos, protocolo, servidor};
+pub use maos_comum::{arquivos, comandos, dentro, protocolo, servidor};

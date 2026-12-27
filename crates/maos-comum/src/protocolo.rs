@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 
 /// Sobe quando um pedido ou um evento muda de forma. O app só usa um ajudante
 /// que responda o mesmo número (o da imagem do sistema pode estar atrás).
-pub const PROTOCOLO: u32 = 1;
+pub const PROTOCOLO: u32 = 2;
 
 /// A marca que o app põe em toda sessão. Do ambiente só ela é lida.
 pub const MARCA: &str = "TENANCY_SESSAO";
@@ -66,12 +66,16 @@ pub enum Pedido {
     /// Os repositórios de `<pasta>/repos`.
     Repos { pasta: String },
     Listar { caminho: String },
-    Ler { caminho: String },
     Existe { caminho: String },
-    Gravar { caminho: String, texto: String },
-    Apagar { caminho: String },
-    Mover { origem: String, destino: String },
+    /// O caminho sem atalhos, para comparar pastas. Nunca para decidir o que se lê ou grava.
     CaminhoReal { caminho: String },
+    // Todo pedido que lê ou muda um arquivo leva a raiz autorizada, conferida no
+    // que está aberto (ver `dentro`). Não existe pedido desses sem raiz.
+    LerDentro { raiz: String, caminho: String },
+    /// Troca o arquivo só se o texto dele ainda é `antes` (sem ele, só cria).
+    TrocarDentro { raiz: String, caminho: String, antes: Option<String>, depois: String },
+    ApagarDentro { raiz: String, caminho: String },
+    MoverDentro { raiz: String, origem: String, destino: String },
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]

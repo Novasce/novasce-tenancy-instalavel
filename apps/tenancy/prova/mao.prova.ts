@@ -1,7 +1,7 @@
 // A Bancada sobre o ajudante de verdade (`maos-host servir`), numa casa
 // temporária: bash, git, sinais, arquivos e CLIs de mentira no PATH.
 import { spawn, execFileSync, type ChildProcess } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { createInterface } from "node:readline";
@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { Bancada, MARCA } from "../src/bancada/bancada";
 import { abrirEmWorktree, abrirPR, listarForaDaMain, mesclar, perguntaDeWorktree, verCommits } from "../src/bancada/guardas";
 import { protegidosDoHost } from "../src/bancada/processos";
+import { revogar } from "../src/bancada/regras";
 import { Telas } from "../src/bancada/telas";
 import type { TerminalDaTela } from "../src/bancada/terminal";
 import { ultimasLinhas } from "../src/bancada/tela";
@@ -72,6 +73,11 @@ async function ate(o: string, f: () => unknown, ms = 10_000) {
     await new Promise((r) => setTimeout(r, 25));
   }
 }
+const noWorktree = async (o: Parameters<typeof abrirEmWorktree>[1]) => {
+  const s = await abrirEmWorktree(b, o);
+  if ("erro" in s) throw new Error(s.erro);
+  return s;
+};
 const telaDe = (id: string) => ultimasLinhas(telas.painel(id)!, 40);
 
 beforeEach(async () => {
@@ -176,7 +182,7 @@ describe("a Bancada sobre o ajudante de verdade", () => {
     expect(await mao.arquivos.repos()).toEqual([repo]);
     await b.abrir({ programa: "shell", pasta: repo });
     expect((await perguntaDeWorktree(b, repo))?.repo).toBe(repo);
-    const s = await abrirEmWorktree(b, { programa: "shell", repo });
+    const s = await noWorktree({ programa: "shell", repo });
     const w = s.worktree!;
     expect(readFileSync(join(repo, ".git/info/exclude"), "utf8")).toContain(".worktrees/\n");
     writeFileSync(join(w.caminho, "peça.txt"), "a\n");
@@ -194,13 +200,13 @@ describe("a Bancada sobre o ajudante de verdade", () => {
     mkdirSync(join(repo, "sub"));
     git(repo, "worktree", "add", "-q", "-b", "da-pessoa", join(casa, "arvore"));
     for (const [pasta, raiz] of [[join(repo, "sub"), repo], [join(casa, "arvore"), join(casa, "arvore")]]) {
-      const w2 = (await abrirEmWorktree(b, { programa: "shell", repo: pasta })).worktree!;
+      const w2 = (await noWorktree({ programa: "shell", repo: pasta })).worktree!;
       expect(w2.repo).toBe(raiz);
       expect(git(raiz, "status", "--porcelain")).not.toContain(".worktrees");
     }
     expect(existsSync(join(repo, "sub/.git"))).toBe(false);
     // Outra, sem nada: some inteira ao fechar.
-    const vazia = await abrirEmWorktree(b, { programa: "shell", repo });
+    const vazia = await noWorktree( { programa: "shell", repo });
     await b.encerrar([vazia.id]);
     expect(existsSync(vazia.worktree!.caminho)).toBe(false);
     expect(git(repo, "branch", "--list", vazia.worktree!.branch)).toBe("");
@@ -226,7 +232,7 @@ describe("a Bancada sobre o ajudante de verdade", () => {
     const arquivos = mao.arquivos.arquivos();
     const lista = await listarParaContinuar(arquivos, [mao.arquivos.brain(), "~/Brain"], mao.arquivos.home());
     expect(lista.aContinuar.map((p) => p.nome)).toEqual(["2026-10-28 Ateliê - peça A"]);
-    await arquivos.gravar(join(casa, "Brain/continuar/a-continuar/2026-10-29 Ateliê - peça B/prompt.txt"), "Siga.\n");
+    await arquivos.trocarDentro(join(casa, "Brain"), join(casa, "Brain/continuar/a-continuar/2026-10-29 Ateliê - peça B/prompt.txt"), null, "Siga.\n");
     await b.fechar(s.id);
     expect(s.pendencia).toEqual({ tipo: "encerrar", passagem: ["2026-10-29 Ateliê - peça B"] });
   });
@@ -278,6 +284,89 @@ describe("a Bancada sobre o ajudante de verdade", () => {
     expect(enviado).toBe("");
     expect(r).toEqual({ abriu: false, motivo: "prompt-fora", pasta });
     await expect(copiarPrompt(arquivos, brain, pasta)).rejects.toThrow("fora das notas");
+  });
+
+  it("CP-CON-10 com a troca no meio: o atalho que vai e vem enquanto se lê não deixa sair nada de fora", async () => {
+    const brain = join(casa, "Brain");
+    const pasta = join(brain, "continuar/a-continuar/2026-10-28 Ateliê - peça A");
+    writeFileSync(join(casa, "reservado.txt"), "conteudo-reservado-de-exemplo\n");
+    const troca = spawn("bash", ["-c", 'while :; do ln -s "$1" a.tmp; mv -T a.tmp prompt.txt; echo Siga. > b.tmp; mv -T b.tmp prompt.txt; done', "x", join(casa, "reservado.txt")], { cwd: pasta, stdio: "ignore" });
+    try {
+      const vistos = new Map<string, number>();
+      for (const fim = Date.now() + 8_000; Date.now() < fim && !(vistos.get("fora")! > 200 && vistos.get("Siga.\n")! > 200 && vistos.get("total")! > 5_000); ) {
+        const v = await copiarPrompt(mao.arquivos.arquivos(), brain, pasta).catch(() => "fora");
+        for (const k of [v, "total"]) vistos.set(k, (vistos.get(k) ?? 0) + 1);
+      }
+      expect(vistos.get("conteudo-reservado-de-exemplo\n") ?? 0).toBe(0);
+      expect(vistos.get("fora")).toBeGreaterThan(20);
+      expect(vistos.get("Siga.\n")).toBeGreaterThan(20);
+    } finally {
+      troca.kill("SIGKILL");
+      await new Promise((r) => troca.once("exit", r));
+    }
+  });
+
+  it("continuados que é atalho para fora: a pasta não sai das notas, nem ao abrir nem ao devolver", async () => {
+    const brain = join(casa, "Brain");
+    const pasta = join(brain, "continuar/a-continuar/2026-10-28 Ateliê - peça A");
+    mkdirSync(join(casa, "fora"));
+    symlinkSync(join(casa, "fora"), join(brain, "continuar/continuados"));
+    const r = await abrirPasta(mao.arquivos.arquivos(), { brain, pasta, app: "Tenancy", cliExiste: async () => true, iniciar: async () => true });
+    expect(r).toEqual({ abriu: false, motivo: "nao-moveu", pasta });
+    expect(readdirSync(join(casa, "fora"))).toEqual([]);
+    expect(existsSync(join(pasta, "prompt.txt"))).toBe(true);
+  });
+
+  it("CP-CON-06 de verdade: 256 KB entram pelo terminal, inteiros, e a linha de comando não os mostra", async () => {
+    symlinkSync(resolve("../../scripts/linux/cli-de-mentira.mjs"), join(casa, ".local/bin/claude"));
+    const brain = join(casa, "Brain");
+    const pasta = join(brain, "continuar/a-continuar/2026-10-28 Ateliê - peça A");
+    const prompt = "conteudo-reservado-de-exemplo: ação, \"aspas\" & $HOME\n".repeat(6_000).slice(0, 250_000) + "\nFIM\n";
+    writeFileSync(join(pasta, "prompt.txt"), prompt);
+    const r = await abrirPasta(mao.arquivos.arquivos(), {
+      brain,
+      pasta,
+      app: "Tenancy",
+      cliExiste: async () => true,
+      iniciar: async (texto) => {
+        const s = await b.abrir({ programa: "claude", pasta: brain });
+        const e = await telas.entregar(s.id, texto);
+        return e === "entregue";
+      },
+    });
+    expect(r.abriu).toBe(true);
+    await ate("o pedido", () => existsSync(join(casa, "pedido.txt")));
+    const chegou = readFileSync(join(casa, "pedido.txt"), "utf8");
+    expect(chegou.length).toBeGreaterThan(250_000);
+    expect(chegou.endsWith(prompt)).toBe(true);
+    const daSessao = (await mao.processos.tabela()).filter((p) => p.ambiente?.[MARCA]);
+    expect(daSessao.length).toBeGreaterThan(0);
+    expect(JSON.stringify(daSessao)).not.toContain("conteudo-reservado");
+  });
+
+  it("a CLI que sai com 127 antes de receber devolve a pasta", async () => {
+    cli("claude", "exit 127");
+    const brain = join(casa, "Brain");
+    const pasta = join(brain, "continuar/a-continuar/2026-10-28 Ateliê - peça A");
+    const r = await abrirPasta(mao.arquivos.arquivos(), {
+      brain,
+      pasta,
+      app: "Tenancy",
+      cliExiste: async () => true,
+      iniciar: async (texto) => (await telas.entregar((await b.abrir({ programa: "claude", pasta: brain })).id, texto)) === "entregue",
+    });
+    expect(r).toEqual({ abriu: false, motivo: "sessao-falhou", pasta });
+    expect(existsSync(join(pasta, "prompt.txt"))).toBe(true);
+  });
+
+  it("revogações ao mesmo tempo pelo ajudante: nenhuma traz outra de volta", async () => {
+    const pasta = join(casa, "Brain");
+    const allow = Array.from({ length: 12 }, (_, i) => `Bash(exemplo ${i}:*)`);
+    mkdirSync(join(pasta, ".claude"));
+    const arquivo = join(pasta, ".claude/settings.local.json");
+    writeFileSync(arquivo, JSON.stringify({ permissions: { allow: [...allow, "fica"] } }));
+    expect(await Promise.all(allow.map((regra) => revogar(b, { regra, pasta })))).toEqual(allow.map(() => true));
+    expect(JSON.parse(readFileSync(arquivo, "utf8"))).toEqual({ permissions: { allow: ["fica"] } });
   });
 
   it("encerrar tudo com só um shell aberto leva o filho que ignora HUP e TERM", async () => {

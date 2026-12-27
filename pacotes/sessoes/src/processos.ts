@@ -91,7 +91,12 @@ const PASSO_MS = 100;
 export interface Encerramento {
   alvos: number;
   precisouDoKill: boolean;
-  sobrou: Processo[];
+  /** Quem não saiu nem à força, com a raiz de que veio: quem chama não solta essa sessão. */
+  sobrou: Sobra[];
+}
+
+export interface Sobra extends Processo {
+  raiz: number;
 }
 
 /**
@@ -104,7 +109,7 @@ export async function encerrar(
   o: { protegidos: Set<number>; grupoDoApp: number; pidDoApp: number },
 ): Promise<Encerramento> {
   const chave = (p: Processo) => `${p.pid}@${p.inicio}`;
-  const conhecidos = new Map<string, Processo>();
+  const conhecidos = new Map<string, Sobra>();
   // Só as raízes vivas no começo, com o mesmo início: raiz que já tinha saído
   // não leva a sessão, porque o pid dela pode ter voltado como líder de outra.
   const noComeco = await mao.tabela();
@@ -113,14 +118,16 @@ export async function encerrar(
     const agora = new Set(tabela.map(chave));
     return [...conhecidos.values()].filter((p) => agora.has(chave(p)));
   };
-  const juntar = (tabela: Processo[]): Processo[] => {
-    const novos: Processo[] = [];
+  const juntar = (tabela: Processo[]): Sobra[] => {
+    const novos: Sobra[] = [];
+    const conhecer = (p: Processo, raiz: number) => {
+      const s = { ...p, raiz };
+      conhecidos.set(chave(p), s);
+      novos.push(s);
+    };
     for (const r of vivas) {
       for (const p of alvos(r.pid, r.inicio, tabela, o.protegidos)) {
-        if (!conhecidos.has(chave(p))) {
-          conhecidos.set(chave(p), p);
-          novos.push(p);
-        }
+        if (!conhecidos.has(chave(p))) conhecer(p, r.pid);
       }
     }
     // Quem nasceu de um alvo ainda vivo. O pid de um alvo que já saiu pode ter
@@ -128,10 +135,9 @@ export async function encerrar(
     let cresceu = true;
     while (cresceu) {
       cresceu = false;
-      const pids = new Set(vivosDe(tabela).map((p) => p.pid));
-      for (const p of tabela) if (!conhecidos.has(chave(p)) && pids.has(p.ppid) && p.pid > 1 && !o.protegidos.has(p.pid)) {
-        conhecidos.set(chave(p), p);
-        novos.push(p);
+      const pais = new Map(vivosDe(tabela).map((p) => [p.pid, p.raiz]));
+      for (const p of tabela) if (!conhecidos.has(chave(p)) && pais.has(p.ppid) && p.pid > 1 && !o.protegidos.has(p.pid)) {
+        conhecer(p, pais.get(p.ppid)!);
         cresceu = true;
       }
     }

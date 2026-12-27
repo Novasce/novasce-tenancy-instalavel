@@ -1,4 +1,4 @@
-import { ForaDaRaiz, lerDentro, type Arquivos } from "./arquivos";
+import { ForaDaRaiz, type Arquivos } from "./arquivos";
 import { dobrar, juntar, lerLeia, secao, type Leia } from "./leia";
 import { compararNomes, moverSemSobrescrever, desfazerMover, pastasEm } from "./nome";
 
@@ -26,13 +26,19 @@ export async function normalizarPasta(arquivos: Arquivos, caminho: string, home:
   return p;
 }
 
-/** O LEIA de uma pasta; o que falta ou aponta para fora do brain conta como vazio. */
-export async function lerLeiaDaPasta(arquivos: Arquivos, brain: string, pasta: string): Promise<Leia> {
-  const texto = await lerDentro(arquivos, brain, `${pasta}/LEIA.txt`).catch((e: unknown) => {
+/** O texto, ou null quando falta ou quando um atalho leva para fora de `raiz`. */
+export async function textoOuNada(arquivos: Arquivos, raiz: string, caminho: string): Promise<string | null> {
+  try {
+    return await arquivos.lerDentro(raiz, caminho);
+  } catch (e) {
     if (e instanceof ForaDaRaiz) return null;
     throw e;
-  });
-  return lerLeia(texto ?? "");
+  }
+}
+
+/** O LEIA de uma pasta; o que falta ou aponta para fora do brain conta como vazio. */
+export async function lerLeiaDaPasta(arquivos: Arquivos, brain: string, pasta: string): Promise<Leia> {
+  return lerLeia((await textoOuNada(arquivos, brain, `${pasta}/LEIA.txt`)) ?? "");
 }
 
 export async function listarParaContinuar(arquivos: Arquivos, brains: string[], home: string) {
@@ -247,7 +253,7 @@ export async function abrirPasta(
 ): Promise<ResultadoDeAbrir> {
   let prompt: string;
   try {
-    prompt = (await lerDentro(arquivos, p.brain, `${p.pasta}/prompt.txt`)) ?? "";
+    prompt = (await arquivos.lerDentro(p.brain, `${p.pasta}/prompt.txt`)) ?? "";
   } catch (e) {
     if (e instanceof ForaDaRaiz) return { abriu: false, motivo: "prompt-fora", pasta: p.pasta };
     throw e;
@@ -257,7 +263,7 @@ export async function abrirPasta(
   if (!(await p.cliExiste().catch(() => false))) return { abriu: false, motivo: "cli-ausente", pasta: p.pasta, ficha: true };
   let destino: string;
   try {
-    destino = await moverSemSobrescrever(arquivos, p.pasta, `${p.brain}/continuar/continuados`);
+    destino = await moverSemSobrescrever(arquivos, p.brain, p.pasta, `${p.brain}/continuar/continuados`);
   } catch {
     return { abriu: false, motivo: "nao-moveu", pasta: p.pasta };
   }
@@ -265,7 +271,7 @@ export async function abrirPasta(
   const texto = `(O ${p.app} já moveu esta pasta para ${relativo}/: o primeiro passo está feito.)\n\n${prompt}`;
   if (await p.iniciar(texto).catch(() => false)) return { abriu: true, pasta: destino };
   try {
-    await desfazerMover(arquivos, destino, p.pasta);
+    await desfazerMover(arquivos, p.brain, destino, p.pasta);
     return { abriu: false, motivo: "sessao-falhou", pasta: p.pasta };
   } catch {
     return { abriu: false, motivo: "sessao-falhou", pasta: destino };
@@ -274,5 +280,5 @@ export async function abrirPasta(
 
 /** Copiar o prompt não move a pasta. */
 export async function copiarPrompt(arquivos: Arquivos, brain: string, pasta: string): Promise<string> {
-  return (await lerDentro(arquivos, brain, `${pasta}/prompt.txt`)) ?? "";
+  return (await arquivos.lerDentro(brain, `${pasta}/prompt.txt`)) ?? "";
 }

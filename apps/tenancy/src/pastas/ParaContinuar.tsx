@@ -16,9 +16,13 @@ import {
   type PastaParaContinuar,
 } from "@novasce/pastas";
 import { useEffect, useState } from "react";
-import type { Bancada } from "../bancada/bancada";
+import type { Bancada, SessaoDaBancada } from "../bancada/bancada";
 import { NOME_DA_IA } from "../bancada/modelo";
+import type { Entrega } from "../bancada/entrega";
 import { useBancada } from "../casca/usar";
+
+/** Entrega o pedido a uma sessão aberta (as `Telas` leem o terminal dela). */
+type Entregar = (sessao: string, texto: string, demorou?: () => void) => Promise<Entrega>;
 
 type Aba = "a-continuar" | "continuados" | "em-espera";
 const ABAS: { id: Aba; rotulo: string }[] = [
@@ -41,7 +45,7 @@ async function lerLista(mao: Bancada["mao"]): Promise<Lista> {
   return { "a-continuar": aContinuar, continuados, "em-espera": emEspera };
 }
 
-function Cartao(p: { bancada: Bancada; pasta: ComLeia; aberta: (id: string) => void; mudou: () => void }) {
+function Cartao(p: { bancada: Bancada; pasta: ComLeia; aberta: (id: string) => void; entregar: Entregar; mudou: () => void }) {
   const mao = p.bancada.mao;
   const arquivos = mao.arquivos.arquivos();
   const { leia } = p.pasta;
@@ -55,7 +59,11 @@ function Cartao(p: { bancada: Bancada; pasta: ComLeia; aberta: (id: string) => v
     setOcupado(true);
     try {
       const escolha = { modelo: modelo?.modelo ?? null, esforco: modelo?.esforco ?? null };
-      const r = await abrirPasta(arquivos, {
+      const ia = NOME_DA_IA[motor];
+      let entrega: Entrega | null = null;
+      let sessao: SessaoDaBancada | null = null;
+      // A pasta só fica em continuados quando a CLI recebeu o pedido; sair do app espera a volta dela.
+      const r = await p.bancada.acompanhar(abrirPasta(arquivos, {
         brain: p.pasta.brain,
         pasta: p.pasta.caminho,
         app: "Tenancy",
@@ -69,13 +77,21 @@ function Cartao(p: { bancada: Bancada; pasta: ComLeia; aberta: (id: string) => v
             pasta: p.pasta.brain,
             nome: nomeDe(p.pasta.caminho),
             escolha,
-            opcoes: [...(motor === "agy" ? ["-i"] : []), prompt],
           });
+          // Já com a origem: quem devolver a pasta durante a espera sabe que há uma sessão com ela.
           s.origem = `${p.pasta.brain}/continuar/continuados/${nomeDe(p.pasta.caminho)}`;
+          sessao = s;
           p.aberta(s.id);
+          entrega = await p.entregar(s.id, prompt, () =>
+            p.bancada.recado(`O pedido entra sozinho quando o ${ia} mostrar a caixa livre. Se ele pergunta algo, responda na sessão.`, false),
+          );
+          if (entrega !== "entregue" && entrega !== "na-caixa") return false;
+          if (entrega === "na-caixa") p.bancada.recado(`O pedido está na caixa do ${ia}: confira e aperte Enter.`, false);
           return true;
         },
-      });
+      }));
+      // O nome em continuados pode ter ganhado um " 2".
+      if (sessao) (sessao as SessaoDaBancada).origem = r.abriu ? r.pasta : undefined;
       if (!r.abriu) {
         const texto = {
           "sem-prompt": "O prompt.txt desta pasta está vazio: nada para abrir.",
@@ -83,8 +99,16 @@ function Cartao(p: { bancada: Bancada; pasta: ComLeia; aberta: (id: string) => v
           "prompt-grande": "O prompt.txt passa de 256 KB: abra a sessão e cole o que precisar.",
           "cli-ausente": `O ${NOME_DA_IA[motor]} não está instalado neste computador. A instalação assistida chega com as ferramentas.`,
           "nao-moveu": "A pasta não saiu de a-continuar: a sessão não abriu.",
-          // A Bancada já disse por que não abriu.
-          "sessao-falhou": `${p.bancada.recadoAtual?.erro ? p.bancada.recadoAtual.texto : "A sessão não abriu."} A pasta voltou para a-continuar.`,
+          "sessao-falhou": `${
+            entrega === "saiu"
+              ? `O ${ia} fechou antes de receber o pedido.`
+              : entrega === "sem-colar"
+                ? `O ${ia} não aceitou a colagem: a sessão ficou aberta sem o pedido. Copie o prompt e cole nela.`
+                : // A Bancada já disse por que não abriu.
+                  p.bancada.recadoAtual?.erro
+                  ? p.bancada.recadoAtual.texto
+                  : "A sessão não abriu."
+          } ${r.pasta === p.pasta.caminho ? "A pasta voltou para a-continuar." : "A pasta ficou em continuados: não consegui voltar com ela."}`,
         }[r.motivo!];
         p.bancada.recado(texto, true);
       }
@@ -102,7 +126,7 @@ function Cartao(p: { bancada: Bancada; pasta: ComLeia; aberta: (id: string) => v
   const falhou = (e: unknown) => p.bancada.recado(`Não deu certo: ${e instanceof Error ? e.message : String(e)}.`, true);
 
   const voltar = async () => {
-    const destino = await moverSemSobrescrever(arquivos, p.pasta.caminho, `${p.pasta.brain}/continuar/a-continuar`);
+    const destino = await moverSemSobrescrever(arquivos, p.pasta.brain, p.pasta.caminho, `${p.pasta.brain}/continuar/a-continuar`);
     const aberta = p.bancada.abertas().find((s) => s.origem === p.pasta.caminho);
     p.bancada.recado(
       aberta
@@ -188,7 +212,7 @@ function Cartao(p: { bancada: Bancada; pasta: ComLeia; aberta: (id: string) => v
   );
 }
 
-export function ParaContinuar(p: { bancada: Bancada; aberta: (id: string) => void }) {
+export function ParaContinuar(p: { bancada: Bancada; aberta: (id: string) => void; entregar: Entregar }) {
   useBancada(p.bancada);
   const [aba, setAba] = useState<Aba>("a-continuar");
   const [volta, mudou] = useState(0);
@@ -238,7 +262,7 @@ export function ParaContinuar(p: { bancada: Bancada; aberta: (id: string) => voi
       ) : (
         <div className="cartoes-continuar">
           {daAba.map((x) => (
-            <Cartao key={x.caminho} bancada={p.bancada} pasta={x} aberta={p.aberta} mudou={() => mudou((n) => n + 1)} />
+            <Cartao key={x.caminho} bancada={p.bancada} pasta={x} aberta={p.aberta} entregar={p.entregar} mudou={() => mudou((n) => n + 1)} />
           ))}
         </div>
       )}

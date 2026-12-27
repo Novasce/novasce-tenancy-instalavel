@@ -48,6 +48,7 @@ export type Pendencia =
   | { tipo: "fora-da-main"; frase: string; commits: number; principal: string; soltos: number }
   | { tipo: "sem-commit"; soltos: number }
   | { tipo: "encerrar"; passagem?: string[] | null }
+  | { tipo: "nao-saiu"; processos: number | null }
   | { tipo: "retomar"; fechadaEm: number }
   | { tipo: "do-disco" };
 
@@ -90,6 +91,17 @@ export interface SessaoDaBancada {
   paraContinuarAntes?: string[];
   /** O segundo painel, um shell na mesma pasta (UC21). */
   extra?: TerminalAberto | null;
+  /** Processos da sessão que não saíram nem à força: ela não os larga, e encerrar tenta de novo. */
+  restos?: { pid: number; inicio: string }[];
+}
+
+/**
+ * A sessão ainda tem algo rodando: o painel principal, o do lado ou um resto.
+ * Quem encerra, esquece, apaga pasta ou conta o que está aberto pergunta por
+ * aqui; `terminal` sozinho só diz se o painel principal está à vista.
+ */
+export function viva(s: SessaoDaBancada): boolean {
+  return !!(s.terminal || s.extra || s.restos?.length);
 }
 
 export interface PedidoDeSessao {
@@ -198,6 +210,13 @@ export interface ResultadoDoEncerrar {
   ficaram: string[];
 }
 
+/** O que ficou de pé numa sessão; `processos` null quando o encerrar falhou sem dizer. */
+interface Sobras {
+  processos: number | null;
+  /** Quem são, no Linux. No Windows, o terminal da sessão ainda os segura. */
+  restos?: { pid: number; inicio: string }[];
+}
+
 export class Bancada {
   private lista: SessaoDaBancada[] = [];
   private ouvintes = new Set<() => void>();
@@ -206,10 +225,15 @@ export class Bancada {
   /** O recado do pé: sucesso some em 12 s, falha fica até "Entendi". */
   recadoAtual: Recado | null = null;
   private restaurada = false;
-  /** Sessões subindo ou encerrando: um segundo clique não abre outra por cima. */
-  private ocupadas = new Set<string>();
-  /** Os encerramentos no meio: sair do app espera por eles. */
-  private encerrando = new Set<Promise<unknown>>();
+  /**
+   * A vez de cada sessão. Abrir, reabrir, dividir e encerrar passam todos por aqui,
+   * um de cada vez: ninguém decide olhando uma sessão no meio de outra mudança.
+   */
+  private vez = new Map<string, Promise<void>>();
+  /** O app está saindo: nada mais sobe, nem o que já estava na fila. */
+  private saindo = false;
+  /** O que ainda depende de uma sessão (o pedido a entregar, a pasta a devolver): sair espera. */
+  private pendentes = new Set<Promise<unknown>>();
 
   constructor(
     readonly mao: MaoDoHost,
@@ -232,8 +256,32 @@ export class Bancada {
     return [...this.lista].sort((a, b) => a.ordem - b.ordem);
   }
 
+  /** As que têm algo rodando, também quando só o painel do lado ficou. */
   abertas(): SessaoDaBancada[] {
-    return this.sessoes().filter((s) => s.terminal !== null);
+    return this.sessoes().filter(viva);
+  }
+
+  /** Espera a vez em todas estas sessões e segura a vez até `f` acabar. Quem chega depois espera. */
+  private async naVez<T>(ids: string[], f: () => Promise<T>): Promise<T> {
+    const antes = ids.map((id) => this.vez.get(id));
+    let soltar = () => {};
+    const minha = new Promise<void>((r) => (soltar = r));
+    for (const id of ids) this.vez.set(id, minha);
+    try {
+      await Promise.all(antes);
+      return await f();
+    } finally {
+      for (const id of ids) if (this.vez.get(id) === minha) this.vez.delete(id);
+      soltar();
+    }
+  }
+
+  /** Sair do app espera isto acabar, depois que as sessões encerram. */
+  acompanhar<T>(p: Promise<T>): Promise<T> {
+    this.pendentes.add(p);
+    const acabou = () => void this.pendentes.delete(p);
+    p.then(acabou, acabou);
+    return p;
   }
 
   sessao(id: string): SessaoDaBancada | undefined {
@@ -287,7 +335,7 @@ export class Bancada {
     this.restaurada = true;
     const agora = this.relogio();
     for (const s of this.sessoes()) {
-      if (s.terminal) continue;
+      if (viva(s) || this.saindo) continue;
       if (s.programa === "shell") await this.reabrir(s.id);
       else if ((s.programa === "claude" || s.programa === "codex") && agora - s.ultimaVez < RETOMAR_ATE_MS) s.pendencia = { tipo: "retomar", fechadaEm: s.ultimaVez };
       else s.pendencia = { tipo: "do-disco" };
@@ -301,15 +349,15 @@ export class Bancada {
    */
   async fechar(id: string): Promise<void> {
     const s = this.sessao(id);
-    if (!s?.terminal || s.estado === "encerrando") return;
+    if (!s || !viva(s) || s.estado === "encerrando") return;
     if (s.worktree) {
       const d = aoFechar({ ...(await retratoAoFechar(this.mao, s.worktree)), branch: s.worktree.branch });
-      if (d.tipo !== "apagar" || !AGENTES.has(s.programa)) {
+      if (d.tipo !== "apagar" || !AGENTES.has(s.programa) || !s.terminal) {
         await this.encerrar([id]);
         return;
       }
     }
-    if (AGENTES.has(s.programa)) {
+    if (AGENTES.has(s.programa) && s.terminal) {
       s.pendencia = { tipo: "encerrar", passagem: await passagemDe(this.mao, s) };
       this.avisar();
       return;
@@ -317,13 +365,23 @@ export class Bancada {
     await this.encerrar([id]);
   }
 
-  /** Sair do app: encerra todas; worktree fica como está, a branch nunca sai. */
+  /**
+   * Sair do app: encerra todas; worktree fica como está, a branch nunca sai. Vai
+   * por todas as da lista, não só as abertas: a que está subindo ainda não
+   * parece aberta, e a vez dela faz esperar. Dali em diante nada mais sobe, até `seguir`.
+   */
   async encerrarTudo(): Promise<void> {
+    this.saindo = true;
     await this.encerrar(
-      this.abertas().map((s) => s.id),
+      this.lista.map((s) => s.id),
       { semGuarda: true },
     );
-    await Promise.allSettled(this.encerrando);
+    await Promise.allSettled(this.pendentes);
+  }
+
+  /** O app não saiu (a lista não foi gravada): volta a poder abrir. */
+  seguir(): void {
+    this.saindo = false;
   }
 
   mudarEstado(id: string, estado: EstadoDaSessao): void {
@@ -355,38 +413,34 @@ export class Bancada {
       escolha: p.escolha,
     };
     this.lista.push(sessao);
-    // Enquanto sobe, a tela a mostra sem terminal: "Abrir de novo" não pode subir outra.
-    this.ocupadas.add(id);
+    // Enquanto sobe, a tela a mostra sem terminal: "Abrir de novo" espera a vez e acha a sessão aberta.
     try {
-      await this.subir(sessao, p);
+      await this.naVez([id], () => this.subir(sessao, p));
     } catch (e) {
       // Não subiu: a sessão sai da lista e a pessoa sabe por quê.
       this.lista = this.lista.filter((x) => x !== sessao);
       this.recado(`A sessão não abriu: ${e instanceof Error ? e.message : String(e)}.`, true);
       throw e;
-    } finally {
-      this.ocupadas.delete(id);
     }
     return sessao;
   }
 
   /** Abre de novo uma sessão fechada, na mesma pasta e com o mesmo programa. */
   async reabrir(id: string, opcoes?: string[]): Promise<void> {
-    const s = this.sessao(id);
-    if (!s || s.terminal || this.ocupadas.has(id)) return;
-    this.ocupadas.add(id);
-    s.pendencia = undefined;
-    s.estado = s.programa === "shell" || s.programa === "comando" ? "terminal" : "abrindo";
-    s.estadoDesde = this.relogio();
-    s.codigoDeSaida = undefined;
-    try {
-      await this.subir(s, { programa: s.programa, pasta: s.pasta, comando: s.comando, opcoes, escuro: this.escuro });
-    } catch (e) {
-      s.estado = "encerrada";
-      this.recado(`A sessão não abriu de novo: ${e instanceof Error ? e.message : String(e)}.`, true);
-    } finally {
-      this.ocupadas.delete(id);
-    }
+    await this.naVez([id], async () => {
+      const s = this.sessao(id);
+      if (!s || s.terminal || this.saindo) return;
+      s.pendencia = undefined;
+      s.estado = s.programa === "shell" || s.programa === "comando" ? "terminal" : "abrindo";
+      s.estadoDesde = this.relogio();
+      s.codigoDeSaida = undefined;
+      try {
+        await this.subir(s, { programa: s.programa, pasta: s.pasta, comando: s.comando, opcoes, escuro: this.escuro });
+      } catch (e) {
+        s.estado = "encerrada";
+        this.recado(`A sessão não abriu de novo: ${e instanceof Error ? e.message : String(e)}.`, true);
+      }
+    });
   }
 
   /** O tema da janela, para a sessão que reabre sem passar pela folha. */
@@ -404,6 +458,7 @@ export class Bancada {
       opcoes.unshift(...m.opcoes);
       sessao.paraContinuarAntes = await paraContinuarDe(this.mao, sessao.pasta).catch(() => undefined);
     }
+    if (this.saindo) throw new Error("o app está saindo");
     sessao.terminal = await this.mao.terminal.abrir(pedidoDeTerminal({ ...sessao, opcoes }, this.opcoesDoTerminal(!!p.escuro)));
     sessao.ultimaVez = this.relogio();
     const este = sessao.terminal.id;
@@ -443,25 +498,24 @@ export class Bancada {
 
   /** Dividir: um shell na mesma pasta, ao lado. Só um painel a mais por sessão. */
   async dividir(id: string, escuro = false): Promise<void> {
-    const s = this.sessao(id);
-    if (!s?.terminal || s.extra || this.ocupadas.has(id)) return;
-    this.ocupadas.add(id);
-    try {
-      s.extra = await this.mao.terminal.abrir(pedidoDeTerminal({ id: s.id, programa: "shell", pasta: s.pasta }, this.opcoesDoTerminal(escuro)));
-    } catch (e) {
-      this.recado(`O painel não abriu: ${e instanceof Error ? e.message : String(e)}.`, true);
-      return;
-    } finally {
-      this.ocupadas.delete(id);
-    }
-    const este = s.extra.id;
-    const desligar = this.mao.terminal.aoSair(este, () => {
-      desligar();
-      if (s.extra?.id !== este) return;
-      s.extra = null;
+    await this.naVez([id], async () => {
+      const s = this.sessao(id);
+      if (!s?.terminal || s.extra || this.saindo) return;
+      try {
+        s.extra = await this.mao.terminal.abrir(pedidoDeTerminal({ id: s.id, programa: "shell", pasta: s.pasta }, this.opcoesDoTerminal(escuro)));
+      } catch (e) {
+        this.recado(`O painel não abriu: ${e instanceof Error ? e.message : String(e)}.`, true);
+        return;
+      }
+      const este = s.extra.id;
+      const desligar = this.mao.terminal.aoSair(este, () => {
+        desligar();
+        if (s.extra?.id !== este) return;
+        s.extra = null;
+        this.avisar();
+      });
       this.avisar();
     });
-    this.avisar();
   }
 
   /** Sobe ou desce uma posição na ordem livre. Devolve se andou. */
@@ -487,10 +541,10 @@ export class Bancada {
     this.avisar();
   }
 
-  /** Tira da lista uma sessão fechada. */
+  /** Tira da lista uma sessão fechada, sem nada rodando e sem nada no meio. */
   esquecer(id: string): void {
     const s = this.sessao(id);
-    if (!s || s.terminal || this.ocupadas.has(id)) return;
+    if (!s || viva(s) || this.vez.has(id)) return;
     this.lista = this.lista.filter((x) => x.id !== id);
     this.avisar();
   }
@@ -498,99 +552,133 @@ export class Bancada {
   /**
    * Encerrar, pela guarda do UC20: um worktree com commit fora da principal ou
    * com arquivo solto não encerra; ganha a faixa e fica aberto. Os outros
-   * recebem HUP e TERM, 3 s, e KILL (UC22). Worktree limpo sai com a branch.
+   * recebem HUP e TERM, 3 s, e KILL (UC22). Worktree limpo sai com a branch, e a
+   * sessão dele com ele. Quem não saiu nem à força fica na sessão, com a faixa.
    */
   async encerrar(ids: string[], o: { semGuarda?: boolean } = {}): Promise<ResultadoDoEncerrar> {
-    const r: ResultadoDoEncerrar = { encerradas: [], ficaram: [] };
-    // Quem já está encerrando segue no pedido de antes; até o fim, não reabre.
-    const estas = ids.filter((id) => !this.ocupadas.has(id));
-    for (const id of estas) this.ocupadas.add(id);
-    const feito = this.encerrarEstas(estas, o, r);
-    this.encerrando.add(feito);
-    try {
-      return await feito;
-    } finally {
-      this.encerrando.delete(feito);
-      for (const id of estas) this.ocupadas.delete(id);
-    }
+    const estas = [...new Set(ids)];
+    return this.naVez(estas, () => this.encerrarEstas(estas, o));
   }
 
-  private async encerrarEstas(ids: string[], o: { semGuarda?: boolean }, r: ResultadoDoEncerrar): Promise<ResultadoDoEncerrar> {
-    const vao: SessaoDaBancada[] = [];
-    const destinos = new Map<string, DestinoAoFechar>();
+  private async encerrarEstas(ids: string[], o: { semGuarda?: boolean }): Promise<ResultadoDoEncerrar> {
+    const r: ResultadoDoEncerrar = { encerradas: [], ficaram: [] };
+    const vao: { s: SessaoDaBancada; estado: EstadoDaSessao; apagar: boolean }[] = [];
     for (const id of ids) {
       const s = this.sessao(id);
-      if (!s?.terminal) continue;
+      if (!s || !viva(s)) continue;
       s.pendencia = undefined;
+      let apagar = false;
       if (s.worktree && !o.semGuarda) {
         const principal = (await principalDe(this.mao, s.worktree.repo)) ?? "main";
         const retrato = await retratoAoFechar(this.mao, s.worktree);
         const d = aoFechar({ ...retrato, branch: s.worktree.branch, principal });
-        destinos.set(id, d);
         if (d.tipo === "perguntar") {
           s.pendencia = { tipo: "fora-da-main", frase: d.frase, commits: d.commits, principal, soltos: retrato.soltos };
           r.ficaram.push(id);
           continue;
         }
         if (d.tipo === "ficar") {
-          const st = retrato;
-          s.pendencia = { tipo: "sem-commit", soltos: st.soltos };
+          s.pendencia = { tipo: "sem-commit", soltos: retrato.soltos };
           r.ficaram.push(id);
           continue;
         }
+        apagar = d.tipo === "apagar";
       }
-      vao.push(s);
+      vao.push({ s, estado: s.estado, apagar });
     }
-    for (const s of vao) {
+    for (const { s } of vao) {
       s.estado = "encerrando";
       s.estadoDesde = this.relogio();
     }
     this.avisar();
-    const passagens = await Promise.all(vao.map((s) => (AGENTES.has(s.programa) ? passagemDe(this.mao, s) : null)));
-    if (vao.length) {
-      const sobraram = await this.encerrarArvores(vao.flatMap((s) => [s.terminal, s.extra].filter((t): t is TerminalAberto => !!t)));
-      if (sobraram) this.recado(sobraram === 1 ? "1 processo da sessão não saiu, nem à força." : `${sobraram} processos da sessão não saíram, nem à força.`, true);
-      else {
-        const novas = [...new Set(passagens.flatMap((x) => x ?? []))];
-        if (novas.length) this.recado(`A sessão encerrou.${fraseDaPassagem(novas)}`, false);
-      }
+    if (!vao.length) return r;
+    const passagens = await Promise.all(vao.map(({ s }) => (AGENTES.has(s.programa) ? passagemDe(this.mao, s) : null)));
+    let sobras: Map<string, Sobras>;
+    let falha: string | null = null;
+    try {
+      sobras = await this.encerrarArvores(vao.map(({ s }) => s));
+    } catch (e) {
+      // Não dá para saber quem saiu: ninguém é dado por encerrado.
+      falha = e instanceof Error ? e.message : String(e);
+      sobras = new Map(vao.map(({ s }) => [s.id, { processos: null, restos: s.restos }]));
     }
-    for (const s of vao) {
+    let sobraram = 0;
+    for (const { s, estado, apagar } of vao) {
+      const sobra = sobras.get(s.id);
+      s.estadoDesde = this.relogio();
+      s.pendencia = undefined;
+      s.restos = sobra?.restos;
+      // A mão que caiu leva os terminais junto: sem nada de pé, não há o que segurar.
+      if (sobra && viva(s)) {
+        s.estado = s.terminal ? estado : "encerrada";
+        s.pendencia = { tipo: "nao-saiu", processos: sobra.processos };
+        sobraram += sobra.processos ?? 0;
+        r.ficaram.push(s.id);
+        continue;
+      }
       s.terminal = null;
       s.extra = null;
       s.ultimaVez = this.relogio();
       s.estado = "encerrada";
-      s.estadoDesde = this.relogio();
-      s.pendencia = undefined;
-      if (s.worktree && destinos.get(s.id)?.tipo === "apagar") await this.apagarWorktree(s.worktree);
+      if (apagar && !sobra) await this.recolherWorktree(s);
       r.encerradas.push(s.id);
     }
+    const novas = [...new Set(passagens.flatMap((x) => x ?? []))];
+    if (falha !== null && r.ficaram.length) this.recado(`Não encerrei: ${falha}.`, true);
+    else if (sobraram) this.recado(sobraram === 1 ? "1 processo da sessão não saiu, nem à força." : `${sobraram} processos da sessão não saíram, nem à força.`, true);
+    else if (novas.length) this.recado(`A sessão encerrou.${fraseDaPassagem(novas)}`, false);
     this.avisar();
     return r;
   }
 
-  /** Encerra a árvore de cada terminal e devolve quantos processos sobraram. */
-  private async encerrarArvores(terminais: TerminalAberto[]): Promise<number> {
-    if (this.mao.encerrarPeloSistema) return this.mao.encerrarPeloSistema(terminais.map((t) => t.id));
+  /** Encerra a árvore inteira de cada sessão e devolve, por sessão, o que sobrou. */
+  private async encerrarArvores(sessoes: SessaoDaBancada[]): Promise<Map<string, Sobras>> {
+    const sobras = new Map<string, Sobras>();
+    const paineis = (s: SessaoDaBancada) => [s.terminal, s.extra].filter((t): t is TerminalAberto => !!t);
+    if (this.mao.encerrarPeloSistema) {
+      const porTerminal = await this.mao.encerrarPeloSistema(sessoes.flatMap((s) => paineis(s).map((t) => t.id)));
+      for (const s of sessoes) {
+        const n = paineis(s).reduce((x, t) => x + (porTerminal[t.id] ?? 0), 0);
+        if (n) sobras.set(s.id, { processos: n });
+      }
+      return sobras;
+    }
     const app = await this.mao.processos.doApp();
-    const r = await encerrar(
-      terminais.map((t) => ({ pid: t.pid, inicio: t.inicio })),
-      maoDeProcessosDe(this.mao, this.esperar),
-      { protegidos: await protegidosDoHost(this.mao), grupoDoApp: app.pgid, pidDoApp: app.pid },
-    );
-    return r.sobrou.length;
+    const raizes = sessoes.flatMap((s) => [...paineis(s), ...(s.restos ?? [])].map((t) => ({ sessao: s.id, pid: t.pid, inicio: t.inicio })));
+    const r = await encerrar(raizes, maoDeProcessosDe(this.mao, this.esperar), { protegidos: await protegidosDoHost(this.mao), grupoDoApp: app.pgid, pidDoApp: app.pid });
+    for (const p of r.sobrou) {
+      const id = raizes.find((x) => x.pid === p.raiz)!.sessao;
+      const restos = [...(sobras.get(id)?.restos ?? []), { pid: p.pid, inicio: p.inicio }];
+      sobras.set(id, { processos: restos.length, restos });
+    }
+    return sobras;
   }
 
-  /** Worktree e branch saem; só chamado quando a guarda disse "apagar". */
-  private async apagarWorktree(w: Worktree): Promise<void> {
-    const s = await this.mao.git(w.repo, ["worktree", "remove", w.caminho]);
-    if (s.codigo === 0) await this.mao.git(w.repo, ["branch", "-d", w.branch]);
+  /**
+   * Worktree e branch saem depois que a sessão encerrou, se ainda não há nada a
+   * perder: o agente pode ter gravado algo enquanto fechava. Com a pasta fora do
+   * disco, a sessão sai da lista: reabrir não teria onde.
+   */
+  private async recolherWorktree(s: SessaoDaBancada): Promise<void> {
+    const w = s.worktree!;
+    const nele = (x: SessaoDaBancada) => x.pasta === w.caminho || x.pasta.startsWith(`${w.caminho}/`);
+    // Outra sessão aberta ali (o "ver o diff", um shell) ficaria sem pasta.
+    if (this.lista.some((x) => x !== s && nele(x) && (viva(x) || this.vez.has(x.id)))) return;
+    if (aoFechar({ ...(await retratoAoFechar(this.mao, w)), branch: w.branch }).tipo !== "apagar") return;
+    if ((await this.mao.git(w.repo, ["worktree", "remove", w.caminho])).codigo !== 0) return;
+    const saiu = (await this.mao.git(w.repo, ["branch", "-d", w.branch])).codigo === 0;
+    // Com a branch de pé, a sessão fica: é por ela que o Trabalho fora da main acha o repositório.
+    this.lista = this.lista.filter((x) => (x === s ? !saiu : !nele(x)));
+    if (!saiu) this.recado(`A pasta de ${s.nome} saiu, mas a branch ${w.branch} ficou: o git não a apagou.`, true);
+  }
+
+  /** O worktree de uma sessão que não chegou a abrir: sai se nada foi escrito nele. */
+  async desfazerWorktree(w: Worktree): Promise<void> {
+    if ((await this.mao.git(w.repo, ["worktree", "remove", w.caminho])).codigo === 0) await this.mao.git(w.repo, ["branch", "-d", w.branch]);
   }
 
   /** "deixar" na faixa: a sessão encerra e a branch fica, para o Trabalho fora da main. */
   async encerrarDeixando(id: string): Promise<void> {
-    const s = this.sessao(id);
-    if (!s?.terminal) return;
     await this.encerrar([id], { semGuarda: true });
   }
 

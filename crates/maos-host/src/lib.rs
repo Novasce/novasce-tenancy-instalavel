@@ -7,4 +7,4 @@ pub mod cofre;
 pub mod processos;
 pub mod sistema;
 
-pub use maos_comum::{ajudante, arquivos, comandos, protocolo, servidor, terminal};
+pub use maos_comum::{ajudante, arquivos, comandos, dentro, protocolo, servidor, terminal};

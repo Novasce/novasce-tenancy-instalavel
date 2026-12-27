@@ -46,18 +46,18 @@ export async function pastasEm(arquivos: Arquivos, lugar: string): Promise<strin
     .sort(compararNomes);
 }
 
-/** Move para dentro de `pasta`; nome tomado ganha " 2", " 3" e assim por diante. Devolve o caminho final. */
-export async function moverSemSobrescrever(arquivos: Arquivos, origem: string, pasta: string): Promise<string> {
+/** Move para dentro de `pasta`, sem sair de `raiz`; nome tomado ganha " 2", " 3" e assim por diante. Devolve o caminho final. */
+export async function moverSemSobrescrever(arquivos: Arquivos, raiz: string, origem: string, pasta: string): Promise<string> {
   const nome = nomeDe(origem);
   let destino = `${pasta}/${nome}`;
   for (let n = 2; await arquivos.existe(destino); n++) destino = `${pasta}/${nome} ${n}`;
-  await arquivos.mover(origem, destino);
+  await arquivos.moverDentro(raiz, origem, destino);
   return destino;
 }
 
 /** O desfazer de um mover: volta ao caminho exato, ou falha se ele estiver tomado. */
-export async function desfazerMover(arquivos: Arquivos, de: string, para: string): Promise<void> {
+export async function desfazerMover(arquivos: Arquivos, raiz: string, de: string, para: string): Promise<void> {
   if (!(await arquivos.existe(de))) throw new Error(`não existe mais: ${de}`);
   if (await arquivos.existe(para)) throw new Error(`o lugar de antes está tomado: ${para}`);
-  await arquivos.mover(de, para);
+  await arquivos.moverDentro(raiz, de, para);
 }

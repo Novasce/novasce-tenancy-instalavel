@@ -83,9 +83,9 @@ describe("Para continuar (E7)", () => {
     expect(c.querySelector("[data-regiao=modelo]")?.textContent).toBe("Claude: Opus 5.5 · esforço alto");
     await clicarEm(c, "Abrir…");
     await clicarEm(c, "Abrir");
-    const args = mao.ensaio.terminais()[0].pedido.args[2];
-    expect(args).toContain("exec claude --model claude-opus-5-5 --effort high ");
-    expect(args).toContain("já moveu esta pasta para continuar/continuados/2026-10-28 Peça - quatro/: o primeiro passo está feito.");
+    expect(mao.ensaio.terminais()[0].pedido.args[2]).toBe("exec claude --model claude-opus-5-5 --effort high");
+    await m.ate("o pedido", () => mao.ensaio.pedidos("t1").length);
+    expect(mao.ensaio.pedidos("t1")[0]).toContain("já moveu esta pasta para continuar/continuados/2026-10-28 Peça - quatro/: o primeiro passo está feito.");
   });
 
   it("CP-CON-05: a CLI que não aceita o esforço abre no padrão e avisa", async () => {
@@ -99,7 +99,7 @@ describe("Para continuar (E7)", () => {
     await clicarEm(c, "Abrir…");
     await clicarEm(c, "ChatGPT");
     await clicarEm(c, "Abrir");
-    expect(mao.ensaio.terminais()[0].pedido.args[2]).toMatch(/^exec codex -m gpt-x '/);
+    expect(mao.ensaio.terminais()[0].pedido.args[2]).toBe("exec codex -m gpt-x");
     expect(m.raiz.querySelector("[data-regiao=recado]")?.textContent).toContain("O ChatGPT deste computador não aceita o esforço pela linha de comando: ficou o padrão dele.");
   });
 

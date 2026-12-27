@@ -1,7 +1,7 @@
 // A mão de verdade: fala o protocolo do Rust (crates/maos-comum) pela ponte do
 // Tauri. No Linux fora do Flatpak e no Windows quem responde roda dentro do app;
 // no Flatpak, o ajudante no sistema. Para a tela é tudo igual.
-import type { Arquivos, Entrada, RespostaDaAjuda } from "@novasce/pastas";
+import { ForaDaRaiz, type Arquivos, type Entrada, type RespostaDaAjuda } from "@novasce/pastas";
 import type { Processo } from "@novasce/sessoes";
 import type { MaoDoHost, SaidaDoGit, TerminalAberto } from "./tipos";
 
@@ -83,14 +83,20 @@ export async function maoDoHost(ponte: PonteDaMao, janela: JanelaDoApp, aoCair: 
     }
   });
 
+  /** O pedido com raiz: a mão confere e faz de uma vez, e diz quando o caminho leva para fora. */
+  const comRaiz = async <T,>(caminho: string, pedido: { op: string } & Record<string, unknown>): Promise<T> => {
+    const r = await ponte.pedir<{ ok: T } | "fora">(pedido);
+    if (r === "fora") throw new ForaDaRaiz(caminho);
+    return r.ok;
+  };
   const arquivos: Arquivos = {
     listar: (caminho) => ponte.pedir<Entrada[]>({ op: "listar", caminho }),
-    ler: (caminho) => ponte.pedir<string | null>({ op: "ler", caminho }),
     existe: (caminho) => ponte.pedir<boolean>({ op: "existe", caminho }),
-    gravar: (caminho, texto) => ponte.pedir<void>({ op: "gravar", caminho, texto }),
-    apagar: (caminho) => ponte.pedir<void>({ op: "apagar", caminho }),
-    mover: (origem, destino) => ponte.pedir<void>({ op: "mover", origem, destino }),
     caminhoReal: (caminho) => ponte.pedir<string>({ op: "caminho-real", caminho }),
+    lerDentro: (raiz, caminho) => comRaiz(caminho, { op: "ler-dentro", raiz, caminho }),
+    trocarDentro: (raiz, caminho, antes, depois) => comRaiz(caminho, { op: "trocar-dentro", raiz, caminho, antes, depois }),
+    apagarDentro: (raiz, caminho) => comRaiz(caminho, { op: "apagar-dentro", raiz, caminho }),
+    moverDentro: (raiz, origem, destino) => comRaiz(origem, { op: "mover-dentro", raiz, origem, destino }),
   };
   const cli = (nome: string, args: string[]) => ponte.pedir<RespostaDaAjuda>({ op: "cli", cli: nome, args });
 
@@ -152,7 +158,7 @@ export async function maoDoHost(ponte: PonteDaMao, janela: JanelaDoApp, aoCair: 
     // No Windows não há sinal: quem leva a árvore é o Job Object de cada sessão.
     encerrarPeloSistema:
       lugar.sistema === "windows"
-        ? async (ids) => (await ponte.pedir<{ sobraram: number }[]>({ op: "encerrar", ids })).reduce((n, e) => n + e.sobraram, 0)
+        ? async (ids) => Object.fromEntries((await ponte.pedir<{ id: string; sobraram: number }[]>({ op: "encerrar", ids })).map((e) => [e.id, e.sobraram]))
         : undefined,
     git: (pasta, args) => ponte.pedir<SaidaDoGit>({ op: "git", pasta, args }),
     // A entrada no Tenancy pelo app é do passo da conta; até lá não há login para trocar.

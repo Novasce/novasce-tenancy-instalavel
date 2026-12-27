@@ -134,3 +134,36 @@ fn p3_o_exe_ganha_do_cmd_e_o_pedido_perigoso_nao_passa_pelo_cmd() {
     assert_eq!(sem_aspas_na_opcao("model_reasoning_effort=\"high\""), "model_reasoning_effort=high");
     assert_eq!(sem_aspas_na_opcao("texto=\"a & b\""), "texto=\"a & b\"");
 }
+
+/// O pedido do "Para continuar" entra como colagem marcada: 256 KB com quebras de linha e acento, por um programa que
+/// lê o terminal em modo cru (o `cli-de-mentira.mjs`, a mesma da prova do Linux).
+#[test]
+fn p3_a_colagem_marcada_de_256_kb_chega_inteira() {
+    let (s, r) = servidor();
+    let casa = std::env::temp_dir().join(format!("p3 colagem {}", std::process::id()));
+    std::fs::create_dir_all(&casa).unwrap();
+    let roteiro = para_a_tela(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../scripts/linux/cli-de-mentira.mjs"));
+    let t = s
+        .pedir(json!({ "op": "abrir", "programa": "node", "args": [roteiro], "pasta": pasta(), "ambiente": { "HOME": para_a_tela(&casa) }, "colunas": 100, "linhas": 30 }))
+        .expect("abrir o node");
+    let abriu = ler_ate(&s, &r, "shortcuts");
+    assert!(abriu.contains("\u{1b}[?2004h"), "o pedido da colagem marcada não chegou à tela: {}", abriu.escape_debug());
+    let linha = "Peça de exemplo: ação e \"aspas\" & 100%\n";
+    let texto = linha.repeat(256 * 1024 / linha.len());
+    let inicio = Instant::now();
+    s.pedir(json!({ "op": "escrever", "id": t["id"], "dados": format!("\u{1b}[200~{}\u{1b}[201~", texto.replace('\n', "\r")) })).unwrap();
+    ler_ate(&s, &r, "Pasted text");
+    println!("P3: {} bytes colados em {} ms", texto.len(), inicio.elapsed().as_millis());
+    s.pedir(json!({ "op": "escrever", "id": t["id"], "dados": "\r" })).unwrap();
+    let pedido = casa.join("pedido.txt");
+    let fim = Instant::now() + PRAZO;
+    while !pedido.exists() && Instant::now() < fim {
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    std::thread::sleep(Duration::from_millis(300));
+    let chegou = std::fs::read_to_string(&pedido).expect("o pedido");
+    assert_eq!(chegou.len(), texto.len());
+    assert!(chegou == texto, "o texto chegou mudado");
+    s.pedir(json!({ "op": "encerrar", "ids": [t["id"]] })).unwrap();
+    let _ = std::fs::remove_dir_all(&casa);
+}
