@@ -7,6 +7,7 @@
 //! de um segundo quando o relógio é acertado.
 
 use std::fs;
+use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
 use std::path::Path;
 
 pub use maos_comum::protocolo::{Processo, Recusa, Sinal, MARCA};
@@ -150,20 +151,49 @@ fn conferir(pid: i32, esperado: &str) -> Result<(), Recusa> {
     }
 }
 
+/// Um processo preso por um descritor (`pidfd`): o sinal mandado por ele nunca cai
+/// em outro que tenha herdado o pid. None no sistema sem `pidfd` (antes do Linux 5.3).
+fn prender(pid: i32) -> Option<OwnedFd> {
+    // SAFETY: pidfd_open(2) só recebe números; o descritor novo é nosso.
+    let fd = unsafe { libc::syscall(libc::SYS_pidfd_open, pid, 0) };
+    (fd >= 0).then(|| unsafe { OwnedFd::from_raw_fd(fd as i32) })
+}
+
+/// `PIDFD_SIGNAL_PROCESS_GROUP` (Linux 6.9): o sinal vai ao grupo de que o processo é líder.
+const AO_GRUPO: libc::c_ulong = 1 << 2;
+
+/// Prende, confere e só então manda, pelo que foi preso: a conferência vale para
+/// quem recebe. Sem `pidfd`, sobra o instante entre conferir e mandar.
+fn mandar(pid: i32, inicio: &str, s: Sinal, grupo: bool) -> Result<(), Recusa> {
+    let preso = if pid > 1 { prender(pid) } else { None };
+    conferir(pid, inicio)?;
+    let erro = || std::io::Error::last_os_error().raw_os_error().unwrap_or(-1);
+    if let Some(fd) = preso {
+        // SAFETY: pidfd_send_signal(2) com um descritor vivo e sem dados a mais.
+        let r = unsafe { libc::syscall(libc::SYS_pidfd_send_signal, fd.as_raw_fd(), numero(s), std::ptr::null::<libc::siginfo_t>(), if grupo { AO_GRUPO } else { 0 }) };
+        if r == 0 {
+            return Ok(());
+        }
+        match erro() {
+            // O sistema não tem a chamada, ou não tem a do grupo: vai pelo pid, já conferido.
+            libc::ENOSYS | libc::EINVAL => {}
+            libc::ESRCH => return Err(Recusa::Saiu),
+            e => return Err(Recusa::Falhou(e)),
+        }
+    }
+    // SAFETY: kill(2) e killpg(2) com número positivo conferido acima; não tocam memória.
+    let r = unsafe { if grupo { libc::killpg(pid, numero(s)) } else { libc::kill(pid, numero(s)) } };
+    if r == 0 { Ok(()) } else { Err(Recusa::Falhou(erro())) }
+}
+
 /// Sinal para um processo, só se ele ainda é o mesmo.
 pub fn sinal(pid: i32, inicio: &str, s: Sinal) -> Result<(), Recusa> {
-    conferir(pid, inicio)?;
-    // SAFETY: kill(2) com pid positivo conferido acima; não toca memória.
-    let r = unsafe { libc::kill(pid, numero(s)) };
-    if r == 0 { Ok(()) } else { Err(Recusa::Falhou(std::io::Error::last_os_error().raw_os_error().unwrap_or(-1))) }
+    mandar(pid, inicio, s, false)
 }
 
 /// Sinal para o grupo de que o processo é líder, conferindo o líder.
 pub fn sinal_ao_grupo(lider: i32, inicio: &str, s: Sinal) -> Result<(), Recusa> {
-    conferir(lider, inicio)?;
-    // SAFETY: killpg(2) com grupo positivo conferido acima.
-    let r = unsafe { libc::killpg(lider, numero(s)) };
-    if r == 0 { Ok(()) } else { Err(Recusa::Falhou(std::io::Error::last_os_error().raw_os_error().unwrap_or(-1))) }
+    mandar(lider, inicio, s, true)
 }
 
 #[cfg(test)]

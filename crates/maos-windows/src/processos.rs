@@ -60,13 +60,17 @@ pub struct Encerramento {
 }
 
 /// Os filhos que ainda não estão em `dentro`. O Windows reaproveita o pid e não corrige o pai de quem o perdeu: um
-/// programa alheio pode apontar para o pid da raiz. Filho de verdade nasceu depois do pai; na dúvida, fica de fora.
+/// programa alheio pode apontar para o pid da raiz. Filho de verdade nasceu depois do pai, e o pid do pai não é hoje de
+/// outro processo; na dúvida, fica de fora.
 pub fn filhos_de_verdade(dentro: &[(u32, Option<u64>)], tabela: &[Processo], nasceu: impl Fn(u32) -> Option<u64>) -> Vec<(u32, Option<u64>)> {
     tabela
         .iter()
         .filter(|p| !dentro.iter().any(|(d, _)| *d == p.pid))
         .filter_map(|p| {
             let pai = dentro.iter().find(|(d, _)| *d == p.ppid)?.1?;
+            if nasceu(p.ppid).is_some_and(|hoje| hoje != pai) {
+                return None;
+            }
             let filho = nasceu(p.pid)?;
             (filho >= pai).then_some((p.pid, Some(filho)))
         })
@@ -86,34 +90,36 @@ impl Arvore {
     /// aparecer nenhum novo. Dali em diante todo filho nasce dentro.
     pub fn adotar(raiz: u32) -> io::Result<Self> {
         let arvore = Arvore { job: criar_job()? };
-        if let Err(e) = arvore.por(raiz) {
+        // Quem abriu o terminal ainda segura o processo da raiz: o pid dela não volta como outro.
+        let hora = nasceu(raiz);
+        if let Err(e) = arvore.por(raiz, hora) {
             // Um comando curto pode acabar antes de entrar: não há árvore para segurar, e a saída dele ainda vale.
             return if vivo(raiz) { Err(e) } else { Ok(arvore) };
         }
-        let mut dentro = vec![(raiz, nasceu(raiz))];
+        let mut dentro = vec![(raiz, hora)];
         for _ in 0..10 {
             let novos = filhos_de_verdade(&dentro, &listar(), nasceu);
             if novos.is_empty() {
                 break;
             }
             for (p, hora) in novos {
-                // Quem já nasceu dentro do job, ou já saiu, não precisa entrar.
-                let _ = arvore.por(p);
+                // Quem já nasceu dentro do job, ou já saiu, não precisa entrar; quem virou outro processo entre a foto e
+                // agora, `por` recusa.
+                let _ = arvore.por(p, hora);
                 dentro.push((p, hora));
             }
         }
         Ok(arvore)
     }
 
-    fn por(&self, pid: u32) -> io::Result<()> {
-        let h = unsafe { OpenProcess(PROCESS_SET_QUOTA | PROCESS_TERMINATE, 0, pid) };
-        if h.is_null() {
-            return Err(io::Error::last_os_error());
+    /// Põe o processo no job só se ele ainda é o que nasceu em `hora`. A conferência e a entrada são pelo mesmo
+    /// handle: enquanto ele está aberto, o Windows não dá o pid a outro.
+    fn por(&self, pid: u32, hora: Option<u64>) -> io::Result<()> {
+        let h = Aberto::abrir(pid, PROCESS_SET_QUOTA | PROCESS_TERMINATE | PROCESS_QUERY_LIMITED_INFORMATION)?;
+        if hora.is_none() || h.nasceu() != hora {
+            return Err(io::Error::new(io::ErrorKind::NotFound, "o pid já é de outro processo"));
         }
-        let ok = unsafe { AssignProcessToJobObject(self.job.0, h) } != 0;
-        let erro = io::Error::last_os_error();
-        unsafe { CloseHandle(h) };
-        if ok { Ok(()) } else { Err(erro) }
+        if unsafe { AssignProcessToJobObject(self.job.0, h.0) } != 0 { Ok(()) } else { Err(io::Error::last_os_error()) }
     }
 
     /// Pede com `pedir` (chamado de novo no meio do caminho: a CLI de IA só sai no segundo Ctrl+C), espera até o
@@ -359,29 +365,39 @@ pub fn pais_de(pid: u32) -> Vec<u32> {
     pais
 }
 
+/// Um processo aberto: o que se pergunta e o que se faz por aqui é sempre com o mesmo.
+struct Aberto(HANDLE);
+
+impl Drop for Aberto {
+    fn drop(&mut self) {
+        unsafe { CloseHandle(self.0) };
+    }
+}
+
+impl Aberto {
+    fn abrir(pid: u32, acesso: u32) -> io::Result<Self> {
+        let h = unsafe { OpenProcess(acesso, 0, pid) };
+        if h.is_null() { Err(io::Error::last_os_error()) } else { Ok(Aberto(h)) }
+    }
+
+    fn nasceu(&self) -> Option<u64> {
+        let zero = FILETIME { dwLowDateTime: 0, dwHighDateTime: 0 };
+        let (mut criado, mut saiu, mut nucleo, mut usuario) = (zero, zero, zero, zero);
+        let ok = unsafe { GetProcessTimes(self.0, &mut criado, &mut saiu, &mut nucleo, &mut usuario) } != 0;
+        ok.then(|| (u64::from(criado.dwHighDateTime) << 32) | u64::from(criado.dwLowDateTime))
+    }
+}
+
 /// Os 100 nanossegundos desde 1601 em que o processo nasceu: a identidade dele, junto com o pid.
 pub fn nasceu(pid: u32) -> Option<u64> {
-    let h = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid) };
-    if h.is_null() {
-        return None;
-    }
-    let zero = FILETIME { dwLowDateTime: 0, dwHighDateTime: 0 };
-    let (mut criado, mut saiu, mut nucleo, mut usuario) = (zero, zero, zero, zero);
-    let ok = unsafe { GetProcessTimes(h, &mut criado, &mut saiu, &mut nucleo, &mut usuario) } != 0;
-    unsafe { CloseHandle(h) };
-    ok.then(|| (u64::from(criado.dwHighDateTime) << 32) | u64::from(criado.dwLowDateTime))
+    Aberto::abrir(pid, PROCESS_QUERY_LIMITED_INFORMATION).ok()?.nasceu()
 }
 
 /// O processo ainda roda?
 pub fn vivo(pid: u32) -> bool {
-    let h = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid) };
-    if h.is_null() {
-        return false;
-    }
+    let Ok(h) = Aberto::abrir(pid, PROCESS_QUERY_LIMITED_INFORMATION) else { return false };
     let mut codigo = 0u32;
-    let ok = unsafe { GetExitCodeProcess(h, &mut codigo) } != 0;
-    unsafe { CloseHandle(h) };
-    ok && codigo == STILL_ACTIVE as u32
+    unsafe { GetExitCodeProcess(h.0, &mut codigo) != 0 && codigo == STILL_ACTIVE as u32 }
 }
 
 #[cfg(test)]
@@ -395,6 +411,25 @@ mod testes {
         assert!(pode_encerrar(&[10, 11], 20, &[30, 40]));
     }
 
+    /// O pid trocou de dono entre a conferência e a entrada: o processo de agora fica fora do job e não cai com ele.
+    #[test]
+    fn pid_que_virou_outro_processo_nao_entra_no_job() {
+        let mut alheio = Command::new("ping").args(["-n", "60", "127.0.0.1"]).stdout(std::process::Stdio::null()).spawn().unwrap();
+        let hora = nasceu(alheio.id());
+        assert!(hora.is_some());
+        let arvore = Arvore { job: criar_job().unwrap() };
+        for velha in [hora.map(|h| h - 1), None] {
+            assert_eq!(arvore.por(alheio.id(), velha).unwrap_err().kind(), io::ErrorKind::NotFound);
+            assert_eq!(arvore.pids(), Vec::<u32>::new());
+        }
+        assert!(!arvore.forcar());
+        assert!(vivo(alheio.id()), "o processo alheio caiu com o job");
+        arvore.por(alheio.id(), hora).unwrap();
+        assert!(arvore.pids().contains(&alheio.id()));
+        arvore.forcar();
+        alheio.wait().unwrap();
+    }
+
     #[test]
     fn programa_alheio_com_o_pai_de_pid_reaproveitado_fica_de_fora() {
         let p = |pid, ppid| Processo { pid, ppid, exe: "x".into() };
@@ -406,5 +441,8 @@ mod testes {
             _ => None,
         };
         assert_eq!(filhos_de_verdade(&[(10, Some(100))], &tabela, hora), vec![(20, Some(200))]);
+        // O 10 já é outro processo: os filhos de agora são do outro.
+        let trocado = |pid| if pid == 10 { Some(150) } else { hora(pid) };
+        assert_eq!(filhos_de_verdade(&[(10, Some(100))], &tabela, trocado), vec![]);
     }
 }
