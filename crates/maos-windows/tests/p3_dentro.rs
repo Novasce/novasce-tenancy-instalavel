@@ -115,11 +115,12 @@ fn p3_a_troca_no_meio_nao_deixa_nada_passar() {
             }
         });
         let (mut dentro, mut fora_dela) = (0, 0);
+        let mut vazou = 0;
         for n in 0..VOLTAS {
             match ler(&b, &format!("{b}/a/prompt.txt")) {
                 Ok(Dentro::Ok(Some(t))) => {
-                    assert_ne!(t, RESERVADO, "leu lá fora na volta {n}");
-                    dentro += 1;
+                    // A conta sai no fim: parar aqui deixaria a outra linha trocando para sempre.
+                    if t == RESERVADO { vazou += 1 } else { dentro += 1 }
                 }
                 Ok(Dentro::Fora) => fora_dela += 1,
                 _ => {}
@@ -132,6 +133,7 @@ fn p3_a_troca_no_meio_nao_deixa_nada_passar() {
         }
         parar.store(true, Ordering::Relaxed);
         println!("P3: {dentro} leituras dentro e {fora_dela} recusadas");
+        assert_eq!(vazou, 0, "leu lá fora");
     });
     assert_eq!(fs::read_dir(&fora).unwrap().count(), 2, "algo foi gravado ou movido para fora");
     assert_eq!(fs::read_to_string(fora.join("regras.txt")).unwrap(), "x");

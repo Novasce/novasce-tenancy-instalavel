@@ -562,11 +562,12 @@ mod testes {
                 }
             });
             let (mut dentro, mut fora) = (0, 0);
+            let mut vazou = 0;
             for n in 0..20_000 {
                 match ler(&b, &format!("{b}/a/prompt.txt")) {
                     Ok(Dentro::Ok(t)) => {
-                        assert_ne!(t.as_deref(), Some(RESERVADO), "leu lá fora na volta {n}");
-                        dentro += 1;
+                        // A conta sai no fim: parar aqui deixaria a outra linha trocando para sempre.
+                        if t.as_deref() == Some(RESERVADO) { vazou += 1 } else { dentro += 1 }
                     }
                     Ok(Dentro::Fora) => fora += 1,
                     Err(_) => {}
@@ -578,6 +579,7 @@ mod testes {
                 }
             }
             parar.store(true, Ordering::Relaxed);
+            assert_eq!(vazou, 0, "leu lá fora");
             #[cfg(target_os = "linux")]
             assert!(dentro > 100 && fora > 100, "a troca não aconteceu: {dentro} dentro e {fora} fora");
         });
