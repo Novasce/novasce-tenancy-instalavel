@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { Bancada } from "../bancada/bancada";
 import type { Escolhas, Tema } from "./preferencias";
+import { contaNova } from "../bancada/contas";
 import { useBancada } from "./usar";
 
 const TEMAS: { id: Tema; rotulo: string }[] = [
@@ -16,6 +17,57 @@ export function avisoAoDesligar(abertas: number): string | null {
   return abertas === 1
     ? "1 sessão continua aberta. O item Sessões só sai da lateral; ligue o modo avançado de novo para voltar a ela."
     : `${abertas} sessões continuam abertas. O item Sessões só sai da lateral; ligue o modo avançado de novo para voltar a elas.`;
+}
+
+/** As contas do Claude além da de sempre: uma pasta por conta (CLAUDE_CONFIG_DIR). */
+function ContasDoClaude(p: { escolhas: Escolhas; mudar: (e: Escolhas) => void; home: string }) {
+  const [nome, setNome] = useState("");
+  const [recusa, setRecusa] = useState("");
+  const contas = p.escolhas.contasDoClaude;
+  const criar = () => {
+    const r = contaNova(nome, contas, p.home);
+    if ("recusa" in r) return setRecusa(r.recusa);
+    p.mudar({ ...p.escolhas, contasDoClaude: [...contas, r.conta] });
+    setNome("");
+    setRecusa("");
+  };
+  return (
+    <section className="grupo" data-regiao="contas-do-claude">
+      <h2>Contas do Claude</h2>
+      <p className="explica">Cada conta tem a pasta dela. O login é o da própria CLI, na primeira sessão que você abrir com a conta.</p>
+      <ul className="lista-de-regras">
+        <li className="linha-de-conta">
+          <span>A de sempre</span>
+          <span className="mono explica">~/.claude</span>
+          <span />
+        </li>
+        {contas.map((c) => (
+          <li key={c.pasta} className="linha-de-conta">
+            <span>{c.nome}</span>
+            <span className="mono explica">{c.pasta.replace(p.home, "~")}</span>
+            <button
+              type="button"
+              className="link perigo-texto"
+              aria-label={`Tirar a conta ${c.nome}`}
+              title="A conta sai da lista; a pasta dela fica no computador."
+              onClick={() => p.mudar({ ...p.escolhas, contasDoClaude: contas.filter((x) => x !== c) })}
+            >
+              Tirar
+            </button>
+          </li>
+        ))}
+      </ul>
+      <div className="conta-nova">
+        <input className="campo" aria-label="nome da conta" placeholder="nome da conta" value={nome} onChange={(e) => setNome(e.target.value)} onKeyDown={(e) => e.key === "Enter" && criar()} />
+        <button type="button" className="secundario" disabled={!nome.trim()} onClick={criar}>
+          Criar conta
+        </button>
+      </div>
+      <p className="aviso-reservado-curto" aria-live="polite">
+        {recusa}
+      </p>
+    </section>
+  );
 }
 
 export function Ajustes(p: { escolhas: Escolhas; mudar: (e: Escolhas) => void; bancada: Bancada; regras?: React.ReactNode }) {
@@ -56,7 +108,7 @@ export function Ajustes(p: { escolhas: Escolhas; mudar: (e: Escolhas) => void; b
           <span className="interruptor-trilho" aria-hidden="true" />
           Modo avançado
         </button>
-        <p className="explica">Mostra as Sessões, com Claude Code, Codex e agy.</p>
+        <p className="explica">Mostra as Sessões, com Claude, ChatGPT e Gemini.</p>
         <div className="aviso-reservado" aria-live="polite">
           {aviso ? (
             <div className="aviso">
@@ -80,6 +132,7 @@ export function Ajustes(p: { escolhas: Escolhas; mudar: (e: Escolhas) => void; b
           ) : null}
         </div>
       </section>
+      {p.escolhas.modoAvancado ? <ContasDoClaude escolhas={p.escolhas} mudar={p.mudar} home={p.bancada.mao.arquivos.home()} /> : null}
       {p.regras}
     </div>
   );

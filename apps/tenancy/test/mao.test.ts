@@ -43,7 +43,7 @@ async function lerPeloTerminal(nome: string): Promise<string> {
   const termo = new Terminal({ cols: 120, rows: 40, allowProposedApi: true });
   const t = await mao.terminal.abrir({ programa: "/bin/bash", args: ["-l", "-c", "exec claude"], pasta: "/home/lia/Brain", ambiente: {}, tirar: [], colunas: 120, linhas: 40 });
   const chegou: Promise<void>[] = [];
-  mao.terminal.aoReceber(t.id, (d) => chegou.push(new Promise((r) => termo.write(d, r))));
+  mao.terminal.aoReceber(t.id, (d) => void chegou.push(new Promise((r) => termo.write(d, r))));
   mao.ensaio.mostrar(t.id, telaDeEnsaio(nome));
   await Promise.all(chegou);
   const texto = ultimasLinhas(termo, 24);
@@ -52,7 +52,7 @@ async function lerPeloTerminal(nome: string): Promise<string> {
 }
 
 describe("mão de ensaio: tela (CP-TEL)", () => {
-  for (const id of ["CP-TEL-01", "CP-TEL-02", "CP-TEL-03", "CP-TEL-04", "CP-TEL-05", "CP-TEL-06"]) {
+  for (const id of ["CP-TEL-01", "CP-TEL-02", "CP-TEL-03", "CP-TEL-04", "CP-TEL-05", "CP-TEL-06", "CP-TEL-07", "CP-TEL-08", "CP-TEL-09", "CP-TEL-10"]) {
     it(`${id} pelo terminal`, async () => {
       const c = por(id);
       const agora = Date.parse(c.relogio);
@@ -74,7 +74,7 @@ describe("mão de ensaio: tela (CP-TEL)", () => {
         expect(estado.estado, `${id} leitura ${n}`).toBe(esperado.estado);
         if ("linha" in esperado) expect(linhaDaAba(estado, leitura, agora)).toBe(esperado.linha);
         if ("promptLivre" in esperado) expect(leitura.promptLivre).toBe(esperado.promptLivre);
-        if (id === "CP-TEL-05") {
+        if (id === "CP-TEL-05" || id === "CP-TEL-09") {
           const pedido = lerPedido(texto);
           expect(pedido && { tipo: pedido.tipo, texto: pedido.texto, podeSempre: podeSempre(pedido) }).toEqual({
             tipo: esperado.tipo,
@@ -261,7 +261,7 @@ describe("mão de ensaio: cofre, arquivos e CLIs", () => {
       "/home/lia/Brain/repos/atelie-site",
       "/home/lia/Brain/repos/cadernos",
     ]);
-    expect(mao.arquivos.arquivos().listar("/home/lia/Brain/continuar/a-continuar").map((e) => e.nome)).toEqual(["2026-10-28 Ateliê - peça A"]);
+    expect(mao.ensaio.arquivos.listar("/home/lia/Brain/continuar/a-continuar").map((e) => e.nome)).toEqual(["2026-10-28 Ateliê - peça A"]);
   });
 
   it("CLI ausente responde 127; a que não responde esgota o prazo", async () => {

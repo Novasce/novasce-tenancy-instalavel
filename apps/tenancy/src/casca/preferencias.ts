@@ -1,14 +1,18 @@
 // As escolhas da pessoa neste computador: modo avançado e tema. Guardadas na
 // janela local; leitura que falha volta ao de fábrica.
+import { contasValidas, type ContaDoClaude } from "../bancada/contas";
+
 export type Tema = "claro" | "escuro" | "sistema";
 
 export interface Escolhas {
   /** De fábrica desligado (IN04): sem Bancada. */
   modoAvancado: boolean;
   tema: Tema;
+  /** As contas do Claude além da de sempre: o nome e a pasta de cada uma. */
+  contasDoClaude: ContaDoClaude[];
 }
 
-export const DE_FABRICA: Escolhas = { modoAvancado: false, tema: "claro" };
+export const DE_FABRICA: Escolhas = { modoAvancado: false, tema: "claro", contasDoClaude: [] };
 
 export interface Preferencias {
   ler(): Escolhas;
@@ -22,6 +26,7 @@ function validas(bruto: unknown): Escolhas {
   return {
     modoAvancado: e.modoAvancado === true,
     tema: e.tema === "escuro" || e.tema === "sistema" ? e.tema : "claro",
+    contasDoClaude: contasValidas(e.contasDoClaude),
   };
 }
 

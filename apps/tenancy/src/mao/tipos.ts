@@ -1,6 +1,6 @@
 // A mão do host: tudo o que a tela pede fora dela (terminal, processos, git,
-// cofre, arquivos e as CLIs). É igual nos três caminhos da spec 8.2; muda só a
-// implementação (Parte F). A de ensaio, com dados fictícios, é a do CI.
+// cofre, arquivos e as CLIs). A de verdade está em `host.ts` (dentro do app ou
+// pelo ajudante); a de ensaio, com dados fictícios, é a do CI.
 import type { Arquivos, RespostaDaAjuda } from "@novasce/pastas";
 import type { Processo, Sinal } from "@novasce/sessoes";
 
@@ -29,7 +29,7 @@ export interface MaoDeTerminal {
   escrever(id: string, dados: string): Promise<void>;
   redimensionar(id: string, colunas: number, linhas: number): Promise<void>;
   /** O fluxo de saída. Devolve a função que desliga. */
-  aoReceber(id: string, f: (dados: string) => void): () => void;
+  aoReceber(id: string, f: (dados: string) => void | Promise<void>): () => void;
   /** A saída do processo, com o código. Devolve a função que desliga. */
   aoSair(id: string, f: (codigo: number) => void): () => void;
 }
@@ -71,7 +71,7 @@ export interface MaoDeArquivos {
   brain(): string;
   /** Os repos com `.git` dentro do brain (`repos/`). */
   repos(): Promise<string[]>;
-  /** As pastas abertas por último, mais recentes primeiro. */
+  /** Pastas recentes que a mão conhece; as das sessões quem sabe é a Bancada. */
   recentes(): Promise<string[]>;
   /** As mãos de arquivo do pacote `pastas`, para ler e mover em `continuar/`. */
   arquivos(): Arquivos;
@@ -89,10 +89,16 @@ export interface MaoDasClis {
 }
 
 export interface MaoDoHost {
-  /** Qual mão é: "ensaio", ou o caminho da Parte F. */
-  readonly tipo: "ensaio" | "flatpak" | "ajudante" | "direta";
+  /** Qual mão é: a de ensaio, a de dentro do app ou a do ajudante no sistema. */
+  readonly tipo: "ensaio" | "ajudante" | "direta";
+  readonly sistema: "linux" | "windows";
   terminal: MaoDeTerminal;
   processos: MaoDeProcessosDoHost;
+  /**
+   * Encerra a árvore de cada terminal pelo sistema e devolve, por terminal,
+   * quantos processos sobraram. Só no Windows, que não tem sinal; sem ela valem os sinais (CP-PRC).
+   */
+  encerrarPeloSistema?(ids: string[]): Promise<Record<string, number>>;
   git(pasta: string, args: string[]): Promise<SaidaDoGit>;
   cofre: MaoDoCofre;
   arquivos: MaoDeArquivos;

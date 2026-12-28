@@ -1,33 +1,66 @@
-// Qual mão o app usa. Na Parte E só existe a de ensaio; a do caminho escolhido
-// pelos portões (Flatpak, ajudante ou direta) entra na Parte F, aqui.
+// Qual mão o app usa. Na janela do app, a de verdade (dentro do app ou pelo
+// ajudante do Flatpak); com `--ensaio`, no navegador e nos testes, a de ensaio.
+import { bancoDoApp } from "../bancada/banco-do-app";
+import { bancoNaMemoria, type BancoDeSessoes, type LinhaDoBanco } from "../bancada/banco";
+import { chamar, noTauri, novoCanal } from "../ponte";
 import { maoDeEnsaio } from "./ensaio";
+import { maoDoHost, type EventoDaMao, type JanelaDoApp, type Lugar } from "./host";
 import type { MaoDoHost } from "./tipos";
-import { noTauri } from "../ponte";
 
 export type { MaoDoHost } from "./tipos";
 
-export function maoDoApp(): MaoDoHost {
-  const mao = maoDeEnsaio();
-  if (!noTauri()) return mao;
-  // Na janela do app, fechar pela moldura pergunta antes (UC22) e sair fecha de verdade.
-  void import("@tauri-apps/api/window").then(({ getCurrentWindow }) => {
-    void getCurrentWindow().onCloseRequested((e) => {
-      e.preventDefault();
-      window.dispatchEvent(new CustomEvent("tenancy:sair"));
-    });
+export interface MaoAberta {
+  mao: MaoDoHost;
+  banco: BancoDeSessoes;
+  /** O que a pessoa precisa saber do banco das sessões. */
+  aviso?: string | null;
+}
+
+const janela: JanelaDoApp = {
+  async sair() {
+    const { getCurrentWindow } = await import("@tauri-apps/api/window");
+    await getCurrentWindow().destroy();
+  },
+  async abrirNoNavegador(url) {
+    const { openUrl } = await import("@tauri-apps/plugin-opener");
+    await openUrl(url);
+  },
+  async copiar(texto) {
+    await navigator.clipboard.writeText(texto);
+  },
+};
+
+/** Abre a mão do app. Falha com a frase que a pessoa lê (o ajudante que não respondeu). */
+export async function maoDoApp(): Promise<MaoAberta> {
+  if (!noTauri()) return { mao: maoDeEnsaio(), banco: bancoNaMemoria() };
+  const aberta = await abrirMao();
+  // Fechar pela moldura pergunta antes (UC22) e sair fecha de verdade. Só depois de a mão
+  // abrir: na tela de erro ninguém ouviria, e a janela não fecharia.
+  const { getCurrentWindow } = await import("@tauri-apps/api/window");
+  void getCurrentWindow().onCloseRequested((e) => {
+    e.preventDefault();
+    window.dispatchEvent(new CustomEvent("tenancy:sair"));
   });
-  return {
-    ...mao,
-    async sair() {
-      const { getCurrentWindow } = await import("@tauri-apps/api/window");
-      await getCurrentWindow().destroy();
+  return aberta;
+}
+
+async function abrirMao(): Promise<MaoAberta> {
+  const tipo = await chamar<"ensaio" | "ajudante" | "direta">("tipo_da_mao");
+  if (tipo === "ensaio") return { mao: { ...maoDeEnsaio(), ...janela }, banco: bancoNaMemoria() };
+  const mao = await maoDoHost(
+    {
+      tipo,
+      ligar: async (ouvir) => chamar<Lugar>("mao_ligar", { canal: await novoCanal<EventoDaMao>(ouvir) }),
+      pedir: (pedido) => chamar("mao_pedir", { pedido }),
     },
-    async abrirNoNavegador(url) {
-      const { openUrl } = await import("@tauri-apps/plugin-opener");
-      await openUrl(url);
-    },
-    async copiar(texto) {
-      await navigator.clipboard.writeText(texto);
-    },
-  };
+    janela,
+    (motivo) => window.dispatchEvent(new CustomEvent("tenancy:mao-caiu", { detail: motivo })),
+  );
+  try {
+    const { sessoes, aviso } = await chamar<{ sessoes: LinhaDoBanco[]; aviso: string | null }>("banco_ler");
+    return { mao, banco: bancoDoApp(sessoes, (linhas) => chamar("banco_gravar", { sessoes: linhas })), aviso };
+  } catch (e) {
+    // Sem ler, gravar apagaria o que está lá: esta abertura fica só na memória.
+    return { mao, banco: bancoNaMemoria(), aviso: `As sessões de antes não abriram, e as de agora não serão lembradas: ${e instanceof Error ? e.message : String(e)}.` };
+  }
 }

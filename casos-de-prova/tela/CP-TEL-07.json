@@ -1,0 +1,49 @@
+{
+  "id": "CP-TEL-07",
+  "contrato": "tela",
+  "familia": "cli",
+  "regra": "Codex livre: a linha do › só com a dica do próprio Codex, e abaixo dela só o rodapé",
+  "relogio": "2026-10-28T09:00:00-03:00",
+  "fuso": "America/Maceio",
+  "entrada": {
+    "leituras": [
+      {
+        "tela": "CP-TEL-07-a.txt",
+        "mudouHa": 600,
+        "vistaHa": 30,
+        "abertaHa": 900,
+        "cpu": 0.1,
+        "prontaHa": 900
+      },
+      {
+        "tela": "CP-TEL-07-b.txt",
+        "mudouHa": 600,
+        "vistaHa": 30,
+        "abertaHa": 900,
+        "cpu": 0.1,
+        "prontaHa": 900
+      }
+    ]
+  },
+  "esperado": {
+    "leituras": [
+      {
+        "caixa": false,
+        "emSegundoPlano": null,
+        "promptLivre": true,
+        "rodape": "nenhum",
+        "estado": "livre",
+        "linha": "livre"
+      },
+      {
+        "caixa": false,
+        "emSegundoPlano": null,
+        "promptLivre": true,
+        "rodape": "nenhum",
+        "estado": "livre",
+        "linha": "livre"
+      }
+    ]
+  },
+  "mac": "pendente: caso novo do P3 do instalável; a cópia do Mac ainda precisa ser puxada, com a regra do Codex"
+}

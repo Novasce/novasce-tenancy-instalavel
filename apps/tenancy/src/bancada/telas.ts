@@ -4,6 +4,7 @@
 import type { Pedido } from "@novasce/sessoes";
 import { lerPedido } from "@novasce/sessoes";
 import type { Bancada, EstadoDaSessao, SessaoDaBancada } from "./bancada";
+import { entregar, type Entrega } from "./entrega";
 import { ultimasLinhas } from "./tela";
 import type { CriarTerminal, TerminalDaTela } from "./terminal";
 import { Vigia } from "./vigia";
@@ -12,6 +13,9 @@ interface Painel {
   sessao: string;
   termo: TerminalDaTela;
   vigia: Vigia | null;
+  /** O último tamanho mandado ao programa. */
+  colunas?: number;
+  linhas?: number;
   desligar: () => void;
 }
 
@@ -70,7 +74,7 @@ export class Telas {
     const mao = this.bancada.mao;
     const termo = this.criar({ escuro: this.escuro() });
     const vigia = agente ? new Vigia(termo, this.bancada.agora(), true) : null;
-    const fora = mao.terminal.aoReceber(terminalId, (dados) => termo.write(dados));
+    const fora = mao.terminal.aoReceber(terminalId, (dados) => new Promise<void>((desenhou) => termo.write(dados, desenhou)));
     const dentro = termo.onData((dados) => void mao.terminal.escrever(terminalId, dados).catch(() => {}));
     const sino = termo.onBell(() => vigia?.campainha(this.bancada.agora()));
     this.paineis.set(terminalId, {
@@ -83,6 +87,15 @@ export class Telas {
         sino.dispose();
       },
     });
+  }
+
+  /** O terminal ocupa a caixa dele, e o programa recebe o tamanho novo. */
+  ajustar(terminalId: string): void {
+    const p = this.paineis.get(terminalId);
+    const novo = p?.termo.ajustar?.();
+    if (!p || !novo || (p.colunas === novo.colunas && p.linhas === novo.linhas)) return;
+    Object.assign(p, novo);
+    void this.bancada.mao.terminal.redimensionar(terminalId, novo.colunas, novo.linhas).catch(() => {});
   }
 
   /** Uma volta da leitura (a cada 2 s): estado de cada sessão de agente. */
@@ -117,6 +130,21 @@ export class Telas {
     this.pedidos.delete(sessao);
     this.avisar();
     return true;
+  }
+
+  /** O pedido inteiro para a CLI desta sessão, quando ela estiver pronta. Sair do app espera. */
+  entregar(sessao: string, texto: string, demorou?: () => void): Promise<Entrega> {
+    const terminal = this.bancada.sessao(sessao)?.terminal?.id;
+    if (!terminal) return Promise.resolve("saiu");
+    return entregar(texto, {
+      termo: () => {
+        const s = this.bancada.sessao(sessao);
+        return s?.terminal?.id === terminal && s.estado !== "encerrando" ? this.painel(terminal) : null;
+      },
+      escrever: (dados) => this.bancada.mao.terminal.escrever(terminal, dados),
+      esperar: (ms) => new Promise((r) => setTimeout(r, ms)),
+      demorou,
+    });
   }
 
   /** Digitar para a sessão só com a caixa vazia, como o Mac. */

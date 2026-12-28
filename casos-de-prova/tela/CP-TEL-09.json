@@ -1,0 +1,49 @@
+{
+  "id": "CP-TEL-09",
+  "contrato": "tela",
+  "familia": "cli",
+  "regra": "Codex pedindo permissão: o comando lido, também com mais de uma linha; Sempre nunca é oferecido pelo app, a resposta é na CLI",
+  "relogio": "2026-10-28T09:00:00-03:00",
+  "fuso": "America/Maceio",
+  "entrada": {
+    "leituras": [
+      {
+        "tela": "CP-TEL-09-a.txt",
+        "mudouHa": 3,
+        "vistaHa": 300,
+        "abertaHa": 900,
+        "cpu": 0.1,
+        "prontaHa": 900
+      },
+      {
+        "tela": "CP-TEL-09-b.txt",
+        "mudouHa": 3,
+        "vistaHa": 300,
+        "abertaHa": 900,
+        "cpu": 0.1,
+        "prontaHa": 900
+      }
+    ]
+  },
+  "esperado": {
+    "leituras": [
+      {
+        "estado": "pediu-permissao",
+        "tipo": "comando",
+        "texto": "rm -rf build",
+        "sempre": null,
+        "podeSempre": false,
+        "frase": "quer rodar rm -rf build"
+      },
+      {
+        "estado": "pediu-permissao",
+        "tipo": "comando",
+        "texto": "npm test -w pacotes/registro\nnpm run lint",
+        "sempre": null,
+        "podeSempre": false,
+        "frase": "quer rodar npm test -w pacotes/registro e mais 1 linha"
+      }
+    ]
+  },
+  "mac": "pendente: caso novo do P3 do instalável; a cópia do Mac ainda precisa ser puxada, com a regra do Codex"
+}

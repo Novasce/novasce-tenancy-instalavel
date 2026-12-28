@@ -13,7 +13,7 @@ use std::process::{Child, Command};
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
-use windows_sys::Win32::Foundation::{CloseHandle, HANDLE, INVALID_HANDLE_VALUE, STILL_ACTIVE};
+use windows_sys::Win32::Foundation::{CloseHandle, FILETIME, HANDLE, INVALID_HANDLE_VALUE, STILL_ACTIVE};
 use windows_sys::Win32::System::Console::{GenerateConsoleCtrlEvent, CTRL_BREAK_EVENT};
 use windows_sys::Win32::System::Diagnostics::ToolHelp::{
     CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, Thread32First, Thread32Next, PROCESSENTRY32W,
@@ -26,20 +26,20 @@ use windows_sys::Win32::System::JobObjects::{
     JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
 };
 use windows_sys::Win32::System::Threading::{
-    GetCurrentProcessId, GetExitCodeProcess, OpenProcess, OpenThread, ResumeThread, CREATE_NEW_PROCESS_GROUP,
-    CREATE_SUSPENDED, PROCESS_QUERY_LIMITED_INFORMATION, THREAD_SUSPEND_RESUME,
+    GetCurrentProcessId, GetExitCodeProcess, GetProcessTimes, OpenProcess, OpenThread, ResumeThread, CREATE_NEW_PROCESS_GROUP,
+    CREATE_SUSPENDED, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SET_QUOTA, PROCESS_TERMINATE, THREAD_SUSPEND_RESUME,
 };
 
-/// A marca que o app põe em toda sessão (a mesma do Linux e do Mac).
-pub const MARCA: &str = "TENANCY_SESSAO";
+pub use maos_comum::protocolo::MARCA;
 
 /// Quanto a sessão tem para sair sozinha depois do pedido (a mesma régua do CP-PRC-02).
 pub const PRAZO_PADRAO: Duration = Duration::from_secs(3);
 
 struct Job(HANDLE);
 
-// O handle do job é do processo inteiro; quem usa é a `SessaoNoJob`, uma thread por vez.
+// O handle do job é do processo inteiro, e as chamadas de job do Windows valem de qualquer thread.
 unsafe impl Send for Job {}
+unsafe impl Sync for Job {}
 
 impl Drop for Job {
     fn drop(&mut self) {
@@ -59,38 +59,101 @@ pub struct Encerramento {
     pub sobraram: u32,
 }
 
-/// Uma sessão com a árvore dela num job.
-pub struct SessaoNoJob {
+/// Os filhos que ainda não estão em `dentro`. O Windows reaproveita o pid e não corrige o pai de quem o perdeu: um
+/// programa alheio pode apontar para o pid da raiz. Filho de verdade nasceu depois do pai, e o pid do pai não é hoje de
+/// outro processo; na dúvida, fica de fora.
+pub fn filhos_de_verdade(dentro: &[(u32, Option<u64>)], tabela: &[Processo], nasceu: impl Fn(u32) -> Option<u64>) -> Vec<(u32, Option<u64>)> {
+    tabela
+        .iter()
+        .filter(|p| !dentro.iter().any(|(d, _)| *d == p.pid))
+        .filter_map(|p| {
+            let pai = dentro.iter().find(|(d, _)| *d == p.ppid)?.1?;
+            if nasceu(p.ppid).is_some_and(|hoje| hoje != pai) {
+                return None;
+            }
+            let filho = nasceu(p.pid)?;
+            (filho >= pai).then_some((p.pid, Some(filho)))
+        })
+        .collect()
+}
+
+/// A árvore de uma sessão: o job que segura todos os processos dela.
+pub struct Arvore {
     job: Job,
-    filho: Child,
-    raiz: u32,
 }
 
-/// O app e os pais dele nunca são alvo: o job que os contiver não é encerrado.
-pub fn pode_encerrar(pids_do_job: &[u32], eu: u32, pais: &[u32]) -> bool {
-    !pids_do_job.iter().any(|p| *p == eu || pais.contains(p))
-}
-
-impl SessaoNoJob {
-    /// Abre o comando com a marca da sessão, num grupo próprio e já dentro do job: nasce suspenso, entra no job e só
-    /// então anda, para nada da árvore escapar.
-    pub fn abrir(cmd: &mut Command, marca: &str) -> io::Result<Self> {
-        let job = criar_job()?;
-        cmd.env(MARCA, marca).creation_flags(CREATE_NEW_PROCESS_GROUP | CREATE_SUSPENDED);
-        let mut filho = cmd.spawn()?;
-        let raiz = filho.id();
-        let ok = unsafe { AssignProcessToJobObject(job.0, filho.as_raw_handle() as HANDLE) } != 0;
-        let falha = if !ok { Some(io::Error::last_os_error()) } else { retomar(raiz).err() };
-        if let Some(e) = falha {
-            let _ = filho.kill();
-            let _ = filho.wait();
-            return Err(e);
+impl Arvore {
+    /// Um job novo com um processo que já nasceu, e com quem ele já tiver aberto.
+    ///
+    /// O terminal (ConPTY, pelo `portable-pty`) não deixa nascer suspenso: entre o nascer e o entrar no job, a raiz
+    /// poderia abrir um filho de fora. Por isso, depois da raiz, os filhos que já existirem entram também, até não
+    /// aparecer nenhum novo. Dali em diante todo filho nasce dentro.
+    pub fn adotar(raiz: u32) -> io::Result<Self> {
+        let arvore = Arvore { job: criar_job()? };
+        // Quem abriu o terminal ainda segura o processo da raiz: o pid dela não volta como outro.
+        let hora = nasceu(raiz);
+        if let Err(e) = arvore.por(raiz, hora) {
+            // Um comando curto pode acabar antes de entrar: não há árvore para segurar, e a saída dele ainda vale.
+            return if vivo(raiz) { Err(e) } else { Ok(arvore) };
         }
-        Ok(SessaoNoJob { job, filho, raiz })
+        let mut dentro = vec![(raiz, hora)];
+        for _ in 0..10 {
+            let novos = filhos_de_verdade(&dentro, &listar(), nasceu);
+            if novos.is_empty() {
+                break;
+            }
+            for (p, hora) in novos {
+                // Quem já nasceu dentro do job, ou já saiu, não precisa entrar; quem virou outro processo entre a foto e
+                // agora, `por` recusa.
+                let _ = arvore.por(p, hora);
+                dentro.push((p, hora));
+            }
+        }
+        Ok(arvore)
     }
 
-    pub fn raiz(&self) -> u32 {
-        self.raiz
+    /// Põe o processo no job só se ele ainda é o que nasceu em `hora`. A conferência e a entrada são pelo mesmo
+    /// handle: enquanto ele está aberto, o Windows não dá o pid a outro.
+    fn por(&self, pid: u32, hora: Option<u64>) -> io::Result<()> {
+        let h = Aberto::abrir(pid, PROCESS_SET_QUOTA | PROCESS_TERMINATE | PROCESS_QUERY_LIMITED_INFORMATION)?;
+        if hora.is_none() || h.nasceu() != hora {
+            return Err(io::Error::new(io::ErrorKind::NotFound, "o pid já é de outro processo"));
+        }
+        if unsafe { AssignProcessToJobObject(self.job.0, h.0) } != 0 { Ok(()) } else { Err(io::Error::last_os_error()) }
+    }
+
+    /// Pede com `pedir` (chamado de novo no meio do caminho: a CLI de IA só sai no segundo Ctrl+C), espera até o
+    /// `prazo` e só então força. Recusa se o app estiver no job.
+    pub fn encerrar(&self, prazo: Duration, pedir: &dyn Fn()) -> io::Result<(bool, u32)> {
+        let eu = unsafe { GetCurrentProcessId() };
+        if !pode_encerrar(&self.pids(), eu, &pais_de(eu)) {
+            return Err(io::Error::new(io::ErrorKind::PermissionDenied, "o app está na árvore da sessão: não encerra"));
+        }
+        let inicio = Instant::now();
+        let segundo = prazo / 4;
+        let mut pedidos = 1;
+        pedir();
+        while inicio.elapsed() < prazo && self.vivos_ou_todos() > 0 {
+            if pedidos == 1 && inicio.elapsed() >= segundo {
+                pedidos = 2;
+                pedir();
+            }
+            sleep(Duration::from_millis(100));
+        }
+        Ok((self.forcar(), self.vivos()))
+    }
+
+    /// Encerra à força quem sobrou. Devolve se precisou.
+    pub fn forcar(&self) -> bool {
+        if self.vivos_ou_todos() == 0 {
+            return false;
+        }
+        unsafe { TerminateJobObject(self.job.0, 1) };
+        let ate = Instant::now() + Duration::from_secs(1);
+        while Instant::now() < ate && self.vivos() > 0 {
+            sleep(Duration::from_millis(20));
+        }
+        true
     }
 
     /// Os processos do job agora.
@@ -145,6 +208,51 @@ impl SessaoNoJob {
         } != 0;
         ok.then_some(info.ActiveProcesses)
     }
+}
+
+/// Uma sessão com a árvore dela num job.
+pub struct SessaoNoJob {
+    arvore: Arvore,
+    filho: Child,
+    raiz: u32,
+}
+
+/// O app e os pais dele nunca são alvo: o job que os contiver não é encerrado.
+pub fn pode_encerrar(pids_do_job: &[u32], eu: u32, pais: &[u32]) -> bool {
+    !pids_do_job.iter().any(|p| *p == eu || pais.contains(p))
+}
+
+impl SessaoNoJob {
+    /// Abre o comando com a marca da sessão, num grupo próprio e já dentro do job: nasce suspenso, entra no job e só
+    /// então anda, para nada da árvore escapar.
+    pub fn abrir(cmd: &mut Command, marca: &str) -> io::Result<Self> {
+        let arvore = Arvore { job: criar_job()? };
+        cmd.env(MARCA, marca).creation_flags(CREATE_NEW_PROCESS_GROUP | CREATE_SUSPENDED);
+        let mut filho = cmd.spawn()?;
+        let raiz = filho.id();
+        let ok = unsafe { AssignProcessToJobObject(arvore.job.0, filho.as_raw_handle() as HANDLE) } != 0;
+        let falha = if !ok { Some(io::Error::last_os_error()) } else { retomar(raiz).err() };
+        if let Some(e) = falha {
+            let _ = filho.kill();
+            let _ = filho.wait();
+            return Err(e);
+        }
+        Ok(SessaoNoJob { arvore, filho, raiz })
+    }
+
+    pub fn raiz(&self) -> u32 {
+        self.raiz
+    }
+
+    /// Os processos do job agora.
+    pub fn pids(&self) -> Vec<u32> {
+        self.arvore.pids()
+    }
+
+    /// Quantos processos do job estão vivos.
+    pub fn vivos(&self) -> u32 {
+        self.arvore.vivos()
+    }
 
     /// Pede, espera até `prazo` olhando a cada 100 ms e só então força. Recusa se o app estiver no job.
     pub fn encerrar(&mut self, prazo: Duration) -> io::Result<Encerramento> {
@@ -155,18 +263,10 @@ impl SessaoNoJob {
         }
         let inicio = Instant::now();
         let pediu = unsafe { GenerateConsoleCtrlEvent(CTRL_BREAK_EVENT, self.raiz) } != 0;
-        while inicio.elapsed() < prazo && self.vivos_ou_todos() > 0 {
+        while inicio.elapsed() < prazo && self.arvore.vivos_ou_todos() > 0 {
             sleep(Duration::from_millis(100));
         }
-        let mut forcou = false;
-        if self.vivos_ou_todos() > 0 {
-            forcou = true;
-            unsafe { TerminateJobObject(self.job.0, 1) };
-            let ate = Instant::now() + Duration::from_secs(1);
-            while Instant::now() < ate && self.vivos() > 0 {
-                sleep(Duration::from_millis(20));
-            }
-        }
+        let forcou = self.arvore.forcar();
         let _ = self.filho.wait();
         Ok(Encerramento { pediu, forcou, levou: inicio.elapsed(), sobraram: self.vivos() })
     }
@@ -265,16 +365,39 @@ pub fn pais_de(pid: u32) -> Vec<u32> {
     pais
 }
 
+/// Um processo aberto: o que se pergunta e o que se faz por aqui é sempre com o mesmo.
+struct Aberto(HANDLE);
+
+impl Drop for Aberto {
+    fn drop(&mut self) {
+        unsafe { CloseHandle(self.0) };
+    }
+}
+
+impl Aberto {
+    fn abrir(pid: u32, acesso: u32) -> io::Result<Self> {
+        let h = unsafe { OpenProcess(acesso, 0, pid) };
+        if h.is_null() { Err(io::Error::last_os_error()) } else { Ok(Aberto(h)) }
+    }
+
+    fn nasceu(&self) -> Option<u64> {
+        let zero = FILETIME { dwLowDateTime: 0, dwHighDateTime: 0 };
+        let (mut criado, mut saiu, mut nucleo, mut usuario) = (zero, zero, zero, zero);
+        let ok = unsafe { GetProcessTimes(self.0, &mut criado, &mut saiu, &mut nucleo, &mut usuario) } != 0;
+        ok.then(|| (u64::from(criado.dwHighDateTime) << 32) | u64::from(criado.dwLowDateTime))
+    }
+}
+
+/// Os 100 nanossegundos desde 1601 em que o processo nasceu: a identidade dele, junto com o pid.
+pub fn nasceu(pid: u32) -> Option<u64> {
+    Aberto::abrir(pid, PROCESS_QUERY_LIMITED_INFORMATION).ok()?.nasceu()
+}
+
 /// O processo ainda roda?
 pub fn vivo(pid: u32) -> bool {
-    let h = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid) };
-    if h.is_null() {
-        return false;
-    }
+    let Ok(h) = Aberto::abrir(pid, PROCESS_QUERY_LIMITED_INFORMATION) else { return false };
     let mut codigo = 0u32;
-    let ok = unsafe { GetExitCodeProcess(h, &mut codigo) } != 0;
-    unsafe { CloseHandle(h) };
-    ok && codigo == STILL_ACTIVE as u32
+    unsafe { GetExitCodeProcess(h.0, &mut codigo) != 0 && codigo == STILL_ACTIVE as u32 }
 }
 
 #[cfg(test)]
@@ -286,5 +409,40 @@ mod testes {
         assert!(!pode_encerrar(&[10, 20], 20, &[]));
         assert!(!pode_encerrar(&[10, 30], 20, &[30, 40]));
         assert!(pode_encerrar(&[10, 11], 20, &[30, 40]));
+    }
+
+    /// O pid trocou de dono entre a conferência e a entrada: o processo de agora fica fora do job e não cai com ele.
+    #[test]
+    fn pid_que_virou_outro_processo_nao_entra_no_job() {
+        let mut alheio = Command::new("ping").args(["-n", "60", "127.0.0.1"]).stdout(std::process::Stdio::null()).spawn().unwrap();
+        let hora = nasceu(alheio.id());
+        assert!(hora.is_some());
+        let arvore = Arvore { job: criar_job().unwrap() };
+        for velha in [hora.map(|h| h - 1), None] {
+            assert_eq!(arvore.por(alheio.id(), velha).unwrap_err().kind(), io::ErrorKind::NotFound);
+            assert_eq!(arvore.pids(), Vec::<u32>::new());
+        }
+        assert!(!arvore.forcar());
+        assert!(vivo(alheio.id()), "o processo alheio caiu com o job");
+        arvore.por(alheio.id(), hora).unwrap();
+        assert!(arvore.pids().contains(&alheio.id()));
+        arvore.forcar();
+        alheio.wait().unwrap();
+    }
+
+    #[test]
+    fn programa_alheio_com_o_pai_de_pid_reaproveitado_fica_de_fora() {
+        let p = |pid, ppid| Processo { pid, ppid, exe: "x".into() };
+        // O 30 nasceu antes da raiz: o pai dele era outro 10, que já morreu.
+        let tabela = [p(10, 1), p(20, 10), p(30, 10), p(40, 10)];
+        let hora = |pid| match pid {
+            20 => Some(200),
+            30 => Some(50),
+            _ => None,
+        };
+        assert_eq!(filhos_de_verdade(&[(10, Some(100))], &tabela, hora), vec![(20, Some(200))]);
+        // O 10 já é outro processo: os filhos de agora são do outro.
+        let trocado = |pid| if pid == 10 { Some(150) } else { hora(pid) };
+        assert_eq!(filhos_de_verdade(&[(10, Some(100))], &tabela, trocado), vec![]);
     }
 }

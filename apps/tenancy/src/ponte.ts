@@ -12,6 +12,20 @@ export function noTauri(): boolean {
   return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 }
 
+/** Um comando do Rust. O erro vem como texto e vira `Error`, para a tela mostrar a frase. */
+export async function chamar<T>(comando: string, args?: Record<string, unknown>): Promise<T> {
+  try {
+    return await invoke<T>(comando, args);
+  } catch (e) {
+    throw e instanceof Error ? e : new Error(String(e));
+  }
+}
+
+export async function novoCanal<T>(ouvir: (e: T) => void): Promise<unknown> {
+  const { Channel } = await import("@tauri-apps/api/core");
+  return new Channel<T>(ouvir);
+}
+
 export async function info(): Promise<Info> {
   if (!noTauri()) {
     const q = new URLSearchParams(location.search);

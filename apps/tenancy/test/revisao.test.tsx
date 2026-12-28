@@ -22,7 +22,7 @@ describe("revisão do PR", () => {
   it("comando livre roda inteiro no shell, sem exec na frente (ver o diff, ver os commits)", () => {
     const p = pedidoDeTerminal(
       { id: "s1", programa: "comando", pasta: REPO, comando: "git status; git --no-pager diff --stat; exec $SHELL -l" },
-      { shell: "/bin/bash", lang: "pt_BR.UTF-8", escuro: false, colunas: 80, linhas: 24 },
+      { shell: "/bin/bash", escuro: false, colunas: 80, linhas: 24 },
     );
     expect(p.args).toEqual(["-l", "-c", "git status; git --no-pager diff --stat; exec $SHELL -l"]);
   });
@@ -88,7 +88,7 @@ describe("revisão do PR", () => {
     });
     await m.clicar("Fechar a sessão");
     expect(b.sessao(s.id)!.terminal).not.toBeNull();
-    expect(b.sessao(s.id)!.pendencia).toEqual({ tipo: "encerrar" });
+    expect(b.sessao(s.id)!.pendencia).toEqual({ tipo: "encerrar", passagem: [] });
     b.mudarEstado(s.id, "encerrando");
     await act(async () => {
       m!.raiz.querySelector(`[data-sessao="${s.id}"]`)!.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true }));

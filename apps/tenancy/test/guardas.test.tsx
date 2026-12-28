@@ -57,8 +57,8 @@ async function abrir(c: Cena, ia: string, lugar: string) {
 describe("worktree ao abrir (CP-GIT-01, CP-GIT-02)", () => {
   it("segunda sessão num repo pergunta; worktree abre em .worktrees/sessao-N-dia com o exclude", async () => {
     const c = await cena();
-    await abrir(c, "codex", "atelie-site");
-    await abrir(c, "claude", "atelie-site");
+    await abrir(c, "ChatGPT", "atelie-site");
+    await abrir(c, "Claude", "atelie-site");
     expect(faixa(c, "worktree")).toContain("repos/atelie-site tem um codex aberto há 0 s. Abrir a nova em worktree?");
     await c.m.clicar("worktree");
     const nova = c.bancada.sessoes()[1];
@@ -71,8 +71,8 @@ describe("worktree ao abrir (CP-GIT-01, CP-GIT-02)", () => {
 
   it("mesma pasta abre ali; o brain nunca pergunta", async () => {
     const c = await cena({ repos: [repoNovo("Brain", { pasta: "/home/lia/Brain" }), repoNovo("atelie-site")] });
-    await abrir(c, "claude", "Brain");
-    await abrir(c, "claude", "Brain");
+    await abrir(c, "Claude", "Brain");
+    await abrir(c, "Claude", "Brain");
     expect(faixa(c, "worktree")).toBeNull();
     expect(c.bancada.sessoes()).toHaveLength(2);
     await abrir(c, "shell", "atelie-site");
@@ -112,7 +112,8 @@ describe("fechar o worktree (CP-GIT-03, 04, 05, 08)", () => {
     expect(c.mao.ensaio.repos[REPO].branches["sessao-1-2026-10-28"]).toBeDefined();
     await c.m.clicar("encerrar");
     expect(c.mao.ensaio.repos[REPO].branches["sessao-1-2026-10-28"]).toBeUndefined();
-    expect(c.bancada.sessoes()[0].terminal).toBeNull();
+    // A pasta saiu do disco: a sessão não fica na lista apontando para ela.
+    expect(c.bancada.sessoes()).toEqual([]);
   });
 
   it("arquivo solto sem commit: faixa SEM COMMIT, nada some", async () => {
@@ -211,7 +212,7 @@ describe("Trabalho fora da main (CP-GIT-09)", () => {
 describe("encerrar, sair e órfãos (CP-PRC-01 a 04)", () => {
   it("fechar um agente pergunta; encerrar manda HUP e TERM ao grupo e a linha fica encerrando", async () => {
     const c = await cena();
-    await abrir(c, "claude", "atelie-site");
+    await abrir(c, "Claude", "atelie-site");
     await c.m.clicar("Fechar a sessão");
     expect(faixa(c, "faixa")).toContain("Encerrar o Claude desta aba?");
     await c.m.clicar("encerrar");
@@ -226,13 +227,13 @@ describe("encerrar, sair e órfãos (CP-PRC-01 a 04)", () => {
 
   it("sair com agentes pergunta uma vez: Ficar não fecha nada", async () => {
     const c = await cena();
-    await abrir(c, "claude", "atelie-site");
-    await abrir(c, "codex", "atelie-api");
-    await abrir(c, "claude", "cadernos");
+    await abrir(c, "Claude", "atelie-site");
+    await abrir(c, "ChatGPT", "atelie-api");
+    await abrir(c, "Claude", "cadernos");
     await act(async () => {
       window.dispatchEvent(new CustomEvent("tenancy:sair"));
     });
-    expect(faixa(c, "sair")).toContain("Sair encerra 3 agentes: 2 Claude e 1 Codex.");
+    expect(faixa(c, "sair")).toContain("Sair encerra 3 agentes: 2 Claude e 1 ChatGPT.");
     expect(faixa(c, "sair")).toContain("Encerrar leva a sessão inteira de cada aba: a IA, os servidores dela e o shell.");
     await c.m.clicar("Ficar");
     expect(faixa(c, "sair")).toBeNull();
@@ -283,11 +284,11 @@ describe("retomar (decisão 11)", () => {
     expect(s1.terminal).not.toBeNull();
     expect([s2, s3, s4, s5].every((s) => s.terminal === null)).toBe(true);
     await clicarSessao(c, "Peça s2");
-    expect(faixa(c, "faixa")).toContain("claude · fechada há 4 min, quando o app fechou. Retomar devolve a conversa onde estava.");
+    expect(faixa(c, "faixa")).toContain("Claude · fechada há 4 min, quando o app fechou. Retomar devolve a conversa onde estava.");
     await clicarSessao(c, "Peça s4");
-    expect(faixa(c, "faixa")).toContain("agy em Brain veio de volta. Abrir de novo?");
+    expect(faixa(c, "faixa")).toContain("Gemini em Brain veio de volta. Abrir de novo?");
     await clicarSessao(c, "Peça s5");
-    expect(faixa(c, "faixa")).toContain("claude em Brain veio de volta. Abrir de novo?");
+    expect(faixa(c, "faixa")).toContain("Claude em Brain veio de volta. Abrir de novo?");
     await clicarSessao(c, "Peça s2");
     await c.m.clicar("retomar onde parou");
     expect(c.mao.ensaio.terminais().at(-1)!.pedido.args).toEqual(["-l", "-c", "exec claude --continue"]);

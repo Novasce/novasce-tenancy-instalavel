@@ -20,6 +20,14 @@ tauri = { version = "2", features = [] }
 tauri-plugin-opener = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+tauri-plugin-single-instance = "2"
+rusqlite = { version = "0.37", features = ["bundled"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+maos-host = { path = "../../../crates/maos-host" }
+
+[target.'cfg(windows)'.dependencies]
+maos-windows = { path = "../../../crates/maos-windows" }
 
 [profile.release]
 lto = "thin"

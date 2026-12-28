@@ -3,7 +3,7 @@
 import { protegidos, type MaoDeProcessos, type Processo } from "@novasce/sessoes";
 import type { MaoDoHost } from "../mao/tipos";
 
-export function maoDeProcessosDe(mao: MaoDoHost, esperar: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms))): MaoDeProcessos {
+export function maoDeProcessosDe(mao: MaoDoHost, esperar?: (ms: number) => Promise<void>): MaoDeProcessos {
   let ultima: Processo[] = [];
   const inicioDe = (pid: number) => ultima.find((p) => p.pid === pid)?.inicio;
   return {
@@ -19,7 +19,8 @@ export function maoDeProcessosDe(mao: MaoDoHost, esperar: (ms: number) => Promis
       const inicio = inicioDe(pid);
       if (inicio !== undefined) await mao.processos.sinal([{ pid, inicio }], sinal);
     },
-    esperar,
+    // Quem traz a espera traz o tempo de mentira junto: aí o prazo conta as esperas.
+    ...(esperar ? { esperar } : { esperar: (ms: number) => new Promise<void>((r) => setTimeout(r, ms)), agora: () => performance.now() }),
   };
 }
 

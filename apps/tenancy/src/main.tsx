@@ -5,8 +5,21 @@ import { rodarAutoteste } from "./autoteste/roteiro";
 import { criarTerminalXterm } from "./bancada/terminal";
 import { preferenciasDoNavegador } from "./casca/preferencias";
 import { maoDoApp } from "./mao";
-import { imprimirESair, info, ouvirNavegacaoDosAgentes } from "./ponte";
+import { EstadoDaTela } from "./casca/estado";
+import { Bancada } from "./bancada/bancada";
+import { imprimirESair, info, noTauri, ouvirNavegacaoDosAgentes } from "./ponte";
 import "./estilo.css";
+
+/** Recarregar a tela fecharia as sessões sem perguntar: a tecla e o menu do navegador não valem aqui. */
+function semRecarregar() {
+  window.addEventListener("keydown", (e) => {
+    // Dentro do terminal o Ctrl+R é da CLI: o xterm já o levou e impediu o do navegador.
+    if (e.key === "F5" || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "r")) e.preventDefault();
+  });
+  window.addEventListener("contextmenu", (e) => {
+    if (!(e.target as Element | null)?.closest?.("input, textarea, .xterm")) e.preventDefault();
+  });
+}
 
 async function iniciar() {
   const i = await info();
@@ -18,11 +31,24 @@ async function iniciar() {
     return;
   }
   void ouvirNavegacaoDosAgentes();
-  createRoot(document.getElementById("raiz")!).render(
-    <StrictMode>
-      <App mao={maoDoApp()} preferencias={preferenciasDoNavegador()} />
-    </StrictMode>,
-  );
+  if (noTauri()) semRecarregar();
+  const raiz = createRoot(document.getElementById("raiz")!);
+  const abrir = async () => {
+    try {
+      const { mao, banco, aviso } = await maoDoApp();
+      const bancada = new Bancada(mao, undefined, banco);
+      if (aviso) bancada.recado(aviso, true);
+      raiz.render(
+        <StrictMode>
+          <App mao={mao} bancada={bancada} preferencias={preferenciasDoNavegador()} />
+        </StrictMode>,
+      );
+    } catch (e) {
+      const texto = e instanceof Error ? e.message : String(e);
+      raiz.render(<EstadoDaTela estado="erro" titulo="O Tenancy não abriu" texto={`${texto[0].toUpperCase()}${texto.slice(1)}.`} acao={{ rotulo: "Tentar de novo", fazer: () => void abrir() }} />);
+    }
+  };
+  await abrir();
 }
 
 void iniciar();

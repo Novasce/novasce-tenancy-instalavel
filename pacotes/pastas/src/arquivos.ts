@@ -4,19 +4,29 @@ export interface Entrada {
   pasta: boolean;
 }
 
+/**
+ * A mão responde já (na memória) ou depois (a de verdade fala com o host): quem
+ * usa sempre espera com `await`.
+ */
+type Talvez<T> = T | Promise<T>;
+
 export interface Arquivos {
   /** As entradas diretas de uma pasta; pasta que não existe dá lista vazia. */
-  listar(pasta: string): Entrada[];
-  /** O texto do arquivo, ou null quando ele não existe. */
-  ler(caminho: string): string | null;
+  listar(pasta: string): Talvez<Entrada[]>;
   /** Arquivo ou pasta existe. */
-  existe(caminho: string): boolean;
-  gravar(caminho: string, texto: string): void;
-  apagar(caminho: string): void;
+  existe(caminho: string): Talvez<boolean>;
+  /** O caminho com os atalhos resolvidos, para comparar pastas; nunca para decidir o que ler ou gravar. */
+  caminhoReal(caminho: string): Talvez<string>;
+  // Tudo o que lê ou muda leva a raiz autorizada (as notas, a pasta da sessão), e
+  // falha com `ForaDaRaiz` quando um atalho leva para fora dela. Conferir e fazer é
+  // um pedido só, na mão: conferir aqui e fazer depois deixaria trocar o atalho no meio.
+  /** O texto do arquivo, ou null quando ele não existe. */
+  lerDentro(raiz: string, caminho: string): Talvez<string | null>;
+  /** Troca o arquivo só se o texto dele ainda é `antes` (null: ele não existe). Devolve se trocou. */
+  trocarDentro(raiz: string, caminho: string, antes: string | null, depois: string): Talvez<boolean>;
+  apagarDentro(raiz: string, caminho: string): Talvez<void>;
   /** Move arquivo ou pasta; cria a pasta de destino; nunca sobrescreve (erro se o destino existe). */
-  mover(origem: string, destino: string): void;
-  /** O caminho com os atalhos (links simbólicos) resolvidos. */
-  caminhoReal(caminho: string): string;
+  moverDentro(raiz: string, origem: string, destino: string): Talvez<void>;
 }
 
 export interface OpcoesDaMemoria {
@@ -24,9 +34,32 @@ export interface OpcoesDaMemoria {
   falhaAoMover?: boolean;
 }
 
+/** Um atalho no caminho leva para fora da pasta autorizada. Nada foi lido nem mudado. */
+export class ForaDaRaiz extends Error {
+  constructor(caminho: string) {
+    super(`${caminho.slice(caminho.lastIndexOf("/") + 1)} é um atalho para fora das notas`);
+  }
+}
+
+/**
+ * Muda um arquivo que outro também pode estar mudando: lê, calcula e troca só se
+ * ninguém gravou no meio; senão, começa de novo do texto novo. `mudar` devolve o
+ * texto inteiro, ou null para não mexer. Devolve se mudou.
+ */
+export async function alterarDentro(arquivos: Arquivos, raiz: string, caminho: string, mudar: (texto: string | null) => string | null): Promise<boolean> {
+  for (let vez = 0; vez < 50; vez++) {
+    const antes = await arquivos.lerDentro(raiz, caminho);
+    const depois = mudar(antes);
+    if (depois === null) return false;
+    if (await arquivos.trocarDentro(raiz, caminho, antes, depois)) return true;
+  }
+  throw new Error("outro programa não para de gravar neste arquivo");
+}
+
 /**
  * Arquivos na memória para os testes. Chave terminada em "/" é pasta vazia; `links` leva o
- * caminho do atalho ao caminho real.
+ * caminho do atalho ao caminho real. `ler`, `gravar`, `apagar` e `mover` são só do teste,
+ * para montar e olhar a cena: o app só vê `Arquivos`.
  */
 export class ArquivosNaMemoria implements Arquivos {
   private arquivos = new Map<string, string>();
@@ -62,10 +95,12 @@ export class ArquivosNaMemoria implements Arquivos {
   }
 
   ler(caminho: string): string | null {
-    return this.arquivos.get(caminho) ?? null;
+    return this.arquivos.get(this.caminhoReal(caminho)) ?? null;
   }
 
   existe(caminho: string): boolean {
+    if (caminho in this.links) return true;
+    caminho = this.caminhoReal(caminho);
     if (this.arquivos.has(caminho) || this.pastasVazias.has(caminho)) return true;
     const prefixo = caminho + "/";
     for (const c of this.arquivos.keys()) if (c.startsWith(prefixo)) return true;
@@ -100,6 +135,38 @@ export class ArquivosNaMemoria implements Arquivos {
         this.pastasVazias.add(novo);
       }
     }
+  }
+
+  private dentro(raiz: string, caminho: string): string {
+    const real = this.caminhoReal(caminho);
+    if (!real.startsWith(this.caminhoReal(raiz).replace(/\/+$/, "") + "/")) throw new ForaDaRaiz(caminho);
+    return real;
+  }
+
+  /** O lugar de um nome: os atalhos valem até a pasta dele; o próprio nome fica. */
+  private lugarDentro(raiz: string, caminho: string): string {
+    const barra = caminho.lastIndexOf("/");
+    const pai = caminho.slice(0, barra);
+    return (pai === raiz ? this.caminhoReal(pai) : this.dentro(raiz, pai)) + caminho.slice(barra);
+  }
+
+  lerDentro(raiz: string, caminho: string): string | null {
+    return this.existe(caminho) ? this.ler(this.dentro(raiz, caminho)) : null;
+  }
+
+  trocarDentro(raiz: string, caminho: string, antes: string | null, depois: string): boolean {
+    const real = this.dentro(raiz, caminho);
+    if (this.ler(real) !== antes) return false;
+    this.gravar(real, depois);
+    return true;
+  }
+
+  apagarDentro(raiz: string, caminho: string): void {
+    this.apagar(this.lugarDentro(raiz, caminho));
+  }
+
+  moverDentro(raiz: string, origem: string, destino: string): void {
+    this.mover(this.lugarDentro(raiz, origem), this.lugarDentro(raiz, destino));
   }
 
   caminhoReal(caminho: string): string {

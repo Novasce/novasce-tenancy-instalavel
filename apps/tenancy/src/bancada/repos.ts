@@ -9,6 +9,12 @@ export async function temGit(mao: MaoDoHost, pasta: string): Promise<boolean> {
   return (await mao.git(pasta, ["rev-parse", "--show-toplevel"])).codigo === 0;
 }
 
+/** A pasta `.git` comum: a mesma na raiz, numa subpasta e em cada worktree do repositório. */
+export async function repositorioDe(mao: MaoDoHost, pasta: string): Promise<string> {
+  const s = await mao.git(pasta, ["rev-parse", "--path-format=absolute", "--git-common-dir"]);
+  return (s.codigo === 0 && s.saida.trim()) || pasta;
+}
+
 /** A principal do repositório: main, depois master; null sem nenhuma. */
 export async function principalDe(mao: MaoDoHost, repo: string): Promise<string | null> {
   for (const nome of ["main", "master"]) {
@@ -70,6 +76,19 @@ export async function retratoDaMescla(
 export async function remotoDe(mao: MaoDoHost, repo: string): Promise<string | null> {
   const s = await mao.git(repo, ["remote", "get-url", "origin"]);
   return s.codigo === 0 ? s.saida.trim() : null;
+}
+
+/** Todos os endereços para onde o `git push origin` manda, já com o `pushurl` e as trocas do config. */
+export async function enviosDe(mao: MaoDoHost, repo: string): Promise<string[]> {
+  const s = await mao.git(repo, ["remote", "get-url", "--push", "--all", "origin"]);
+  return s.codigo === 0 ? linhas(s.saida).map((l) => l.trim()) : [];
+}
+
+/** O commit de uma branch pelo identificador: só letra e número, serve em qualquer shell. */
+export async function commitDaBranch(mao: MaoDoHost, repo: string, branch: string): Promise<string | null> {
+  const s = await mao.git(repo, ["rev-parse", "--verify", "--quiet", `refs/heads/${branch}`]);
+  const id = s.saida.trim();
+  return s.codigo === 0 && /^[0-9a-f]{40,64}$/.test(id) ? id : null;
 }
 
 /** As branches de sessão com a conta de commits fora da principal, a data e o assunto. */

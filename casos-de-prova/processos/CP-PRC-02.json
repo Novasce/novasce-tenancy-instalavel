@@ -2,7 +2,7 @@
   "id": "CP-PRC-02",
   "contrato": "processos",
   "familia": "instalavel",
-  "regra": "Pedir com HUP e TERM, esperar até 3 s olhando a cada 100 ms, e só então forçar; quem nasceu no meio também recebe",
+  "regra": "Pedir com HUP e TERM, esperar até 3 s olhando a cada 100 ms, e só então forçar; quem nasceu no meio também recebe; o filho de um pid reaproveitado, nunca",
   "relogio": "2026-10-28T09:00:00-03:00",
   "fuso": "America/Maceio",
   "entrada": {
@@ -18,6 +18,15 @@
         "raizes": [{ "pid": 100, "inicio": "2026-10-28T08:00:00-03:00" }],
         "processos": [
           { "pid": 100, "ppid": 90, "pgid": 100, "sid": 100, "inicio": "2026-10-28T08:00:00-03:00", "ignora": [] }
+        ]
+      },
+      {
+        "raizes": [{ "pid": 100, "inicio": "2026-10-28T08:00:00-03:00" }],
+        "processos": [
+          { "pid": 100, "ppid": 90, "pgid": 100, "sid": 100, "inicio": "2026-10-28T08:00:00-03:00", "ignora": ["HUP", "TERM"] },
+          { "pid": 101, "ppid": 100, "pgid": 101, "sid": 101, "inicio": "2026-10-28T08:10:00-03:00", "ignora": [] },
+          { "pid": 101, "ppid": 1, "pgid": 101, "sid": 101, "inicio": "2026-10-28T09:00:01-03:00", "nasceEm": 1000, "ignora": ["HUP", "TERM"] },
+          { "pid": 300, "ppid": 101, "pgid": 300, "sid": 300, "inicio": "2026-10-28T09:00:02-03:00", "nasceEm": 2000, "ignora": ["HUP", "TERM"] }
         ]
       }
     ]
@@ -41,6 +50,16 @@
           { "em": 0, "grupo": 100, "sinal": "TERM" }
         ],
         "resultado": { "alvos": 1, "precisouDoKill": false, "sobrou": [] }
+      },
+      {
+        "sinais": [
+          { "em": 0, "grupo": 100, "sinal": "HUP" },
+          { "em": 0, "grupo": 101, "sinal": "HUP" },
+          { "em": 0, "grupo": 100, "sinal": "TERM" },
+          { "em": 0, "grupo": 101, "sinal": "TERM" },
+          { "em": 3000, "grupo": 100, "sinal": "KILL" }
+        ],
+        "resultado": { "alvos": 2, "precisouDoKill": true, "sobrou": [] }
       }
     ]
   },

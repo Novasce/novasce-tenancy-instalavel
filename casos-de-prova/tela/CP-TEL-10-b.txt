@@ -1,0 +1,36 @@
+ 
+  >_ OpenAI Codex (v0.172.0)
+     ~/Ateliê de exemplo
+  permissions: YOLO mode
+ 
+ 
+› Explique o plano da semana
+ 
+ 
+• O servidor segue ao fundo.
+ 
+  Worked for 16s • 06:14                                                                            
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+  1 background terminal running · /ps to view · /stop to close
+ 
+ 
+› Ask Codex to do anything
+ 
+  modelo-de-exemplo default · ~/Ateliê de exemplo · Explique o plano da semana
+  ← for agents · ? for shortcuts                                           ⚠ 1 warning · f2 to view

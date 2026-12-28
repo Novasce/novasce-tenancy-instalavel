@@ -1,8 +1,7 @@
-# Tenancy: RASCUNHO do pacote do caminho A (tudo em Flatpak), canal teste.
-# As permissões são as da sonda; a Parte F confirma ou troca pelo resultado
-# dos portões G1 a G9 (no caminho B entra o socket do ajudante; no C, este
-# arquivo não é usado). O CI só monta o .flatpak de teste, à mão
-# (.github/workflows/pacote-linux-teste.yml), sem assinar e sem publicar.
+# Tenancy: o pacote do caminho B (o app em Flatpak e o ajudante no sistema), canal
+# teste. O app chama o ajudante pelo flatpak-spawn: o da imagem do sistema ou o
+# que vai aqui, em /app/libexec/maos-host. O CI só monta o .flatpak de teste, à
+# mão (.github/workflows/pacote-linux-teste.yml), sem assinar e sem publicar.
 id: com.novasce.Tenancy
 runtime: org.gnome.Platform
 runtime-version: '51'
@@ -19,6 +18,8 @@ finish-args:
   - --device=dri
   # flatpak-spawn --host: a CLI de IA, o git e os processos da pessoa rodam no sistema
   - --talk-name=org.freedesktop.Flatpak
+  # um app por pessoa: abrir de novo traz a janela que já está aberta
+  - --own-name=org.com_novasce_Tenancy.SingleInstance
   # chaveiro do sistema, onde o Novasce OS guarda o login
   - --talk-name=org.freedesktop.secrets
   - --filesystem=~/Brain
@@ -40,6 +41,12 @@ modules:
       - npm ci --no-audit --no-fund
       - cd apps/tenancy && npx tauri build --no-bundle --ci
       - install -Dm755 target/release/novasce-tenancy /app/bin/novasce-tenancy
+      # O ajudante roda no sistema da pessoa, com a libc dele: vai estático (crt-static).
+      # O --target separa os programas de montagem, que não aceitam a opção.
+      - RUSTFLAGS="-C target-feature=+crt-static" cargo build --locked --release -p maos-host --target "$(uname -m)-unknown-linux-gnu"
+      - install -Dm755 "target/$(uname -m)-unknown-linux-gnu/release/maos-host" /app/libexec/maos-host
+      # Se saiu preso à libc do pacote, a montagem para aqui.
+      - test -z "$(readelf -l /app/libexec/maos-host | grep INTERP)"
       - install -Dm644 flatpak/com.novasce.Tenancy.desktop /app/share/applications/com.novasce.Tenancy.desktop
       - install -Dm644 flatpak/com.novasce.Tenancy.metainfo.xml /app/share/metainfo/com.novasce.Tenancy.metainfo.xml
       - install -Dm644 flatpak/com.novasce.TenancySonda.png /app/share/icons/hicolor/256x256/apps/com.novasce.Tenancy.png

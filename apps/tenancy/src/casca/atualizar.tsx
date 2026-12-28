@@ -1,5 +1,5 @@
 // Atualizar sem fechar (UC50): a tela de impacto antes de reabrir. O app
-// aberto nunca fecha sozinho; quem dispara depende do caminho (Parte F).
+// aberto nunca fecha sozinho; quem dispara é a atualização de cada sistema (passo da conta e do canal).
 import type { Bancada } from "../bancada/bancada";
 import { nomeDaPasta } from "../bancada/bancada";
 import { temGit } from "../bancada/repos";

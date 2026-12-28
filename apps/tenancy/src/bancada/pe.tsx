@@ -11,7 +11,7 @@ function lista(itens: string[]): string {
 
 /** "Sair encerra 3 agentes: 2 Claude e 1 Codex.", ou null sem agente aberto. */
 export function perguntaDeSair(bancada: Bancada): string | null {
-  const agentes = bancada.abertas().filter((s) => NOME_DO_PROGRAMA[s.programa]);
+  const agentes = bancada.abertas().filter((s) => s.terminal && NOME_DO_PROGRAMA[s.programa]);
   if (!agentes.length) return null;
   if (agentes.length === 1) return `Sair encerra o ${NOME_DO_PROGRAMA[agentes[0].programa]} que está aberto.`;
   const contagem = new Map<string, number>();
@@ -31,6 +31,24 @@ export function FaixaDeSair(p: { texto: string; ficar: () => void; sair: () => v
       </button>
       <button type="button" className="primario" onClick={p.sair}>
         Encerrar e sair
+      </button>
+    </div>
+  );
+}
+
+/** A última gravação falhou: a pessoa escolhe, em vez de perder a lista calada. */
+export function FaixaDoNaoGravou(p: { motivo: string; tentar: () => void; sair: () => void }) {
+  return (
+    <div className="faixa-do-pe" data-regiao="nao-gravou">
+      <div className="textos">
+        <strong>A lista das sessões não foi gravada.</strong>
+        <span className="explica">{`${p.motivo}. Sair sem gravar perde o que mudou na lista por último.`}</span>
+      </div>
+      <button type="button" className="secundario" onClick={p.sair}>
+        Sair sem gravar
+      </button>
+      <button type="button" className="primario" onClick={p.tentar}>
+        Tentar de novo
       </button>
     </div>
   );

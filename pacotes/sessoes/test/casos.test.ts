@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   alvos,
   aoFechar,
+  destinoDoPR,
   enderecoDoPR,
   decidirMescla,
   encerrar,
@@ -64,12 +65,12 @@ function ler(caso: Caso, l: LeituraDoCaso) {
 
 describe("casos de prova das sessões", () => {
   it("todos os casos das pastas estão aqui", () => {
-    expect(tela.map((c) => c.id)).toEqual(idsEsperados("CP-TEL-", 6));
+    expect(tela.map((c) => c.id)).toEqual(idsEsperados("CP-TEL-", 10));
     expect(git.map((c) => c.id)).toEqual(idsEsperados("CP-GIT-", 9));
     expect(processos.map((c) => c.id)).toEqual(idsEsperados("CP-PRC-", 4));
   });
 
-  for (const id of ["CP-TEL-01", "CP-TEL-02", "CP-TEL-03", "CP-TEL-04", "CP-TEL-06"]) {
+  for (const id of ["CP-TEL-01", "CP-TEL-02", "CP-TEL-03", "CP-TEL-04", "CP-TEL-06", "CP-TEL-07", "CP-TEL-08", "CP-TEL-10"]) {
     it(`${id} leitura da tela`, () => {
       const c = por[id];
       const lidas = c.entrada.leituras.map((l: LeituraDoCaso) => {
@@ -86,6 +87,16 @@ describe("casos de prova das sessões", () => {
       expect(lidas).toEqual(c.esperado.leituras);
     });
   }
+
+  it("CP-TEL-09 pedido de permissão do Codex", () => {
+    const c = por["CP-TEL-09"];
+    const lidas = c.entrada.leituras.map((l: LeituraDoCaso) => {
+      const pedido = lerPedido(textoDa(l.tela))!;
+      return { estado: ler(c, l).estado.estado, tipo: pedido.tipo, texto: pedido.texto, sempre: pedido.sempre, podeSempre: podeSempre(pedido), frase: pedido.frase };
+    });
+    expect(lidas).toEqual(c.esperado.leituras);
+    for (const t of ["CP-TEL-07-a.txt", "CP-TEL-08-a.txt"]) expect(lerPedido(textoDa(t))).toBeNull();
+  });
 
   it("CP-TEL-05 pedido de permissão", () => {
     const c = por["CP-TEL-05"];
@@ -146,6 +157,8 @@ describe("casos de prova das sessões", () => {
     const enderecos = c.entrada.remotos.map((r: string) => enderecoDoPR(r, c.entrada.principal, c.entrada.branch));
     expect(enderecos).toEqual(c.esperado.enderecos);
     for (const e of enderecos) if (e) expect(e).not.toMatch(/@|credencial/);
+    const destinos = c.entrada.envios.map((e: { leitura: string; envios: string[] }) => destinoDoPR(e.leitura, e.envios, c.entrada.principal, c.entrada.branch));
+    expect(destinos).toEqual(c.esperado.destinos);
   });
 
   it("CP-GIT-09 trabalho fora da main", () => {
@@ -203,11 +216,12 @@ interface ProcessoDeMentira extends Processo {
 
 function maoDeMentira(lista: ProcessoDeMentira[]): MaoDeProcessos & { sinais: { em: number; grupo?: number; pid?: number; sinal: Sinal }[] } {
   let agora = 0;
-  const mortos = new Set<number>();
+  // Pelo processo, não pelo pid: o caso reaproveita um.
+  const mortos = new Set<ProcessoDeMentira>();
   const sinais: { em: number; grupo?: number; pid?: number; sinal: Sinal }[] = [];
-  const vivos = () => lista.filter((p) => !mortos.has(p.pid) && (p.nasceEm ?? 0) <= agora);
+  const vivos = () => lista.filter((p) => !mortos.has(p) && (p.nasceEm ?? 0) <= agora);
   const receber = (p: ProcessoDeMentira, s: Sinal) => {
-    if (s === "KILL" || !p.ignora.includes(s)) mortos.add(p.pid);
+    if (s === "KILL" || !p.ignora.includes(s)) mortos.add(p);
   };
   return {
     sinais,

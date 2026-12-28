@@ -1,4 +1,4 @@
-import type { Arquivos } from "./arquivos";
+import { ForaDaRaiz, type Arquivos } from "./arquivos";
 import { dobrar, juntar, lerLeia, secao, type Leia } from "./leia";
 import { compararNomes, moverSemSobrescrever, desfazerMover, pastasEm } from "./nome";
 
@@ -19,17 +19,32 @@ export interface PastaParaContinuar {
 export const HISTORICO = 60;
 
 /** Caminho absoluto, sem "~", sem barra no fim e com os atalhos resolvidos. */
-export function normalizarPasta(arquivos: Arquivos, caminho: string, home: string): string {
+export async function normalizarPasta(arquivos: Arquivos, caminho: string, home: string): Promise<string> {
   let p = caminho === "~" ? home : caminho.startsWith("~/") ? home + caminho.slice(1) : caminho;
-  p = arquivos.caminhoReal(p);
+  p = await arquivos.caminhoReal(p);
   while (p.length > 1 && p.endsWith("/")) p = p.slice(0, -1);
   return p;
 }
 
-export function listarParaContinuar(arquivos: Arquivos, brains: string[], home: string) {
+/** O texto, ou null quando falta ou quando um atalho leva para fora de `raiz`. */
+export async function textoOuNada(arquivos: Arquivos, raiz: string, caminho: string): Promise<string | null> {
+  try {
+    return await arquivos.lerDentro(raiz, caminho);
+  } catch (e) {
+    if (e instanceof ForaDaRaiz) return null;
+    throw e;
+  }
+}
+
+/** O LEIA de uma pasta; o que falta ou aponta para fora do brain conta como vazio. */
+export async function lerLeiaDaPasta(arquivos: Arquivos, brain: string, pasta: string): Promise<Leia> {
+  return lerLeia((await textoOuNada(arquivos, brain, `${pasta}/LEIA.txt`)) ?? "");
+}
+
+export async function listarParaContinuar(arquivos: Arquivos, brains: string[], home: string) {
   const unicos: string[] = [];
   for (const b of brains) {
-    const n = normalizarPasta(arquivos, b, home);
+    const n = await normalizarPasta(arquivos, b, home);
     if (!unicos.includes(n)) unicos.push(n);
   }
   const item = (brain: string, estado: EstadoDaPasta, nome: string): PastaParaContinuar => ({
@@ -43,12 +58,12 @@ export function listarParaContinuar(arquivos: Arquivos, brains: string[], home: 
   const continuados: PastaParaContinuar[] = [];
   const emEspera: PastaParaContinuar[] = [];
   for (const brain of unicos) {
-    for (const nome of pastasEm(arquivos, `${brain}/continuar/a-continuar`)) aContinuar.push(item(brain, "a-continuar", nome));
-    for (const nome of pastasEm(arquivos, `${brain}/continuar/continuados`).slice(-HISTORICO))
+    for (const nome of await pastasEm(arquivos, `${brain}/continuar/a-continuar`)) aContinuar.push(item(brain, "a-continuar", nome));
+    for (const nome of (await pastasEm(arquivos, `${brain}/continuar/continuados`)).slice(-HISTORICO))
       continuados.push(item(brain, "continuados", nome));
-    for (const nome of pastasEm(arquivos, `${brain}/continuar/em-espera`)) {
+    for (const nome of await pastasEm(arquivos, `${brain}/continuar/em-espera`)) {
       const p = item(brain, "em-espera", nome);
-      p.ondeParou = ondeParou(lerLeia(arquivos.ler(`${p.caminho}/LEIA.txt`) ?? ""));
+      p.ondeParou = ondeParou(await lerLeiaDaPasta(arquivos, brain, p.caminho));
       emEspera.push(p);
     }
   }
@@ -211,7 +226,7 @@ function bytesUtf8(texto: string): number {
   return n;
 }
 
-export type MotivoDeNaoAbrir = "sem-prompt" | "prompt-grande" | "cli-ausente" | "nao-moveu" | "sessao-falhou";
+export type MotivoDeNaoAbrir = "sem-prompt" | "prompt-fora" | "prompt-grande" | "cli-ausente" | "nao-moveu" | "sessao-falhou";
 
 export interface ResultadoDeAbrir {
   abriu: boolean;
@@ -236,13 +251,19 @@ export async function abrirPasta(
     iniciar: (prompt: string) => Promise<boolean>;
   },
 ): Promise<ResultadoDeAbrir> {
-  const prompt = arquivos.ler(`${p.pasta}/prompt.txt`) ?? "";
+  let prompt: string;
+  try {
+    prompt = (await arquivos.lerDentro(p.brain, `${p.pasta}/prompt.txt`)) ?? "";
+  } catch (e) {
+    if (e instanceof ForaDaRaiz) return { abriu: false, motivo: "prompt-fora", pasta: p.pasta };
+    throw e;
+  }
   if (!prompt) return { abriu: false, motivo: "sem-prompt", pasta: p.pasta };
   if (bytesUtf8(prompt) > LIMITE_DO_PROMPT) return { abriu: false, motivo: "prompt-grande", pasta: p.pasta };
   if (!(await p.cliExiste().catch(() => false))) return { abriu: false, motivo: "cli-ausente", pasta: p.pasta, ficha: true };
   let destino: string;
   try {
-    destino = moverSemSobrescrever(arquivos, p.pasta, `${p.brain}/continuar/continuados`);
+    destino = await moverSemSobrescrever(arquivos, p.brain, p.pasta, `${p.brain}/continuar/continuados`);
   } catch {
     return { abriu: false, motivo: "nao-moveu", pasta: p.pasta };
   }
@@ -250,7 +271,7 @@ export async function abrirPasta(
   const texto = `(O ${p.app} já moveu esta pasta para ${relativo}/: o primeiro passo está feito.)\n\n${prompt}`;
   if (await p.iniciar(texto).catch(() => false)) return { abriu: true, pasta: destino };
   try {
-    desfazerMover(arquivos, destino, p.pasta);
+    await desfazerMover(arquivos, p.brain, destino, p.pasta);
     return { abriu: false, motivo: "sessao-falhou", pasta: p.pasta };
   } catch {
     return { abriu: false, motivo: "sessao-falhou", pasta: destino };
@@ -258,6 +279,6 @@ export async function abrirPasta(
 }
 
 /** Copiar o prompt não move a pasta. */
-export function copiarPrompt(arquivos: Arquivos, pasta: string): string {
-  return arquivos.ler(`${pasta}/prompt.txt`) ?? "";
+export async function copiarPrompt(arquivos: Arquivos, brain: string, pasta: string): Promise<string> {
+  return (await arquivos.lerDentro(brain, `${pasta}/prompt.txt`)) ?? "";
 }

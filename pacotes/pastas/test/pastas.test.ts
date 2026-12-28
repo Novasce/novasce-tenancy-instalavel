@@ -3,6 +3,7 @@ import {
   ArquivosNaMemoria,
   PRAZO_DA_AJUDA_MS,
   abrirPasta,
+  alterarDentro,
   avisoDaAbertura,
   blocosDaMensagem,
   cobrar,
@@ -49,16 +50,16 @@ const hoje = (c: Caso, relogio = c.relogio) => hojeNoFuso(relogio, c.fuso);
 
 describe("casos de prova de pastas", () => {
   it("tem todos os casos de Para continuar e de Envios", () => {
-    expect(continuar.map((c) => c.id)).toEqual(idsEsperados("CP-CON-", 9));
+    expect(continuar.map((c) => c.id)).toEqual(idsEsperados("CP-CON-", 10));
     expect(envios.map((c) => c.id)).toEqual(idsEsperados("CP-ENV-", 7));
   });
 });
 
 describe("Para continuar", () => {
-  it("CP-CON-01 lista sem repetir brain e corta os continuados em 60 por brain", () => {
+  it("CP-CON-01 lista sem repetir brain e corta os continuados em 60 por brain", async () => {
     const c = caso(continuar, "CP-CON-01");
     const arquivos = new ArquivosNaMemoria(c.entrada.arquivos, c.entrada.links);
-    const lista = listarParaContinuar(arquivos, c.entrada.brains, c.entrada.home);
+    const lista = await listarParaContinuar(arquivos, c.entrada.brains, c.entrada.home);
     expect(lista.brains).toEqual(c.esperado.brains);
     expect(lista.aContinuar.map((p) => p.caminho)).toEqual(c.esperado.aContinuar);
     const cont = lista.continuados.map((p) => p.caminho);
@@ -154,7 +155,7 @@ describe("Para continuar", () => {
     for (const [i, passo] of c.entrada.passos.entries()) {
       const e = c.esperado.passos[i];
       if (passo.acao === "copiar") {
-        expect(copiarPrompt(arquivos, passo.pasta)).toBe(e.copiado);
+        expect(await copiarPrompt(arquivos, c.entrada.brain, passo.pasta)).toBe(e.copiado);
         expect(arquivos.existe(`${e.pasta}/prompt.txt`)).toBe(true);
       } else if (passo.acao === "abrir") {
         const r = await abrirPasta(arquivos, {
@@ -167,7 +168,7 @@ describe("Para continuar", () => {
         expect(r.pasta).toBe(e.pasta);
         ultima = { de: passo.pasta, para: r.pasta };
       } else {
-        desfazerMover(arquivos, ultima!.para, ultima!.de);
+        await desfazerMover(arquivos, c.entrada.brain, ultima!.para, ultima!.de);
         expect(arquivos.existe(`${e.pasta}/prompt.txt`)).toBe(true);
       }
     }
@@ -177,14 +178,97 @@ describe("Para continuar", () => {
     );
   });
 
-  it("CP-CON-08 mostra o em-espera à parte, sem abrir", () => {
+  it("CP-CON-10 o prompt só sai de dentro do brain", async () => {
+    const c = caso(continuar, "CP-CON-10");
+    for (const [i, pasta] of c.entrada.pastas.entries()) {
+      const e = c.esperado.pastas[i];
+      const arquivos = new ArquivosNaMemoria(c.entrada.arquivos, c.entrada.links);
+      const copiado = await copiarPrompt(arquivos, c.entrada.brain, pasta).catch((erro: Error) => erro.message);
+      let enviado = "";
+      const r = await abrirPasta(arquivos, { brain: c.entrada.brain, pasta, app: c.entrada.app, cliExiste: async () => true, iniciar: async (t) => ((enviado = t), true) });
+      expect({ abriu: r.abriu, motivo: r.motivo }, pasta).toEqual({ abriu: e.abriu, motivo: e.motivo });
+      if (e.prompt) {
+        expect(enviado.endsWith(e.prompt)).toBe(true);
+        expect(copiado).toBe(e.prompt);
+      } else {
+        expect(r.pasta).toBe(pasta);
+        expect(copiado).toContain("fora das notas");
+      }
+      for (const t of c.esperado.naoTem) expect(enviado + copiado).not.toContain(t);
+    }
+  });
+
+  it("CP-CON-08 mostra o em-espera à parte, sem abrir", async () => {
     const c = caso(continuar, "CP-CON-08");
     const arquivos = new ArquivosNaMemoria(c.entrada.arquivos, c.entrada.links);
-    const lista = listarParaContinuar(arquivos, c.entrada.brains, c.entrada.home);
+    const lista = await listarParaContinuar(arquivos, c.entrada.brains, c.entrada.home);
     expect(lista.aContinuar.map((p) => p.caminho)).toEqual(c.esperado.aContinuar);
     expect(
       lista.emEspera.map((p) => ({ pasta: p.caminho, ondeParou: p.ondeParou, podeAbrir: p.podeAbrir })),
     ).toEqual(c.esperado.emEspera);
+  });
+});
+
+/** Os arquivos com alguém mexendo entre um pedido e outro do app. */
+class ComAlguemNoMeio extends ArquivosNaMemoria {
+  constructor(inicial: Record<string, string>, private noMeio: (a: ComAlguemNoMeio) => void) {
+    super(inicial);
+  }
+  override lerDentro(raiz: string, caminho: string) {
+    const texto = super.lerDentro(raiz, caminho);
+    this.noMeio(this);
+    return texto;
+  }
+}
+
+describe("mudar um arquivo que outro também muda", () => {
+  const F = "/home/lia/Brain/regras.txt";
+  const tirar = (x: string) => (t: string | null) => (t?.includes(x) ? t.replace(x, "") : null);
+
+  it("quem gravou no meio não é atropelado: a mudança recomeça do texto novo", async () => {
+    let vezes = 0;
+    const a = new ComAlguemNoMeio({ [F]: "abc" }, (m) => void (vezes++ === 0 && m.gravar(F, "abcd")));
+    expect(await alterarDentro(a, "/home/lia/Brain", F, tirar("b"))).toBe(true);
+    expect(a.ler(F)).toBe("acd");
+    expect(await alterarDentro(a, "/home/lia/Brain", F, tirar("b"))).toBe(false);
+  });
+
+  it("quem não para de gravar não prende o app nem perde o que gravou", async () => {
+    let n = 0;
+    const a = new ComAlguemNoMeio({ [F]: "b" }, (m) => m.gravar(F, `b${n++}`));
+    await expect(alterarDentro(a, "/home/lia/Brain", F, tirar("b"))).rejects.toThrow("não para de gravar");
+    expect(a.ler(F)).toBe(`b${n - 1}`);
+  });
+
+  it("o dia do envio nunca passa por cima do que outro gravou no meio", async () => {
+    const pasta = "/home/lia/Brain/envios/aguardando-resposta/2026-10-20 Lia - proposta";
+    const a = new ComAlguemNoMeio({ [`${pasta}/LEIA.txt`]: "" }, (m) => m.gravar(`${pasta}/enviado-em.txt`, "2026-10-21\n"));
+    expect(await informarDia(a, pasta, "2026-10-20", "2026-10-28")).toEqual({ recusa: "o enviado-em.txt já existe: a data dele fica" });
+    expect(a.ler(`${pasta}/enviado-em.txt`)).toBe("2026-10-21\n");
+  });
+});
+
+describe("atalho para fora das notas", () => {
+  const B = "/home/lia/Brain";
+  const FORA = "/home/lia/Outra pasta";
+
+  it("nem abrir, nem devolver, nem enviar move uma pasta por um degrau que leva para fora", async () => {
+    const pasta = `${B}/continuar/a-continuar/peça A`;
+    const envio = `${B}/envios/a-enviar/2026-10-28 Lia - proposta`;
+    const inicial = { [`${pasta}/prompt.txt`]: "Siga.\n", [`${envio}/LEIA.txt`]: "O QUE ESPERA\nNada.\n" };
+    const links = { [`${B}/continuar/continuados`]: FORA, [`${B}/envios/enviados`]: FORA };
+    const a = new ArquivosNaMemoria(inicial, links);
+    const r = await abrirPasta(a, { brain: B, pasta, app: "Tenancy", cliExiste: async () => true, iniciar: async () => true });
+    expect(r).toEqual({ abriu: false, motivo: "nao-moveu", pasta });
+    await expect(desfazerMover(a, B, pasta, `${B}/continuar/continuados/peça A`)).rejects.toThrow("fora das notas");
+    await expect(enviei(a, envio, "2026-10-28")).rejects.toThrow("fora das notas");
+    expect(a.todos()).toEqual(inicial);
+  });
+
+  it("um envio com o LEIA de fora não mostra o que está lá", async () => {
+    const envio = `${B}/envios/a-enviar/2026-10-28 Lia - proposta`;
+    const a = new ArquivosNaMemoria({ [`${envio}/mensagem.txt`]: "Oi.\n", [`${FORA}/x.txt`]: "PARA QUEM\nconteudo-reservado-de-exemplo\n" }, { [`${envio}/LEIA.txt`]: `${FORA}/x.txt` });
+    expect(JSON.stringify(await lerEnvio(a, envio))).not.toContain("reservado");
   });
 });
 
@@ -226,9 +310,9 @@ describe("Para continuar, fora dos casos", () => {
 });
 
 describe("Envios", () => {
-  it("CP-ENV-01 lê a pasta e os anexos", () => {
+  it("CP-ENV-01 lê a pasta e os anexos", async () => {
     const c = caso(envios, "CP-ENV-01");
-    const e = lerEnvio(new ArquivosNaMemoria(c.entrada.arquivos), c.entrada.pasta);
+    const e = await lerEnvio(new ArquivosNaMemoria(c.entrada.arquivos), c.entrada.pasta);
     expect({
       estado: e.estado,
       pessoa: e.pessoa,
@@ -242,28 +326,28 @@ describe("Envios", () => {
     }).toEqual(c.esperado);
   });
 
-  it("CP-ENV-02 decide se espera resposta", () => {
+  it("CP-ENV-02 decide se espera resposta", async () => {
     const c = caso(envios, "CP-ENV-02");
     for (const [i, v] of c.entrada.variantes.entries()) {
       const pasta = "/home/lia/Brain/envios/a-enviar/2026-10-28 Lia Pereira - aviso";
-      const e = lerEnvio(new ArquivosNaMemoria({ [`${pasta}/LEIA.txt`]: v.leia }), pasta);
+      const e = await lerEnvio(new ArquivosNaMemoria({ [`${pasta}/LEIA.txt`]: v.leia }), pasta);
       const { nome, ...esperado } = c.esperado.variantes[i];
       expect({ disseOQueVolta: e.disseOQueVolta, esperaResposta: e.esperaResposta }, nome).toEqual(esperado);
     }
   });
 
-  it("CP-ENV-03 Enviei grava o dia, move e desfaz a data se mover falhar", () => {
+  it("CP-ENV-03 Enviei grava o dia, move e desfaz a data se mover falhar", async () => {
     const c = caso(envios, "CP-ENV-03");
     for (const [i, v] of c.entrada.variantes.entries()) {
       const arquivos = new ArquivosNaMemoria(v.arquivos, {}, { falhaAoMover: v.falhaAoMover });
       const e = c.esperado.variantes[i];
       if (e.erro) {
-        expect(() => enviei(arquivos, c.entrada.pasta, hoje(c)), e.nome).toThrow();
+        await expect(enviei(arquivos, c.entrada.pasta, hoje(c)), e.nome).rejects.toThrow();
         expect(arquivos.existe(`${c.entrada.pasta}/enviado-em.txt`)).toBe(false);
         expect(arquivos.existe(`${c.entrada.pasta}/LEIA.txt`)).toBe(true);
         continue;
       }
-      const r = enviei(arquivos, c.entrada.pasta, hoje(c));
+      const r = await enviei(arquivos, c.entrada.pasta, hoje(c));
       expect(r.pergunta, e.nome).toBe(false);
       expect(r.pasta, e.nome).toBe(e.pasta);
       expect(r.gravouAData, e.nome).toBe(e.gravouAData);
@@ -271,11 +355,11 @@ describe("Envios", () => {
     }
   });
 
-  it("CP-ENV-04 LEIA calado pergunta, e a resposta decide", () => {
+  it("CP-ENV-04 LEIA calado pergunta, e a resposta decide", async () => {
     const c = caso(envios, "CP-ENV-04");
     for (const [i, v] of c.entrada.variantes.entries()) {
       const arquivos = new ArquivosNaMemoria(c.entrada.arquivos);
-      const r = enviei(arquivos, c.entrada.pasta, hoje(c), v.resposta ?? undefined);
+      const r = await enviei(arquivos, c.entrada.pasta, hoje(c), v.resposta ?? undefined);
       const e = c.esperado.variantes[i];
       expect(r.pergunta, e.nome).toBe(e.pergunta);
       expect(r.pasta, e.nome).toBe(e.pasta);
@@ -283,12 +367,12 @@ describe("Envios", () => {
     }
   });
 
-  it("CP-ENV-05 informa o dia do envio e desfaz só esse arquivo", () => {
+  it("CP-ENV-05 informa o dia do envio e desfaz só esse arquivo", async () => {
     const c = caso(envios, "CP-ENV-05");
     for (const [i, v] of c.entrada.variantes.entries()) {
       const arquivos = new ArquivosNaMemoria(v.arquivos);
       const antes = arquivos.todos();
-      const r = informarDia(arquivos, v.pasta, v.dia, hoje(c));
+      const r = await informarDia(arquivos, v.pasta, v.dia, hoje(c));
       const e = c.esperado.variantes[i];
       if (e.recusa) {
         expect(r, e.nome).toEqual({ recusa: e.recusa });
@@ -298,7 +382,7 @@ describe("Envios", () => {
       expect(r).toEqual({ gravou: e.gravou });
       expect(arquivos.ler(e.gravou)).toBe(e.conteudo);
       if (v.desfazer) {
-        desfazerDia(arquivos, e.gravou);
+        await desfazerDia(arquivos, e.gravou);
         expect(Object.keys(arquivos.todos())).toEqual(e.depoisDeDesfazer);
       }
     }

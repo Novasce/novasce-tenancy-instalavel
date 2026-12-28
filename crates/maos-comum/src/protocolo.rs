@@ -1,0 +1,152 @@
+//! O protocolo entre a tela e as mãos. Pela tubulação do ajudante vai um JSON
+//! por linha: o pedido `{"n":1,"op":"tabela"}` volta como `{"n":1,"ok":...}` ou
+//! `{"n":1,"erro":"..."}`; o evento não tem `n` (`{"evento":"dados",...}`).
+
+use std::collections::BTreeMap;
+
+use serde::{Deserialize, Serialize};
+
+/// Sobe quando um pedido ou um evento muda de forma. O app só usa um ajudante
+/// que responda o mesmo número (o da imagem do sistema pode estar atrás).
+pub const PROTOCOLO: u32 = 2;
+
+/// A marca que o app põe em toda sessão. Do ambiente só ela é lida.
+pub const MARCA: &str = "TENANCY_SESSAO";
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct PedidoDeTerminal {
+    pub programa: String,
+    #[serde(default)]
+    pub args: Vec<String>,
+    pub pasta: String,
+    #[serde(default)]
+    pub ambiente: BTreeMap<String, String>,
+    /// Nomes que saem do ambiente; terminado em `*` vale como prefixo.
+    #[serde(default)]
+    pub tirar: Vec<String>,
+    pub colunas: u16,
+    pub linhas: u16,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct Alvo {
+    pub pid: i32,
+    pub inicio: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Sinal {
+    #[serde(rename = "HUP")]
+    Hup,
+    #[serde(rename = "TERM")]
+    Term,
+    #[serde(rename = "KILL")]
+    Kill,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(tag = "op", rename_all = "kebab-case")]
+pub enum Pedido {
+    /// Onde a mão está: protocolo, sistema, casa, shell e as pastas da pessoa.
+    Lugar,
+    Abrir(PedidoDeTerminal),
+    Escrever { id: String, dados: String },
+    Redimensionar { id: String, colunas: u16, linhas: u16 },
+    /// A tela desenhou estes bytes: a leitura do terminal pode seguir.
+    Recebi { id: String, bytes: usize },
+    Tabela,
+    Sinal { alvos: Vec<Alvo>, sinal: Sinal },
+    SinalAoGrupo { lider: Alvo, sinal: Sinal },
+    DoApp,
+    /// Encerrar as sessões pela árvore do sistema (o Job Object do Windows).
+    /// No Linux quem decide é a tela, pelos sinais (casos CP-PRC).
+    Encerrar { ids: Vec<String> },
+    Git { pasta: String, args: Vec<String> },
+    Cli { cli: String, args: Vec<String> },
+    /// Os repositórios de `<pasta>/repos`.
+    Repos { pasta: String },
+    Listar { caminho: String },
+    Existe { caminho: String },
+    /// O caminho sem atalhos, para comparar pastas. Nunca para decidir o que se lê ou grava.
+    CaminhoReal { caminho: String },
+    // Todo pedido que lê ou muda um arquivo leva a raiz autorizada, conferida no
+    // que está aberto (ver `dentro`). Não existe pedido desses sem raiz.
+    LerDentro { raiz: String, caminho: String },
+    /// Troca o arquivo só se o texto dele ainda é `antes` (sem ele, só cria).
+    TrocarDentro { raiz: String, caminho: String, antes: Option<String>, depois: String },
+    ApagarDentro { raiz: String, caminho: String },
+    MoverDentro { raiz: String, origem: String, destino: String },
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(tag = "evento", rename_all = "kebab-case")]
+pub enum Evento {
+    Dados { id: String, texto: String, bytes: usize },
+    Saiu { id: String, codigo: u32 },
+    /// O ajudante caiu: nenhuma sessão segue ligada a ele.
+    MaoCaiu { motivo: String },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Aberto {
+    pub id: String,
+    pub pid: i32,
+    pub inicio: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Processo {
+    pub pid: i32,
+    pub ppid: i32,
+    pub pgid: i32,
+    pub sid: i32,
+    /// A identidade do processo, junto com o pid. Só se compara, nunca se lê.
+    pub inicio: String,
+    /// Quando começou, em milissegundos desde 1970, para o "há 1 h".
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub comecou_em: Option<i64>,
+    pub argv: Vec<String>,
+    /// Só a marca da sessão; o resto do ambiente nunca sai daqui.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub marca: Option<String>,
+    /// Memória própria em MB, só de quem tem a marca (a conta é cara).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub mb: Option<f64>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub enum Recusa {
+    /// O pid não existe mais.
+    Saiu,
+    /// O pid existe com outro início: foi reaproveitado.
+    OutroProcesso,
+    /// Pid 0, 1, negativo ou do próprio app: nunca.
+    Proibido,
+    Falhou(i32),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct DoApp {
+    pub pid: i32,
+    pub pgid: i32,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Encerramento {
+    pub id: String,
+    /// Passou do prazo e a árvore foi encerrada à força.
+    pub forcou: bool,
+    pub sobraram: u32,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Lugar {
+    pub protocolo: u32,
+    /// `linux` ou `windows`.
+    pub sistema: &'static str,
+    pub home: String,
+    pub shell: String,
+    pub brain: String,
+    pub espacos: Vec<String>,
+}

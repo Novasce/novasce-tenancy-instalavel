@@ -5,7 +5,7 @@
 import { abrirLista, trocarBusca, visiveis, janelaVisivel, type Lista } from "@novasce/listas";
 import { duracao } from "@novasce/sessoes";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { esperaVoce, ROTULO_DO_ESTADO, type Bancada, type SessaoDaBancada } from "../bancada";
+import { esperaVoce, ROTULO_DO_ESTADO, viva, type Bancada, type SessaoDaBancada } from "../bancada";
 import { Ponto } from "../Ponto";
 import { useBancada } from "../../casca/usar";
 import { quandoFechou } from "../guardas";
@@ -27,6 +27,8 @@ export function detalheDaSessao(s: SessaoDaBancada, agora: number): string {
   if (s.pendencia?.tipo === "encerrar") return `encerrar o ${s.programa}?`;
   if (s.pendencia?.tipo === "retomar") return `${quandoFechou(agora - s.pendencia.fechadaEm)} · retomar?`;
   if (s.pendencia?.tipo === "do-disco") return "abrir de novo";
+  if (s.pendencia?.tipo === "nao-saiu") return "não saiu, tentar de novo?";
+  if (!s.terminal && s.extra) return "encerrada, com o painel do lado aberto";
   if (!s.terminal) return s.codigoDeSaida !== undefined ? `encerrada · saiu com ${s.codigoDeSaida}` : "encerrada";
   switch (s.estado) {
     case "pediu-permissao":
@@ -97,7 +99,10 @@ export function ListaDeSessoes(p: { bancada: Bancada; ativa: string | null; ir: 
   const janela = janelaVisivel({ alturaLinha: ALTURA_DA_LINHA, alturaRegiao: altura, rolagem, grupos: [{ nome: "sessoes", quantos: achadas.length }] });
   const aVista = achadas.slice(janela.inicio, janela.fim + 1);
   const contagem = busca.trim() ? `${achadas.length} de ${sessoes.length}` : plural(sessoes.length, "sessão", "sessões");
-  const selecionadasAbertas = selecao.filter((id) => bancada.sessao(id)?.terminal);
+  const selecionadasAbertas = selecao.filter((id) => {
+    const s = bancada.sessao(id);
+    return !!s && viva(s);
+  });
 
   const teclas = (e: React.KeyboardEvent, s: SessaoDaBancada) => {
     if (e.ctrlKey && e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
@@ -218,7 +223,7 @@ export function ListaDeSessoes(p: { bancada: Bancada; ativa: string | null; ir: 
           <button type="button" role="menuitem" disabled={posicao >= sessoes.length - 1} onClick={() => (setMenu(null), bancada.mover(s.id, 1))}>
             Descer a sessão
           </button>
-          {s.terminal ? (
+          {viva(s) ? (
             <button type="button" role="menuitem" className="perigo" disabled={s.estado === "encerrando"} onClick={() => (setMenu(null), void bancada.fechar(s.id))}>
               Fechar a sessão
             </button>

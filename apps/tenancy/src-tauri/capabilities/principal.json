@@ -11,6 +11,10 @@
     "allow-tipo-da-mao",
     "allow-info",
     "allow-imprimir-e-sair",
-    "allow-abrir-agentes"
+    "allow-abrir-agentes",
+    "allow-mao-ligar",
+    "allow-mao-pedir",
+    "allow-banco-ler",
+    "allow-banco-gravar"
   ]
 }

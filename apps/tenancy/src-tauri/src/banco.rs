@@ -1,0 +1,184 @@
+//! O banco das sessões, em SQLite na pasta de dados do app. As colunas são as do
+//! Tenancy para Mac (`id`, `nome`, `pasta`, `programa`, `criada_em`,
+//! `ultima_vez`, `ordem`, `nome_manual`); o que só este app guarda vai em JSON na
+//! coluna `mais`. Datas em milissegundos desde 1970.
+
+use std::path::Path;
+use std::sync::Mutex;
+
+use rusqlite::{params, Connection};
+use serde_json::{Map, Value};
+use tauri::{Manager, State};
+
+pub struct Banco {
+    conexao: Mutex<Connection>,
+    /// O que a pessoa precisa saber: o banco de antes não abriu.
+    aviso: Option<String>,
+}
+
+const COLUNAS: [&str; 8] = ["id", "nome", "pasta", "programa", "criadaEm", "ultimaVez", "ordem", "nomeManual"];
+
+impl Banco {
+    pub fn abrir(caminho: &Path) -> Result<Self, String> {
+        if let Some(pai) = caminho.parent() {
+            std::fs::create_dir_all(pai).map_err(|e| e.to_string())?;
+        }
+        Self::preparar(Connection::open(caminho).map_err(|e| e.to_string())?)
+    }
+
+    /// Só enquanto o app está aberto: quando a pasta de dados não abre.
+    pub fn na_memoria() -> Result<Self, String> {
+        Self::preparar(Connection::open_in_memory().map_err(|e| e.to_string())?)
+    }
+
+    fn preparar(c: Connection) -> Result<Self, String> {
+        c.execute_batch(
+            "PRAGMA journal_mode = WAL;
+             CREATE TABLE IF NOT EXISTS sessoes (
+               id TEXT PRIMARY KEY, nome TEXT NOT NULL, pasta TEXT NOT NULL, programa TEXT NOT NULL,
+               criada_em INTEGER NOT NULL, ultima_vez INTEGER NOT NULL, ordem INTEGER NOT NULL,
+               nome_manual INTEGER NOT NULL DEFAULT 0, mais TEXT NOT NULL DEFAULT '{}'
+             );",
+        )
+        .map_err(|e| e.to_string())?;
+        Ok(Self { conexao: Mutex::new(c), aviso: None })
+    }
+
+    /// O banco do app. O que não abre ou não se lê inteiro sai do caminho com outro
+    /// nome, nunca é apagado: gravar por cima perderia as sessões da pessoa.
+    pub fn abrir_ou_guardar(caminho: &Path) -> Result<Self, String> {
+        let falha = match Self::abrir(caminho).and_then(|b| b.ler().map(|_| b)) {
+            Ok(b) => return Ok(b),
+            Err(e) => e,
+        };
+        let guardado = (1..).map(|n| caminho.with_extension(format!("ilegivel-{n}.sqlite"))).find(|p| !p.exists()).ok_or("sem nome livre")?;
+        for sufixo in ["", "-wal", "-shm"] {
+            let (de, para) = (format!("{}{sufixo}", caminho.display()), format!("{}{sufixo}", guardado.display()));
+            if Path::new(&de).exists() {
+                std::fs::rename(&de, &para).map_err(|e| format!("{falha}; e o arquivo não saiu do caminho: {e}"))?;
+            }
+        }
+        let nome = guardado.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+        Ok(Self { aviso: Some(format!("As sessões de antes não abriram. O arquivo delas ficou guardado como {nome}.")), ..Self::abrir(caminho)? })
+    }
+
+    pub fn ler(&self) -> Result<Vec<Value>, String> {
+        let c = self.conexao.lock().unwrap();
+        let mut q = c
+            .prepare("SELECT id, nome, pasta, programa, criada_em, ultima_vez, ordem, nome_manual, mais FROM sessoes ORDER BY ordem")
+            .map_err(|e| e.to_string())?;
+        let linhas = q
+            .query_map([], |l| {
+                let mais: String = l.get(8)?;
+                let mut o: Map<String, Value> = serde_json::from_str(&mais).map_err(|e| rusqlite::Error::FromSqlConversionFailure(8, rusqlite::types::Type::Text, Box::new(e)))?;
+                for (i, nome) in COLUNAS.iter().enumerate() {
+                    let v = match *nome {
+                        "nomeManual" => Value::from(l.get::<_, i64>(i)? != 0),
+                        "criadaEm" | "ultimaVez" | "ordem" => Value::from(l.get::<_, i64>(i)?),
+                        _ => Value::from(l.get::<_, String>(i)?),
+                    };
+                    o.insert(nome.to_string(), v);
+                }
+                Ok(Value::Object(o))
+            })
+            .map_err(|e| e.to_string())?;
+        linhas.collect::<Result<_, _>>().map_err(|e| e.to_string())
+    }
+
+    /// Troca a lista inteira, tudo ou nada.
+    pub fn gravar(&self, sessoes: &[Value]) -> Result<(), String> {
+        let mut c = self.conexao.lock().unwrap();
+        let t = c.transaction().map_err(|e| e.to_string())?;
+        t.execute("DELETE FROM sessoes", []).map_err(|e| e.to_string())?;
+        for s in sessoes {
+            let texto = |n: &str| s[n].as_str().ok_or_else(|| format!("sessão sem {n}"));
+            let numero = |n: &str| s[n].as_f64().map(|v| v as i64).ok_or_else(|| format!("sessão sem {n}"));
+            let mais: Map<String, Value> =
+                s.as_object().ok_or("sessão sem forma")?.iter().filter(|(k, v)| !COLUNAS.contains(&k.as_str()) && !v.is_null()).map(|(k, v)| (k.clone(), v.clone())).collect();
+            t.execute(
+                "INSERT INTO sessoes (id, nome, pasta, programa, criada_em, ultima_vez, ordem, nome_manual, mais) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+                params![
+                    texto("id")?,
+                    texto("nome")?,
+                    texto("pasta")?,
+                    texto("programa")?,
+                    numero("criadaEm")?,
+                    numero("ultimaVez")?,
+                    numero("ordem")?,
+                    s["nomeManual"].as_bool().unwrap_or(false),
+                    Value::Object(mais).to_string()
+                ],
+            )
+            .map_err(|e| e.to_string())?;
+        }
+        t.commit().map_err(|e| e.to_string())
+    }
+}
+
+/// O banco na pasta de dados do app; sem ela, na memória, e o app abre igual.
+/// No ensaio também: dado fictício nunca entra no banco da pessoa.
+pub fn do_app(app: &tauri::App) -> Banco {
+    if crate::mao::tipo_da_mao() == "ensaio" {
+        return Banco::na_memoria().expect("o SQLite abre na memória");
+    }
+    let no_disco = app.path().app_data_dir().map_err(|e| e.to_string()).and_then(|p| Banco::abrir_ou_guardar(&p.join("sessoes.sqlite")));
+    no_disco.unwrap_or_else(|e| {
+        let memoria = Banco::na_memoria().expect("o SQLite abre na memória");
+        Banco { aviso: Some(format!("As sessões não serão lembradas: {e}.")), ..memoria }
+    })
+}
+
+#[tauri::command]
+pub fn banco_ler(banco: State<'_, Banco>) -> Result<Value, String> {
+    Ok(serde_json::json!({ "sessoes": banco.ler()?, "aviso": banco.aviso }))
+}
+
+#[tauri::command]
+pub fn banco_gravar(banco: State<'_, Banco>, sessoes: Vec<Value>) -> Result<(), String> {
+    banco.gravar(&sessoes)
+}
+
+#[cfg(test)]
+mod testes {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn a_lista_volta_igual_e_a_gravacao_ruim_nao_apaga_nada() {
+        let b = Banco::na_memoria().unwrap();
+        let lista = vec![
+            json!({ "id": "s1", "nome": "Peça A", "pasta": "/home/lia/Ateliê de exemplo", "programa": "claude", "criadaEm": 1793000000000i64,
+                    "ultimaVez": 1793000001000i64, "ordem": 0, "nomeManual": true, "worktree": { "repo": "/r", "caminho": "/r/.worktrees/x", "branch": "x" } }),
+            json!({ "id": "s2", "nome": "b", "pasta": "/tmp", "programa": "shell", "criadaEm": 1, "ultimaVez": 2, "ordem": 1, "nomeManual": false }),
+        ];
+        b.gravar(&lista).unwrap();
+        assert_eq!(b.ler().unwrap(), lista);
+        assert!(b.gravar(&[json!({ "id": "s3" })]).is_err());
+        assert_eq!(b.ler().unwrap(), lista, "a gravação que falhou apagou a lista");
+    }
+
+    #[test]
+    fn o_banco_que_nao_se_le_fica_guardado() {
+        let pasta = std::env::temp_dir().join(format!("tenancy-banco-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&pasta);
+        let caminho = pasta.join("sessoes.sqlite");
+        let b = Banco::abrir_ou_guardar(&caminho).unwrap();
+        assert!(b.aviso.is_none());
+        b.gravar(&[json!({ "id": "s1", "nome": "a", "pasta": "/tmp", "programa": "shell", "criadaEm": 1, "ultimaVez": 2, "ordem": 0, "nomeManual": false })]).unwrap();
+        b.conexao.lock().unwrap().execute("UPDATE sessoes SET mais = '{quebrado'", []).unwrap();
+        drop(b);
+        let novo = Banco::abrir_ou_guardar(&caminho).unwrap();
+        assert!(novo.aviso.as_deref().unwrap().contains("sessoes.ilegivel-1.sqlite"));
+        assert!(novo.ler().unwrap().is_empty());
+        let guardado = Connection::open(pasta.join("sessoes.ilegivel-1.sqlite")).unwrap();
+        assert_eq!(guardado.query_row("SELECT nome FROM sessoes", [], |l| l.get::<_, String>(0)).unwrap(), "a");
+        // Nem um arquivo que não é banco se perde.
+        drop((novo, guardado));
+        std::fs::write(&caminho, "isto não é um banco, é texto de exemplo comprido o bastante para o cabeçalho").unwrap();
+        for s in ["-wal", "-shm"] {
+            let _ = std::fs::remove_file(format!("{}{s}", caminho.display()));
+        }
+        assert!(Banco::abrir_ou_guardar(&caminho).unwrap().aviso.unwrap().contains("ilegivel-2"));
+        std::fs::remove_dir_all(&pasta).unwrap();
+    }
+}

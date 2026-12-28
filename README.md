@@ -15,7 +15,8 @@
 | `apps/tenancy/` | O app: Tauri 2, React e TypeScript |
 | `apps/sonda/` | A sonda: só para teste; nunca se passa pelo produto |
 | `pacotes/` | Os núcleos em TypeScript, um por contrato |
-| `crates/maos-host/` | As mãos do host Linux, em Rust |
+| `crates/maos-comum/` | O que as mãos do Linux e do Windows têm em comum, em Rust |
+| `crates/maos-host/` | As mãos do host Linux e o ajudante do Flatpak, em Rust |
 | `casos-de-prova/` | Os casos que este app e o Tenancy para Mac passam igual (formato no README da pasta) |
 | `flatpak/` | O manifesto da sonda, o gerador do canal de teste e o script que cria a chave do canal (a parte privada vai direto para os segredos do GitHub) |
 | `.github/workflows/` | Conferência (segredos, tipos, testes, Linux e Windows), o canal de teste e o pacote Linux de teste |

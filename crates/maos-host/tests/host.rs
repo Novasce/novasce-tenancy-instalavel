@@ -11,9 +11,9 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use maos_host::cofre::{self, Onde, Presenca};
-use maos_host::git;
+use maos_host::comandos::git;
 use maos_host::processos::{self, Sinal};
-use maos_host::pty::{ambiente_final, Pedido, Pseudoterminal};
+use maos_host::terminal::{ambiente_final, Pedido, Pseudoterminal};
 
 fn bash(colunas: u16, linhas: u16) -> (Pseudoterminal, Arc<Mutex<String>>) {
     let mut ambiente = BTreeMap::new();
@@ -23,7 +23,7 @@ fn bash(colunas: u16, linhas: u16) -> (Pseudoterminal, Arc<Mutex<String>>) {
     let p = Pedido {
         programa: "bash".into(),
         args: vec!["--norc".into(), "--noprofile".into(), "-i".into()],
-        pasta: std::env::temp_dir(),
+        pasta: std::env::temp_dir().to_string_lossy().into_owned(),
         ambiente,
         tirar: vec!["CLAUDECODE".into(), "CLAUDE_CODE*".into()],
         colunas,
@@ -106,7 +106,8 @@ fn acha_o_sleep_marcado_e_encerra_so_ele() {
     let alvo = achados[0];
     assert_eq!(alvo.pid as u32, marcado.id());
     assert_eq!(alvo.argv, vec!["sleep", "60"]);
-    let json = serde_json::to_string(&tabela).unwrap();
+    // Só a linha dele: o argv de outro programa da máquina pode ter um `HOME=` escrito.
+    let json = serde_json::to_string(alvo).unwrap();
     assert!(!json.contains("HOME="), "o ambiente não sai na tabela");
 
     // Início errado: é outro processo, não recebe.
@@ -145,9 +146,9 @@ fn sinal_ao_grupo_da_sessao_do_pseudoterminal() {
 #[test]
 fn git_do_path() {
     let dir = tempfile::tempdir().unwrap();
-    assert_ne!(git::rodar(dir.path(), &["rev-parse", "--show-toplevel"]).codigo, 0);
-    assert_eq!(git::rodar(dir.path(), &["init", "-q", "-b", "main"]).codigo, 0);
-    let s = git::rodar(dir.path(), &["rev-parse", "--show-toplevel"]);
+    assert_ne!(git(dir.path(), &["rev-parse", "--show-toplevel"]).codigo, 0);
+    assert_eq!(git(dir.path(), &["init", "-q", "-b", "main"]).codigo, 0);
+    let s = git(dir.path(), &["rev-parse", "--show-toplevel"]);
     assert_eq!(s.codigo, 0);
     assert!(s.saida.trim().ends_with(dir.path().file_name().unwrap().to_str().unwrap()));
 }

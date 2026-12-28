@@ -13,6 +13,8 @@ export interface Processo {
   sid: number;
   /** Quando o processo começou. Pid igual com início diferente é outro processo. */
   inicio: string;
+  /** A hora em que começou, em milissegundos, quando `inicio` não é uma data (o Linux). */
+  comecouEm?: number;
   argv?: string[];
   ambiente?: Record<string, string>;
   mb?: number;
@@ -24,6 +26,8 @@ export interface MaoDeProcessos {
   sinalAoGrupo(grupo: number, sinal: Sinal): void | Promise<void>;
   sinalAoPid(pid: number, sinal: Sinal): void | Promise<void>;
   esperar(ms: number): Promise<void>;
+  /** O relógio, em ms. Sem ele o prazo conta só as esperas (o relógio de mentira dos testes). */
+  agora?(): number;
 }
 
 /** O app e os pais dele, até o processo 1. Nunca entram nos alvos. */
@@ -61,7 +65,8 @@ export function alvos(raiz: number, inicio: string, tabela: Processo[], prot: Se
 }
 
 /**
- * Por grupo quando o grupo é só de alvos vivos; pelo pid quem divide o grupo
+ * Por grupo quando o grupo é só de alvos vivos e o líder dele está entre eles (o
+ * sinal ao grupo confere o início do líder; sem líder, vai pid a pid); pelo pid quem divide o grupo
  * com o app ou com um protegido. Nunca o grupo do app, 0 ou 1.
  */
 export function planoDeSinais(
@@ -71,8 +76,9 @@ export function planoDeSinais(
   pidDoApp: number,
 ): { grupos: number[]; avulsos: number[] } {
   const alvo = vivos.filter((p) => p.pid > 1 && !prot.has(p.pid));
+  const pids = new Set(alvo.map((p) => p.pid));
   const grupos = [...new Set(alvo.map((p) => p.pgid))]
-    .filter((g) => g > 1 && g !== grupoDoApp && !prot.has(g))
+    .filter((g) => pids.has(g) && g > 1 && g !== grupoDoApp && !prot.has(g))
     .sort((a, b) => a - b);
   const set = new Set(grupos);
   const avulsos = alvo.filter((p) => !set.has(p.pgid) && p.pid !== pidDoApp).map((p) => p.pid);
@@ -85,7 +91,12 @@ const PASSO_MS = 100;
 export interface Encerramento {
   alvos: number;
   precisouDoKill: boolean;
-  sobrou: Processo[];
+  /** Quem não saiu nem à força, com a raiz de que veio: quem chama não solta essa sessão. */
+  sobrou: Sobra[];
+}
+
+export interface Sobra extends Processo {
+  raiz: number;
 }
 
 /**
@@ -98,37 +109,39 @@ export async function encerrar(
   o: { protegidos: Set<number>; grupoDoApp: number; pidDoApp: number },
 ): Promise<Encerramento> {
   const chave = (p: Processo) => `${p.pid}@${p.inicio}`;
-  const conhecidos = new Map<string, Processo>();
+  const conhecidos = new Map<string, Sobra>();
   // Só as raízes vivas no começo, com o mesmo início: raiz que já tinha saído
   // não leva a sessão, porque o pid dela pode ter voltado como líder de outra.
   const noComeco = await mao.tabela();
   const vivas = raizes.filter((r) => noComeco.some((p) => p.pid === r.pid && p.inicio === r.inicio));
-  const juntar = (tabela: Processo[]): Processo[] => {
-    const novos: Processo[] = [];
+  const vivosDe = (tabela: Processo[]) => {
+    const agora = new Set(tabela.map(chave));
+    return [...conhecidos.values()].filter((p) => agora.has(chave(p)));
+  };
+  const juntar = (tabela: Processo[]): Sobra[] => {
+    const novos: Sobra[] = [];
+    const conhecer = (p: Processo, raiz: number) => {
+      const s = { ...p, raiz };
+      conhecidos.set(chave(p), s);
+      novos.push(s);
+    };
     for (const r of vivas) {
       for (const p of alvos(r.pid, r.inicio, tabela, o.protegidos)) {
-        if (!conhecidos.has(chave(p))) {
-          conhecidos.set(chave(p), p);
-          novos.push(p);
-        }
+        if (!conhecidos.has(chave(p))) conhecer(p, r.pid);
       }
     }
-    // Quem nasceu de um alvo ainda vivo.
+    // Quem nasceu de um alvo ainda vivo. O pid de um alvo que já saiu pode ter
+    // voltado como outro processo: só vale como pai quem está na tabela de agora com o mesmo início.
     let cresceu = true;
     while (cresceu) {
       cresceu = false;
-      const pids = new Set([...conhecidos.values()].map((p) => p.pid));
-      for (const p of tabela) if (!conhecidos.has(chave(p)) && pids.has(p.ppid) && p.pid > 1 && !o.protegidos.has(p.pid)) {
-        conhecidos.set(chave(p), p);
-        novos.push(p);
+      const pais = new Map(vivosDe(tabela).map((p) => [p.pid, p.raiz]));
+      for (const p of tabela) if (!conhecidos.has(chave(p)) && pais.has(p.ppid) && p.pid > 1 && !o.protegidos.has(p.pid)) {
+        conhecer(p, pais.get(p.ppid)!);
         cresceu = true;
       }
     }
     return novos;
-  };
-  const vivosDe = (tabela: Processo[]) => {
-    const agora = new Set(tabela.map(chave));
-    return [...conhecidos.values()].filter((p) => agora.has(chave(p)));
   };
   const mandar = async (lista: Processo[], sinais: Sinal[]) => {
     const plano = planoDeSinais(lista, o.protegidos, o.grupoDoApp, o.pidDoApp);
@@ -141,8 +154,11 @@ export async function encerrar(
   const iniciais = juntar(noComeco);
   if (!iniciais.length) return { alvos: 0, precisouDoKill: false, sobrou: [] };
   await mandar(iniciais, ["HUP", "TERM"]);
-  for (let t = 0; t < PRAZO_DO_PEDIDO_MS; t += PASSO_MS) {
+  // Ler a tabela também leva tempo: o prazo é do relógio, não da conta de voltas.
+  const comecou = mao.agora?.() ?? 0;
+  for (let voltas = 1, passou = 0; passou < PRAZO_DO_PEDIDO_MS; voltas++) {
     await mao.esperar(PASSO_MS);
+    passou = mao.agora ? mao.agora() - comecou : voltas * PASSO_MS;
     const tabela = await mao.tabela();
     const novos = juntar(tabela);
     if (novos.length) await mandar(novos, ["HUP", "TERM"]);
@@ -182,7 +198,7 @@ export function rotuloDaRaiz(argv: string[]): RotuloDeRaiz | null {
 }
 
 /** Só os números do processo: argumentos e ambiente nunca saem num órfão. */
-export type ProcessoDoOrfao = Pick<Processo, "pid" | "ppid" | "pgid" | "sid" | "inicio" | "mb">;
+export type ProcessoDoOrfao = Pick<Processo, "pid" | "ppid" | "pgid" | "sid" | "inicio" | "comecouEm" | "mb">;
 
 export interface Orfao {
   raiz: number;
@@ -194,6 +210,15 @@ export interface Orfao {
 }
 
 /**
+ * Quem adota um processo que perdeu o pai: o 1 e, no Linux, o systemd da sessão
+ * da pessoa (ele pede para si os órfãos do que nasceu nela).
+ */
+function adotantes(tabela: Processo[]): Set<number> {
+  const daPessoa = tabela.filter((p) => p.argv?.[0] && base(p.argv[0]) === "systemd" && p.argv.includes("--user"));
+  return new Set([1, ...daPessoa.map((p) => p.pid)]);
+}
+
+/**
  * Processos de uma abertura anterior do app que seguem rodando sem aba: pai
  * morto, líder da própria sessão (ou sessão sem líder vivo), com a marca da
  * sessão do app no ambiente (dele ou, no npm exec, de um filho). Só oferece.
@@ -202,9 +227,10 @@ export function orfaos(tabela: Processo[], prot: Set<number>, app: { marca: stri
   const ehDoApp = (amb?: Record<string, string>) =>
     !!amb && (app.marca in amb || amb.__CFBundleIdentifier === app.pacoteDoApp || amb.FLATPAK_ID === app.pacoteDoApp);
   const pids = new Set(tabela.map((p) => p.pid));
+  const semPai = adotantes(tabela);
   const achados: Orfao[] = [];
   for (const p of tabela) {
-    if (p.ppid !== 1 || p.pid <= 1 || prot.has(p.pid)) continue;
+    if (!semPai.has(p.ppid) || p.pid <= 1 || prot.has(p.pid)) continue;
     const lider = p.sid === p.pid;
     if (!lider && pids.has(p.sid)) continue;
     const rotulo = p.argv ? rotuloDaRaiz(p.argv) : null;
@@ -217,7 +243,7 @@ export function orfaos(tabela: Processo[], prot: Set<number>, app: { marca: stri
     const grupo = alvos(p.pid, p.inicio, tabela, new Set());
     if (grupo.some((g) => prot.has(g.pid))) continue;
     const script = rotulo === "node" ? oQueRoda(p.argv!) : rotulo === "npm exec" ? pacoteDoNpx(p.argv!) : null;
-    const processos = grupo.map(({ pid, ppid, pgid, sid, inicio, mb }) => ({ pid, ppid, pgid, sid, inicio, mb }));
+    const processos = grupo.map(({ pid, ppid, pgid, sid, inicio, comecouEm, mb }) => ({ pid, ppid, pgid, sid, inicio, ...(comecouEm === undefined ? {} : { comecouEm }), mb }));
     achados.push({ raiz: p.pid, inicio: p.inicio, rotulo, script, processos });
   }
   return achados;
@@ -268,7 +294,7 @@ export function pacoteDoNpx(argv: string[]): string {
 export function linhaDoOrfao(o: Orfao, agora: number): string {
   const partes: string[] = [o.rotulo];
   if (o.script) partes.push(o.script);
-  const inicio = Date.parse(o.inicio);
+  const inicio = o.processos.find((p) => p.pid === o.raiz)?.comecouEm ?? Date.parse(o.inicio);
   if (inicio > 0) partes.push(`há ${duracao((agora - inicio) / 1000)}`);
   partes.push(mb(o.processos.reduce((s, p) => s + (p.mb ?? 0), 0)));
   return partes.join(" · ");

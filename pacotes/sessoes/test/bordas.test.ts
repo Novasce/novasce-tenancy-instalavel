@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { duracao, encerrar, lerTela, type MaoDeProcessos, normalizar, type Processo, sessaoJaAberta, trabalhoForaDaMain } from "../src/index";
+import { duracao, encerrar, lerTela, linhaDoOrfao, type MaoDeProcessos, normalizar, orfaos, planoDeSinais, type Processo, protegidos, sessaoJaAberta, trabalhoForaDaMain } from "../src/index";
 
 describe("bordas das sessões", () => {
   it("linhas vazias abaixo do rodapé não tiram a caixa da janela", () => {
@@ -30,6 +30,32 @@ describe("bordas das sessões", () => {
     const r = await encerrar([{ pid: 100, inicio: "a" }, { pid: 200, inicio: "b" }], mao, { protegidos: new Set(), grupoDoApp: 50, pidDoApp: 50 });
     expect(sinais).toEqual(["100:HUP", "100:TERM"]);
     expect(r.alvos).toBe(1);
+  });
+
+  it("Codex: o detalhe abaixo do giro não esconde o trabalho, e a fala que cita a frase não conta", () => {
+    const rodape = ["", "› Ask Codex to do anything", "", "  modelo · ~/pasta", "  ? for shortcuts"];
+    expect(lerTela(["• Working (2s • esc to interrupt)", "  └ Lendo o plano", ...rodape].join("\n")).rodape).toBe("trabalhando");
+    expect(lerTela(["• Aperte esc to interrupt para parar.", ...rodape].join("\n")).rodape).toBe("nenhum");
+  });
+
+  it("grupo com o líder morto recebe o sinal pid a pid", () => {
+    const filho: Processo = { pid: 210, ppid: 1, pgid: 200, sid: 100, inicio: "b" };
+    const raiz: Processo = { pid: 100, ppid: 50, pgid: 100, sid: 100, inicio: "a" };
+    expect(planoDeSinais([raiz, filho], new Set(), 50, 50)).toEqual({ grupos: [100], avulsos: [210] });
+  });
+
+  it("no Linux quem adota o órfão é o systemd da pessoa, e a hora vem à parte do início", () => {
+    const tabela: Processo[] = [
+      { pid: 1, ppid: 0, pgid: 1, sid: 1, inicio: "b+1", argv: ["/usr/lib/systemd/systemd"] },
+      { pid: 900, ppid: 1, pgid: 900, sid: 900, inicio: "b+2", argv: ["/usr/lib/systemd/systemd", "--user"] },
+      { pid: 950, ppid: 900, pgid: 950, sid: 950, inicio: "b+3", argv: ["novasce-tenancy"] },
+      { pid: 1000, ppid: 900, pgid: 1000, sid: 1000, inicio: "b+4", comecouEm: 1_793_000_000_000, argv: ["claude"], ambiente: { TENANCY_SESSAO: "s1" }, mb: 80 },
+      // Filho de um terminal vivo: não é órfão, mesmo com a marca.
+      { pid: 1100, ppid: 950, pgid: 1100, sid: 1100, inicio: "b+5", argv: ["claude"], ambiente: { TENANCY_SESSAO: "s2" } },
+    ];
+    const achados = orfaos(tabela, protegidos(950, tabela), { marca: "TENANCY_SESSAO", pacoteDoApp: "com.novasce.Tenancy" });
+    expect(achados.map((o) => o.raiz)).toEqual([1000]);
+    expect(linhaDoOrfao(achados[0], 1_793_000_000_000 + 3_600_000)).toBe("claude · há 1 h · 80 MB");
   });
 
   it("no Windows a barra e a caixa do disco não mudam a pasta", () => {

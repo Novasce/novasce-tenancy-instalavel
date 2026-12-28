@@ -948,6 +948,28 @@ button:disabled {
   height: 30px;
 }
 
+.escolhas-da-ia {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+
+.linha-de-conta {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 64px;
+  align-items: center;
+  gap: 8px;
+  height: 26px;
+}
+
+.conta-nova {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  max-width: 420px;
+}
+
 .estado-das-clis {
   height: 28px;
   overflow: hidden;

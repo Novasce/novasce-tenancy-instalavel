@@ -17,3 +17,9 @@ export function mb(valor: number): string {
   if (valor < 1024) return `${Math.round(valor)} MB`;
   return `${(valor / 1024).toFixed(1).replace(".", ",")} GB`;
 }
+
+/** O índice da última linha que serve, ou -1. */
+export function ultimaLinha(linhas: string[], serve: (linha: string) => boolean): number {
+  for (let i = linhas.length - 1; i >= 0; i--) if (serve(linhas[i])) return i;
+  return -1;
+}

@@ -8,7 +8,7 @@
 
 - **Tauri 2.** Tela em React 18 e TypeScript (Vite), Rust por baixo. WebView2 no Windows, WebKitGTK (runtime GNOME) no Linux.
 - **Núcleos em TypeScript puro** em `pacotes/` (sem DOM e sem Node), um por contrato, testados com vitest contra os casos de `casos-de-prova/`.
-- **Mãos em Rust:** o app em `apps/tenancy/src-tauri`; as mãos do host Linux (pty, processos por `/proc`, git, cofre) em `crates/maos-host`, que só compila no Linux; as do Windows (Job Object, ConPTY, Gerenciador de Credenciais) em `crates/maos-windows`, vazio fora do Windows.
+- **Mãos em Rust:** o app em `apps/tenancy/src-tauri`; o que as mãos têm em comum (o protocolo, o servidor das sessões, arquivos, git e CLIs) em `crates/maos-comum`; o que é do Linux (`/proc`, sinais, cofre) em `crates/maos-host`, que só compila no Linux; o que é do Windows (Job Object, ConPTY, Gerenciador de Credenciais) em `crates/maos-windows`, vazio fora do Windows.
 - **Pacotes:** NSIS por usuário no Windows (sem pedir administrador); Flatpak no Linux, num remoto próprio da casa (OSTree assinado nas Pages deste repositório). Flathub não serve (o núcleo depende do host).
 
 | Pasta | Para quê |
@@ -17,8 +17,10 @@
 | `apps/sonda/` | App de teste das permissões do Flatpak. Nunca vira produto |
 | `pacotes/` | Os núcleos: `tenancy` (API e papel), `pastas` (Para continuar e Envios), `sessoes` (tela da CLI, git, processos), `vault`, `registro`, `listas`, `comecar` (estrutura das notas, persona e pedido de boas-vindas do Começar), `casos` (o conferidor dos casos) e `dia` (caducou). Os testes do `dia` e os do lote no `tenancy` leem os casos de `arquivados/` |
 | `casos-de-prova/` | Os casos em JSON que este app e o do Mac passam igual. Formato e famílias no [README da pasta](casos-de-prova/README.md) |
-| `crates/maos-host/` | As mãos do host Linux |
-| `crates/maos-windows/` | As mãos do Windows; os testes em `tests/` são os portões W2, W3, W4 e W7 |
+| `crates/maos-comum/` | O protocolo entre a tela e as mãos, o servidor das sessões e o cliente do ajudante |
+| `crates/maos-host/` | As mãos do host Linux e o ajudante (`maos-host servir`) |
+| `crates/maos-windows/` | As mãos do Windows; os testes em `tests/` são os portões W2, W3, W4 e W7 e as sessões do P3 |
+| `scripts/linux/` | A prova do P3 no app de verdade, dirigido pelo WebKitWebDriver, e a CLI de mentira que as provas usam (também no Windows) |
 | `scripts/windows/` | O roteiro do W1 (instalar, desinstalar e reinstalar), rodado no CI |
 | `flatpak/` | Manifestos, canal de teste e a chave pública do canal |
 
@@ -33,14 +35,21 @@ npm run build -w apps/tenancy        # a tela (tsc e vite)
 cargo test --locked -p tenancy       # o Rust do app (Linux, Windows e macOS)
 cargo test --locked --workspace      # o Rust do app e das mãos (só Linux)
 cargo test --locked --no-fail-fast -p maos-windows -- --nocapture --test-threads=1   # W2, W3, W4 e W7 (só Windows)
-cd apps/tenancy && npx tauri dev     # o app aberto; hoje sempre com a mão de ensaio (a de verdade entra no P3)
+cd apps/tenancy && npx tauri dev     # o app aberto, com a mão de verdade
+cd apps/tenancy && npx tauri dev -- -- --ensaio   # com a mão de ensaio, dados fictícios
+cargo build -p maos-host && npm run prova:mao -w apps/tenancy   # a Bancada sobre o ajudante de verdade (só Linux)
+xvfb-run -a -s "-screen 0 1700x1100x24" node scripts/linux/p3-app.mjs <pasta das fotos>   # o app de verdade (só Linux)
 ```
+
+## As mãos
+
+A tela fala um protocolo só (`crates/maos-comum/src/protocolo.rs`, `apps/tenancy/src/mao/host.ts`). Quem responde muda com o lugar: no Windows e no Linux fora do Flatpak, o servidor roda dentro do app (`direta`); no Flatpak, o app chama o **ajudante** no sistema pelo `flatpak-spawn --host` (`ajudante`), primeiro o da imagem (`/usr/libexec/novasce/maos-host`), depois o do pacote (`/app/libexec/maos-host`, estático). Os dois dizem o número do protocolo no `maos-host versao`: mudou a forma de um pedido, o `PROTOCOLO` sobe. A mão de ensaio fica com `--ensaio`, `--autoteste`, o navegador e os testes.
 
 ## O portão local (o PR se prova com ele)
 
 1. `npm run typecheck` e `npm test` verdes.
 2. Mexeu em `casos-de-prova/`: `npm test -w pacotes/casos` verde e o pacote dono do contrato verde.
-3. Mexeu no Rust: `cargo test --locked -p tenancy`; no Linux, `--workspace`.
+3. Mexeu no Rust: `cargo test --locked -p tenancy`; no Linux, `--workspace`. Mexeu nas mãos ou nas sessões: também `npm run prova:mao -w apps/tenancy` (Linux). Em `crates/maos-windows`, `cargo check -p maos-windows --tests --target x86_64-pc-windows-gnu` confere a compilação a partir do Linux.
 4. `gitleaks` sem vazamento (o CI roda em todo o histórico).
 5. Tela mudou: o autoteste de geometria (CI, job `autoteste`) com zero deslocamento, e poucas fotos dos estados no PR.
 
@@ -66,9 +75,27 @@ O CI deste repositório (público, sem custo) roda em todo PR: `segredos`, `web`
 - **Nome na tela é o do Mac de hoje:** Agora, Sessões, Mensagens, Máquinas, Ferramentas, Começar. No código, `bancada` continua o nome interno das sessões (como no Mac).
 - **Fim de linha:** o `.gitattributes` força LF em todo checkout, também no Windows; sem ele, o git do Windows troca para `\r\n` e os testes que leem arquivo do repositório (`include_str!`, as telas `.txt` dos casos) quebram.
 - **Texto e caminho:** fim de linha `\r\n` conta como uma quebra; nomes em NFC antes de comparar; caminho com espaço e acento em todo teste de arquivo.
+- **Arquivo se lê e se muda sempre com a raiz** (`crates/maos-comum/src/dentro.rs`; `lerDentro`, `trocarDentro`, `moverDentro` e `apagarDentro` em `pacotes/pastas`): a mão abre, confere pelo que está aberto e faz, num pedido só. Resolver o caminho num pedido e usar em outro deixa trocar o atalho no meio. Mudar um arquivo que outro também muda (as regras, o exclude, o dia do envio) é `alterarDentro`, que recomeça se alguém gravou antes. Não criar pedido de arquivo sem raiz.
+- **A sessão tem uma vez** (`naVez`, em `bancada.ts`): abrir, reabrir, dividir e encerrar passam por ela. "Ainda tem algo rodando?" é `viva(s)` (o painel principal, o do lado e o que não saiu nem à força), nunca `s.terminal`. O teste das ordens sorteadas (`segunda-rodada.test.tsx`) cobra que nada fique rodando sem uma sessão que o encerre: ação nova da Bancada entra no sorteio.
+- **"A última conversa" da CLI é da pasta, não da sessão** (`--continue`, `resume --last`): com outra sessão da mesma IA, conta e pasta, retomar abre a lista da CLI (`divideAConversa`, em `guardas.ts`).
+- **Nome de branch de sessão se repete entre repositórios** (`sessao-1-<dia>`): comparar sempre junto com o repositório (`repositorioDe`, a pasta `.git` comum).
+- **O pedido entra pelo terminal, como colagem marcada** (`entrega.ts`), depois que a CLI mostra a caixa livre; nunca pelos argumentos. A pasta só fica em `continuados` se a CLI recebeu. O Claude Code troca o tab por quatro espaços ao colar, e o ConPTY leva 20 s para 256 KB (no Linux, 1 s).
+- **Pid se confere e se usa pelo mesmo descritor:** `pidfd` no Linux, o handle do `OpenProcess` no Windows. Conferir o início e depois agir pelo número deixa pegar outro processo.
 - **ConPTY pergunta pelo cursor ao abrir** (`ESC [ 6 n`) e não segue até ouvir a resposta: quem lê a saída responde `ESC [ 1 ; 1 R` (`maos_windows::terminal`). Sem isso, nada chega do programa.
-- **Sessão no Windows é um Job Object:** o processo nasce suspenso (`CREATE_SUSPENDED`), entra no job e só então anda; o Ctrl+Break chega ao grupo (`CREATE_NEW_PROCESS_GROUP`), mas o PowerShell e o `ping` não saem com ele, e o prazo de 3 s força pelo `TerminateJobObject`. O Ctrl+Break só chega a quem divide o console: o app (sem console) pede pelo terminal da sessão, o Ctrl+C escrito no ConPTY (P3).
-- **Pasta acima de 260 caracteres:** criar, gravar e ler passam (o Rust usa o caminho longo sozinho), mas um programa não abre com a pasta de trabalho lá dentro (`os error 267`, medido no W7): a sessão precisa de outro jeito para essas pastas.
+- **Início do processo no Linux é o `boot_id` mais os jiffies,** nunca o `btime`: ele muda de um segundo quando o relógio é acertado, e o sinal seria recusado. Zumbi (`Z`) não conta como vivo. Órfão, numa sessão gráfica, é adotado pelo `systemd --user`, não pelo pid 1.
+- **A leitura do terminal espera a tela desenhar** (até 1 MB sem o `recebi`): quem escreve um ouvinte de `aoReceber` devolve a promessa de quando desenhou, senão o programa para. As teclas vão uma leva por vez, porque os pedidos do Tauri não têm ordem garantida.
+- **O xterm só desenha uma vez:** ao voltar para a página, o elemento dele muda de casa (`abrirEm`); um segundo `open` não faz nada e o painel fica vazio.
+- **O Codex deixa um servidor ao fundo** (`codex app-server`, compartilhado entre as sessões): fechar a sessão não o encerra, de propósito, e ele não é órfão do app.
+- **Um app por pessoa** (`tauri-plugin-single-instance`): duas janelas gravariam a lista de sessões uma por cima da outra. No Flatpak, o nome no D-Bus precisa estar no manifesto (`--own-name`). O `--ensaio` abre ao lado.
+- **Argumento acima de 128 KB no Linux (32 mil caracteres na linha do Windows) falha calado** no exec: a mão confere antes (`preparar`) e diz por quê.
+- **App dirigido por WebDriver no Linux:** o `WebKitWebDriver` só entra com `TAURI_AUTOMATION=true` no ambiente; sem isso, criar a sessão trava calado.
+- **CLI do npm no Windows é `.cmd`:** o `cmd` lê a linha de novo, então pedido com aspas ou mais de uma linha é recusado com a frase do porquê; com o `.exe` do instalador oficial passa inteiro.
+- **Sessão no Windows é um Job Object:** pelo terminal, a raiz entra no job logo depois de nascer e os filhos que já houver entram atrás (o `portable-pty` não deixa nascer suspenso); fora do terminal (`SessaoNoJob`), o processo nasce suspenso (`CREATE_SUSPENDED`), entra no job e só então anda; o Ctrl+Break chega ao grupo (`CREATE_NEW_PROCESS_GROUP`), mas o PowerShell e o `ping` não saem com ele, e o prazo de 3 s força pelo `TerminateJobObject`. O Ctrl+Break só chega a quem divide o console: o app (sem console) pede pelo terminal da sessão, o Ctrl+C escrito no ConPTY (P3).
+- **Nome de branch não entra em comando de shell:** o git aceita `'`, `$`, `;` e as aspas curvas, que o PowerShell lê como aspas. Vai o identificador do commit (`commitDaBranch`); pelo `mao.git`, que não tem shell, o nome passa.
+- **O endereço de envio do git não é o de leitura** (`pushurl`, `pushInsteadOf`, mais de um destino): antes de um push, `git remote get-url --push --all origin`.
+- **Ler arquivo segue atalho.** O que vai para a IA ou para a área de transferência sai de `lerDentro` (pacote `pastas`), que recusa o que aponta para fora do brain.
+- **O banco das sessões é texto puro:** comando livre não vai para o disco (`linhaDe`), porque pode ter uma chave.
+- **Pasta acima de 260 caracteres:** criar, gravar e ler passam (o Rust usa o caminho longo sozinho), mas um programa não abre com a pasta de trabalho lá dentro (`os error 267`, medido no W7): a sessão abre pelo nome curto (8.3) da pasta e, no disco que não tem, diz por que não abre (`sistema::pasta_que_abre`).
 - **O instalador por outra conta no CI** (`Start-Process -Credential`) herda o ambiente do runner: o `LOCALAPPDATA` aponta para a pasta dele e o NSIS sai com 0 sem instalar ("Access is denied"). O W1 confere pela conta do runner (manifesto `asInvoker`, só HKCU, desinstalar e reinstalar) e por uma conta padrão com acento, com o ambiente dela posto à mão antes do instalador.
 - **No CI do Windows, `--no-fail-fast`:** sem ele, o cargo para no primeiro arquivo de teste que falha e os outros portões nem rodam.
 

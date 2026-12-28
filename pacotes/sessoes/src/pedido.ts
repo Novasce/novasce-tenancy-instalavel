@@ -2,6 +2,8 @@
 // ou mexer, e se "Sempre" pode ser oferecido. "Sempre" nunca vale para comando
 // perigoso nem para regra larga.
 
+import { ultimaLinha } from "./formato";
+
 const APARAR = /^[│┃║╭╮╰╯─━═┌┐└┘├┤\s]+|[│┃║╭╮╰╯─━═┌┐└┘├┤\s]+$/g;
 const TITULOS = new Set(["bash command", "edit file", "create file", "write"]);
 
@@ -30,7 +32,7 @@ export function lerPedido(texto: string): Pedido | null {
     pergunta = i;
     break;
   }
-  if (pergunta < 0) return null;
+  if (pergunta < 0) return lerPedidoDoCodex(limpas);
   const opcoes = limpas.slice(pergunta + 1).map((l) => l.replace(/^❯\s*/, ""));
   if (!opcoes.some((o) => o.startsWith("1."))) return null;
 
@@ -61,6 +63,25 @@ export function lerPedido(texto: string): Pedido | null {
     .filter((l) => l !== "")
     .join("\n");
   return { tipo, texto: alvo, sempre: regraDoSempre(opcoes), assinatura, frase: frase(tipo, alvo) };
+}
+
+/**
+ * O pedido do Codex (medido na 0.172): "Would you like to run the following
+ * command?", o comando depois do `$` até a linha vazia, e as opções. O app só
+ * lê; a resposta é na CLI, então não há "Sempre" para oferecer.
+ */
+function lerPedidoDoCodex(limpas: string[]): Pedido | null {
+  const pergunta = ultimaLinha(limpas, (l) => l.toLowerCase().startsWith("would you like to "));
+  if (pergunta < 0) return null;
+  const depois = limpas.slice(pergunta + 1);
+  const opcoes = depois.findIndex((l) => /^›\s*1\.|^1\./.test(l));
+  if (opcoes < 0) return null;
+  const corpo = depois.slice(0, opcoes);
+  const de = corpo.findIndex((l) => l.startsWith("$ "));
+  const ate = de < 0 ? -1 : corpo.indexOf("", de);
+  const comando = de < 0 ? null : [corpo[de].slice(2), ...corpo.slice(de + 1, ate < 0 ? undefined : ate)].join("\n");
+  const tipo: TipoDoPedido = comando ? "comando" : "outro";
+  return { tipo, texto: comando, sempre: null, assinatura: limpas.slice(pergunta).filter((l) => l !== "").join("\n"), frase: frase(tipo, comando) };
 }
 
 function regraDoSempre(opcoes: string[]): string | null {

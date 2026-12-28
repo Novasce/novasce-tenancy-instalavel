@@ -85,6 +85,7 @@ fn tela_de_verdade(cli: &str) {
     let depois = t.bytes();
     let texto = limpo(&t.saida());
     let amostra: String = texto.chars().filter(|c| !c.is_control()).take(160).collect();
+    println!("W2: {cli} pediu a colagem marcada: {}", t.saida().contains("\u{1b}[?2004h"));
     println!("W2: {cli} desenhou {antes} bytes; depois de redimensionar, {depois}; saiu={:?}; começo: {amostra:?}", t.saiu());
     assert!(t.saiu().is_none(), "{cli} saiu sozinho");
     assert!(t.saida().contains('\u{1b}'), "{cli} sem sequência VT");

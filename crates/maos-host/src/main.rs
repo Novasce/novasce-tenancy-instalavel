@@ -1,12 +1,22 @@
-//! `maos-host` em modo linha de comando, para o caminho A (`flatpak-spawn
-//! --host`): `tabela` imprime a tabela de processos em JSON; `sinal <pid>
-//! <início> <HUP|TERM|KILL> [grupo]` manda um sinal conferindo o início.
+//! O ajudante do host (`maos-host servir`) e dois comandos de conferência:
+//! `tabela` imprime a tabela de processos em JSON; `sinal <pid> <início>
+//! <HUP|TERM|KILL> [grupo]` manda um sinal conferindo o início; `versao` diz o
+//! protocolo, para o app escolher entre o da imagem do sistema e o do pacote.
 
 use maos_host::processos::{self, Sinal};
+use maos_host::sistema::Linux;
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let codigo = match args.first().map(String::as_str) {
+        Some("servir") => {
+            maos_host::ajudante::servir(Linux::default(), std::io::stdin().lock(), std::io::stdout());
+            0
+        }
+        Some("versao") => {
+            println!("{{\"protocolo\":{}}}", maos_host::protocolo::PROTOCOLO);
+            0
+        }
         Some("tabela") => {
             println!("{}", serde_json::to_string(&processos::tabela()).unwrap_or_else(|_| "[]".into()));
             0
@@ -33,7 +43,7 @@ fn main() {
             }
         }
         _ => {
-            eprintln!("uso: maos-host tabela | maos-host sinal <pid> <início> <HUP|TERM|KILL> [grupo]");
+            eprintln!("uso: maos-host servir | maos-host versao | maos-host tabela | maos-host sinal <pid> <início> <HUP|TERM|KILL> [grupo]");
             2
         }
     };

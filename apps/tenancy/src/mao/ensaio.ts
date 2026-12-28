@@ -20,6 +20,8 @@ export const REPOS = ["atelie-api", "atelie-site", "cadernos"].map((r) => `${BRA
 export interface ProcessoDeEnsaio extends Processo {
   /** Sinais que o processo ignora (KILL nunca é ignorado). */
   ignora?: Sinal[];
+  /** Preso no sistema (disco que não responde): nem o KILL o tira, até alguém soltar. */
+  imortal?: boolean;
   /** Em que milissegundo do relógio do ensaio o processo nasce. */
   nasceEm?: number;
 }
@@ -45,6 +47,8 @@ export interface RepoDeEnsaio extends PastaDeTrabalho {
   /** A branch principal, ou null quando o repositório não tem main nem master. */
   principal: string | null;
   remoto: string | null;
+  /** Para onde o push vai, quando não é o mesmo endereço da leitura. */
+  envio?: string[];
   branches: Record<string, BranchDeEnsaio>;
   /** Os worktrees, pelo caminho. */
   worktrees: Record<string, PastaDeTrabalho>;
@@ -111,6 +115,9 @@ interface TerminalDeEnsaio extends TerminalAberto {
   vivo: boolean;
   tamanho: { colunas: number; linhas: number };
   escrito: string[];
+  /** A colagem na caixa, à espera do Enter. */
+  caixa: string | null;
+  pedidos: string[];
   ouvintes: Set<(dados: string) => void>;
   saidas: Set<(codigo: number) => void>;
 }
@@ -135,6 +142,8 @@ export interface Ensaio {
   mostrar(id: string, texto: string): void;
   /** O que a tela escreveu no terminal. */
   escrito(id: string): string[];
+  /** Os pedidos que a CLI recebeu: cada colagem marcada que um Enter enviou. */
+  pedidos(id: string): string[];
   /** O processo sai sozinho. */
   sair(id: string, codigo: number): void;
   processos: ProcessoDeEnsaio[];
@@ -170,6 +179,7 @@ export interface OpcoesDoEnsaio {
 }
 
 export const PID_DO_APP = 50;
+const COLAGEM_MARCADA = "\u001b[?2004h";
 
 export function maoDeEnsaio(o: OpcoesDoEnsaio = {}): MaoDeEnsaio {
   const terminais = new Map<string, TerminalDeEnsaio>();
@@ -191,6 +201,7 @@ export function maoDeEnsaio(o: OpcoesDoEnsaio = {}): MaoDeEnsaio {
       for (const f of t.ouvintes) f(dados);
     },
     escrito: (id) => terminais.get(id)?.escrito ?? [],
+    pedidos: (id) => terminais.get(id)?.pedidos ?? [],
     sair(id, codigo) {
       const t = terminais.get(id);
       if (!t || !t.vivo) return;
@@ -218,6 +229,9 @@ export function maoDeEnsaio(o: OpcoesDoEnsaio = {}): MaoDeEnsaio {
     copiado: null,
   };
 
+  const dizer = (t: TerminalDeEnsaio, dados: string) => {
+    for (const f of t.ouvintes) f(dados);
+  };
   const vivos = () => ensaio.processos.filter((p) => (p.nasceEm ?? 0) <= ensaio.agora && !mortos.has(chave(p)));
   const mortos = new Set<string>();
   const chave = (p: { pid: number; inicio: string }) => `${p.pid}@${p.inicio}`;
@@ -233,11 +247,12 @@ export function maoDeEnsaio(o: OpcoesDoEnsaio = {}): MaoDeEnsaio {
   const app = o.app ?? { pid: PID_DO_APP, pgid: PID_DO_APP };
   function receber(p: ProcessoDeEnsaio, s: Sinal) {
     if (p.pid === app.pid) throw new Error("a mão de ensaio recusou um sinal ao próprio app");
-    if (s === "KILL" || !(p.ignora ?? []).includes(s)) matar(p.pid);
+    if (!p.imortal && (s === "KILL" || !(p.ignora ?? []).includes(s))) matar(p.pid);
   }
 
   const mao: MaoDeEnsaio = {
     tipo: "ensaio",
+    sistema: "linux",
     ensaio,
     terminal: {
       async abrir(pedido) {
@@ -256,18 +271,32 @@ export function maoDeEnsaio(o: OpcoesDoEnsaio = {}): MaoDeEnsaio {
           vivo: true,
           tamanho: { colunas: pedido.colunas, linhas: pedido.linhas },
           escrito: [],
+          caixa: null,
+          pedidos: [],
           ouvintes: new Set(),
           saidas: new Set(),
         };
         terminais.set(id, t);
         const tela = ensaio.telaInicial[cli];
-        if (tela) setTimeout(() => ensaio.mostrar(id, tela), 0);
+        // A CLI pede a colagem marcada e desenha a tela dela.
+        if (tela) setTimeout(() => (dizer(t, COLAGEM_MARCADA), ensaio.mostrar(id, tela)), 0);
         return { id, pid, inicio };
       },
       async escrever(id, dados) {
         const t = terminais.get(id);
         if (!t?.vivo) throw new Error("terminal fechado");
         t.escrito.push(dados);
+        const tela = ensaio.telaInicial[t.cli];
+        if (!tela) return;
+        const colado = /^\u001b\[200~([^]*)\u001b\[201~$/.exec(dados);
+        if (colado) {
+          t.caixa = (t.caixa ?? "") + colado[1].replace(/\r/g, "\n");
+          dizer(t, "\u001b[2J\u001b[H❯ [Pasted text #1]");
+        } else if (dados === "\r" && t.caixa !== null) {
+          t.pedidos.push(t.caixa);
+          t.caixa = null;
+          ensaio.mostrar(id, tela);
+        }
       },
       async redimensionar(id, colunas, linhas) {
         const t = terminais.get(id);
@@ -286,7 +315,7 @@ export function maoDeEnsaio(o: OpcoesDoEnsaio = {}): MaoDeEnsaio {
     },
     processos: {
       async tabela() {
-        return vivos().map(({ ignora: _i, nasceEm: _n, ...p }) => p);
+        return vivos().map(({ ignora: _i, imortal: _m, nasceEm: _n, ...p }) => p);
       },
       async sinal(alvos, sinal) {
         for (const a of alvos) {
@@ -380,6 +409,8 @@ export function gitDeEnsaio(repos: Record<string, RepoDeEnsaio>, pasta: string, 
   const { repo, aqui } = achado;
   const a = args.join(" ");
   if (a === "rev-parse --show-toplevel") return ok(pasta + "\n");
+  if (a === "rev-parse --path-format=absolute --git-common-dir") return ok(`${repo.pasta}/.git\n`);
+  if (a === "rev-parse --git-path info/exclude") return ok(pasta === repo.pasta ? ".git/info/exclude\n" : `${repo.pasta}/.git/info/exclude\n`);
   if (a === "symbolic-ref --quiet --short HEAD") return aqui.head ? ok(aqui.head + "\n") : falha("", 1);
   if (args[0] === "rev-parse" && args[1] === "--verify" && args[2] === "--quiet") {
     const ref = args[3];
@@ -406,6 +437,10 @@ export function gitDeEnsaio(repos: Record<string, RepoDeEnsaio>, pasta: string, 
     return repo.branches[args[3]] ? ok() : falha(`error: src refspec ${args[3]} does not match any`, 1);
   }
   if (a === "remote get-url origin") return repo.remoto ? ok(repo.remoto + "\n") : falha("error: No such remote 'origin'", 2);
+  if (a === "remote get-url --push --all origin") {
+    const envios = repo.envio ?? (repo.remoto ? [repo.remoto] : []);
+    return envios.length ? ok(envios.map((e) => e + "\n").join("")) : falha("error: No such remote 'origin'", 2);
+  }
   if (args[0] === "for-each-ref") {
     const linhas = Object.entries(repo.branches)
       .filter(([nome]) => nome !== repo.principal)
