@@ -96,7 +96,10 @@ impl<S: Sistema> Servidor<S> {
     pub fn tratar(&self, pedido: Pedido) -> Result<Value, String> {
         match pedido {
             Pedido::Lugar => ok(self.sistema.lugar()),
-            Pedido::Abrir(p) => ok(self.abrir(p)?),
+            Pedido::Abrir(p) => {
+                self.nascer_o_brain(&p.pasta)?;
+                ok(self.abrir(p)?)
+            }
             Pedido::Escrever { id, dados } => {
                 self.terminal(&id)?.escritor.send(dados.into_bytes()).map_err(|_| "o terminal já fechou".to_string())?;
                 ok(())
@@ -132,7 +135,12 @@ impl<S: Sistema> Servidor<S> {
             Pedido::Existe { caminho } => ok(arquivos::existe(&caminho)?),
             Pedido::CaminhoReal { caminho } => ok(arquivos::caminho_real(&caminho)?),
             Pedido::LerDentro { raiz, caminho } => ok(dentro::ler(&raiz, &caminho)?),
-            Pedido::TrocarDentro { raiz, caminho, antes, depois } => ok(dentro::trocar(&raiz, &caminho, antes.as_deref(), &depois)?),
+            Pedido::TrocarDentro { raiz, caminho, antes, depois } => {
+                if antes.is_none() {
+                    self.nascer_o_brain(&raiz)?;
+                }
+                ok(dentro::trocar(&raiz, &caminho, antes.as_deref(), &depois)?)
+            }
             Pedido::ApagarDentro { raiz, caminho } => ok(dentro::apagar(&raiz, &caminho)?),
             Pedido::MoverDentro { raiz, origem, destino } => ok(dentro::mover(&raiz, &origem, &destino)?),
             Pedido::NotasListar { raiz, pular } => ok(notas::listar(&raiz, &pular)?),
@@ -150,6 +158,12 @@ impl<S: Sistema> Servidor<S> {
             Pedido::CofreGravar { valor } => ok(self.sistema.cofre_gravar(&valor.0)?),
             Pedido::CofreApagar => ok(self.sistema.cofre_apagar()?),
         }
+    }
+
+    /// Conta nova: a pasta das notas nasce com a primeira nota ou a primeira sessão nela.
+    /// Só ela: a de um espaço que não está lá pode ser um disco fora do ar.
+    fn nascer_o_brain(&self, pasta: &str) -> Result<(), String> {
+        if pasta == self.sistema.lugar().brain { dentro::nascer(pasta) } else { Ok(()) }
     }
 
     // A tela já tira o app dos alvos (CP-PRC-04); aqui é a segunda tranca.

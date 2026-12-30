@@ -65,6 +65,44 @@ fn abrir_pasta_so_mostra_pasta_de_dentro_e_diz_quando_o_sistema_nao_abriu() {
     assert_eq!(pedir(peca), Err("o sistema não abriu a pasta".into()));
 }
 
+/// Conta nova: sem a pasta das notas, a primeira nota a cria. A de um espaço que não está lá, não.
+#[test]
+fn conta_nova_a_pasta_das_notas_nasce_com_a_primeira_nota() {
+    let d = tempfile::tempdir().unwrap();
+    let casa = d.path().canonicalize().unwrap();
+    let c = Cliente::abrir(Command::new(env!("CARGO_BIN_EXE_maos-host")).arg("servir").env("HOME", &casa), |_| {}).unwrap();
+    let brain = c.pedir(json!({ "op": "lugar" })).unwrap()["brain"].as_str().unwrap().to_string();
+    assert_eq!(brain, casa.join("Brain").to_str().unwrap());
+    let trocar = |raiz: &str, antes: Value| c.pedir(json!({ "op": "trocar-dentro", "raiz": raiz, "caminho": format!("{raiz}/Diário/teste.md"), "antes": antes, "depois": "# teste\n" }));
+    assert_eq!(c.pedir(json!({ "op": "notas-listar", "raiz": brain, "pular": [] })).unwrap()["existe"], json!(false));
+    assert!(!casa.join("Brain").exists(), "ler não cria");
+    assert_eq!(trocar(&brain, json!("o que havia")), Ok(json!({ "ok": false })));
+    assert!(!casa.join("Brain").exists(), "mudar uma nota que sumiu não cria");
+    let espaco = casa.join("Espaços/Ateliê");
+    assert!(trocar(espaco.to_str().unwrap(), Value::Null).is_err());
+    assert!(!casa.join("Espaços").exists());
+    assert_eq!(trocar(&brain, Value::Null), Ok(json!({ "ok": true })));
+    assert_eq!(std::fs::read_to_string(casa.join("Brain/Diário/teste.md")).unwrap(), "# teste\n");
+}
+
+/// A Nova sessão já vem na pasta das notas: numa conta nova ela abre, e outra pasta que não existe continua a ser erro.
+#[test]
+fn conta_nova_a_primeira_sessao_abre_na_pasta_das_notas() {
+    let d = tempfile::tempdir().unwrap();
+    let casa = d.path().canonicalize().unwrap();
+    let c = Cliente::abrir(Command::new(env!("CARGO_BIN_EXE_maos-host")).arg("servir").env("HOME", &casa), |_| {}).unwrap();
+    let abrir = |pasta: std::path::PathBuf| c.pedir(json!({ "op": "abrir", "programa": "bash", "args": ["-c", "pwd > onde"], "pasta": pasta, "ambiente": {}, "tirar": [], "colunas": 80, "linhas": 24 }));
+    assert_eq!(abrir(casa.join("Outra")).unwrap_err(), format!("a pasta não existe: {}", casa.join("Outra").display()));
+    assert!(!casa.join("Outra").exists());
+    abrir(casa.join("Brain")).unwrap();
+    let fim = Instant::now() + PRAZO;
+    while std::fs::read_to_string(casa.join("Brain/onde")).unwrap_or_default().is_empty() {
+        assert!(Instant::now() < fim, "a sessão não rodou na pasta das notas");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    assert_eq!(std::fs::read_to_string(casa.join("Brain/onde")).unwrap().trim(), casa.join("Brain").to_str().unwrap());
+}
+
 /// Lê até aparecer o texto, devolvendo o crédito como a tela faz.
 fn ler_ate(c: &Cliente, r: &Receiver<Evento>, texto: &str) -> String {
     let fim = Instant::now() + PRAZO;

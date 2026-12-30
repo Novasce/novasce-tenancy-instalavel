@@ -40,6 +40,8 @@ describe("as frases", () => {
     const e = (n: number) => new Error(`/casa/ana/Brain/a.md: No space left on device (os error ${n})`);
     expect(fraseDoErro(e(28))).toBe("o disco está sem espaço");
     expect(fraseDoErro(e(13))).toBe("o sistema não deixa mexer neste arquivo");
+    expect(fraseDoErro(e(2))).toBe("a pasta ou o arquivo não está mais lá");
+    expect(fraseDoErro(e(3), "windows")).toBe("a pasta ou o arquivo não está mais lá");
     expect(fraseDoErro(e(112), "windows")).toBe("o disco está sem espaço");
     expect(fraseDoErro(e(32), "windows")).toBe("outro programa está com o arquivo aberto");
     expect(fraseDoErro(e(99))).toBe("o sistema recusou (erro 99)");

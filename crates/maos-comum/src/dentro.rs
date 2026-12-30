@@ -315,6 +315,15 @@ fn temporario_em(pai: &Pasta, trocando: bool) -> io::Result<(File, PathBuf)> {
     Err(io::ErrorKind::AlreadyExists.into())
 }
 
+/// Cria a pasta da raiz se ela não existe. Só o último degrau: sem a pasta de cima, é erro.
+/// Um atalho que aponta para um disco fora do ar não é "não existe": fica como está.
+pub fn nascer(raiz: &str) -> Result<(), String> {
+    match fs::create_dir(absoluto(raiz)?) {
+        Err(e) if e.kind() != io::ErrorKind::AlreadyExists => Err(dizer(raiz)(e)),
+        _ => Ok(()),
+    }
+}
+
 /// Troca o arquivo inteiro de uma vez, só se o texto dele ainda é `antes` (None: ele
 /// não existe). Devolve se trocou: false é "mudou desde que você leu, leia de novo".
 ///
@@ -454,6 +463,34 @@ mod testes {
             Dentro::Ok(t) => t,
             Dentro::Fora => panic!("fora: {caminho}"),
         }
+    }
+
+    #[test]
+    fn a_raiz_nasce_uma_vez_e_so_o_ultimo_degrau() {
+        let d = tempfile::tempdir().unwrap();
+        let casa = crate::arquivos::para_a_tela(&fs::canonicalize(d.path()).unwrap());
+        let r = format!("{casa}/Notas de exemplo");
+        let a = format!("{r}/Diário/nota.md");
+        assert!(trocar(&r, &a, None, "um").unwrap_err().contains("(os error "), "sem a raiz, a troca não cria nada");
+        assert!(!Path::new(&r).exists());
+        assert_eq!(nascer(&r), Ok(()));
+        assert_eq!(trocar(&r, &a, None, "um"), Ok(Dentro::Ok(true)));
+        assert_eq!(nascer(&r), Ok(()), "a que já existe fica como está");
+        assert_eq!(fs::read_to_string(&a).unwrap(), "um");
+        assert!(nascer(&format!("{casa}/nada/Notas")).is_err());
+        assert!(!Path::new(&format!("{casa}/nada")).exists());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn atalho_para_um_disco_fora_do_ar_nao_vira_pasta() {
+        let d = tempfile::tempdir().unwrap();
+        let casa = fs::canonicalize(d.path()).unwrap().to_string_lossy().into_owned();
+        let r = format!("{casa}/Notas");
+        std::os::unix::fs::symlink(format!("{casa}/disco"), &r).unwrap();
+        assert_eq!(nascer(&r), Ok(()));
+        assert!(trocar(&r, &format!("{r}/a.md"), None, "um").is_err());
+        assert!(!Path::new(&format!("{casa}/disco")).exists());
     }
 
     #[test]
