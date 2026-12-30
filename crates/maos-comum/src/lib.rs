@@ -8,6 +8,7 @@ pub mod arquivos;
 pub mod comandos;
 pub mod conta;
 pub mod dentro;
+pub mod notas;
 pub mod protocolo;
 pub mod registros;
 pub mod servidor;

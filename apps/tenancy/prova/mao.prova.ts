@@ -8,6 +8,7 @@ import { createInterface } from "node:readline";
 import { Terminal } from "@xterm/headless";
 import { orfaos } from "@novasce/sessoes";
 import { contar, fraseDoCusto, LeituraDoRelatorio, limitesDaConta, periodoDe } from "@novasce/relatorio";
+import { Caderno, type Folha } from "@novasce/notas";
 import { abrirPasta, conferenciaFeita, copiarPrompt, desfazerEnviei, desfazerResposta, enviei, fecharEnvio, gravarResposta, listarEnvios, listarParaContinuar } from "@novasce/pastas";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { Bancada, MARCA } from "../src/bancada/bancada";
@@ -504,6 +505,74 @@ describe("a Bancada sobre o ajudante de verdade", () => {
     expect(e.uso!.codex?.cincoHoras?.usado).toBe(30);
     for (const x of ["TEXTO-DA-CONVERSA", "CHAVE-DE-MENTIRA", "ID-DA-CONTA", "lia@exemplo.invalid"]) expect(JSON.stringify(e)).not.toContain(x);
     expect(retrato()).toEqual(antes);
+  });
+
+  it("as notas no disco: milhares, NFC e NFD, CRLF, o que mudou por fora, o que não se deixa gravar e o que sai da pasta", async () => {
+    const brain = join(casa, "Brain");
+    const por = (c: string, t: string | Buffer) => {
+      mkdirSync(join(brain, c, ".."), { recursive: true });
+      writeFileSync(join(brain, c), t);
+    };
+    const nfd = "Reunia\u0303o";
+    for (let i = 0; i < 3_000; i++) por(`Acervo/P${i % 40}/Nota ${i}.md`, `# Nota ${i}\n\n${"luz e madeira ".repeat(40)}\n${i % 30 ? "" : "[[Reunião]]"}\n`);
+    por(`Atas/${nfd}.md`, `\uFEFF# ${nfd}\r\npauta\r\n`);
+    por("velha.md", Buffer.from([0x63, 0xe9, 0x0a]));
+    writeFileSync(join(casa, "segredo.md"), "reservado");
+    symlinkSync(join(casa, "segredo.md"), join(brain, "atalho.md"));
+    const notas = mao.arquivos.notas();
+    const lista = await notas.listar(brain, []);
+    expect(lista.notas.filter((n) => n.caminho.startsWith("Acervo/")).length).toBe(3_000);
+    const busca = await notas.buscar(brain, [], "REUNIAO", 200);
+    expect(busca.achadas.length).toBe(101);
+    expect((await notas.buscar(brain, [], "reservado", 9)).achadas).toEqual([]);
+
+    const c = new Caderno({ arquivos: mao.arquivos.arquivos(), mao: notas, sistema: "linux" });
+    const folha = (): Folha => {
+      const e = c.ver();
+      if (e.fase !== "aberta") throw new Error(JSON.stringify(e));
+      return e.folha;
+    };
+    let t = "";
+    const abrir = async (nome: string) => {
+      await c.abrir(brain, nome);
+      t = folha().texto;
+      c.ligar({ texto: () => t, trocar: (x) => void (t = x) });
+    };
+    const digitar = async (x: string) => {
+      c.escreveu((t += x));
+      await c.gravar();
+    };
+    await abrir(`Atas/${nfd}.md`);
+    await digitar("fim");
+    const ata = join(brain, "Atas", `${nfd}.md`);
+    expect(readFileSync(ata, "utf8")).toBe(`\uFEFF# ${nfd}\r\npauta\r\nfim`);
+    const m = await c.mudar({ nome: "Ata de quinta" }, { raiz: brain, pular: [] }, []);
+    expect([m.acertadas, m.ficaram]).toEqual([100, []]);
+    expect(readdirSync(join(brain, "Atas"))).toEqual(["Ata de quinta.md"]);
+    expect(readFileSync(join(brain, "Acervo/P0/Nota 0.md"), "utf8")).toContain("[[Ata de quinta]]");
+    expect(await c.desfazerMudanca(m.mudanca)).toEqual([]);
+    expect(readFileSync(ata, "utf8")).toBe(`\uFEFF# ${nfd}\r\npauta\r\nfim`);
+    expect(readdirSync(join(brain, "Atas"))).toEqual([`${nfd}.md`]);
+
+    writeFileSync(ata, "de fora");
+    await digitar(" meu");
+    expect([folha().situacao, readFileSync(ata, "utf8")]).toEqual(["conflito", "de fora"]);
+    await c.ficarComAMinha();
+    expect(readFileSync(ata, "utf8")).toBe(`# ${nfd}\npauta\nfim meu`);
+
+    chmodSync(ata, 0o444);
+    await digitar("!");
+    expect(folha()).toMatchObject({ situacao: "erro", motivo: "o sistema não deixa mexer neste arquivo" });
+    chmodSync(ata, 0o644);
+    await c.conferir();
+    expect(readFileSync(ata, "utf8").endsWith("meu!")).toBe(true);
+
+    await abrir("velha.md");
+    await digitar("x");
+    expect([folha().situacao, [...readFileSync(join(brain, "velha.md"))]]).toEqual(["so-leitura", [0x63, 0xe9, 0x0a]]);
+    await c.abrir(brain, "atalho.md");
+    expect(c.ver()).toMatchObject({ fase: "falhou", motivo: "é um atalho para fora das notas" });
+    expect(execFileSync("find", [brain, "-name", ".tenancy-*"], { encoding: "utf8" })).toBe("");
   });
 
   it("a CLI que sai com 127 antes de receber devolve a pasta", async () => {

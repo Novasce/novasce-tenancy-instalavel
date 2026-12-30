@@ -24,7 +24,7 @@ export function roteiroDoAutoteste() {
     ],
     escalas: [1, 1.25],
     temas: ["claro", "escuro"] as Tema[],
-    paginas: ["agora", "quadro", "agentes", "conta", "ajustes", "bancada", "nova-sessao", "para-continuar", "envios", "fora-da-main", "relatorio"],
+    paginas: ["agora", "quadro", "notas", "agentes", "conta", "ajustes", "bancada", "nova-sessao", "para-continuar", "envios", "fora-da-main", "relatorio"],
     estados: ["abrindo", "trabalhando", "livre", "pediu-permissao", "terminou", "parada", "sem-resposta", "encerrada"] as EstadoDaSessao[],
     estadosDaTela: [...ESTADOS_DA_TELA],
     sessoesNaLista: 300,
@@ -109,6 +109,7 @@ export async function rodarAutoteste(o: Opcoes): Promise<SaidaDoAutoteste> {
   const rotulos: Record<string, string> = {
     agora: "Agora",
     quadro: "Quadro",
+    notas: "Notas",
     agentes: "Agentes",
     conta: "Lia Pereira",
     ajustes: "Ajustes",
@@ -120,7 +121,7 @@ export async function rodarAutoteste(o: Opcoes): Promise<SaidaDoAutoteste> {
     relatorio: "Relatório",
   };
   for (const p of r.paginas) await medir(lateral, `pagina: ${p}`, () => flushSync(() => botao(app.raiz, rotulos[p])?.click()));
-  for (const nome of ["Agora", "Quadro", "Agentes", "Sessões", "Ajustes", "Para continuar", "Envios", "Trabalho fora da main", "Relatório", "Nova sessão"]) {
+  for (const nome of ["Agora", "Quadro", "Notas", "Agentes", "Sessões", "Ajustes", "Para continuar", "Envios", "Trabalho fora da main", "Relatório", "Nova sessão"]) {
     await medir(lateral, `foco: ${nome}`, () => botao(app.raiz, nome)?.focus());
   }
 
@@ -549,6 +550,96 @@ export async function rodarAutoteste(o: Opcoes): Promise<SaidaDoAutoteste> {
   discoFora = true;
   await naFila("a releitura dos envios falha", ".linha-reservada.alerta-texto", () => window.dispatchEvent(new Event("focus")));
   comFila.desmontar();
+
+  // As Notas: a lista chega, a nota abre, a situação troca e cada faixa entra por cima do pé.
+  const dasNotas = maoDeEnsaio({ arquivos: { "/home/lia/Brain/velha.md": "caf\uFFFD\n", ...Object.fromEntries(Array.from({ length: 80 }, (_, i) => [`/home/lia/Brain/Pesquisa/Nota ${i}.md`, "x\n"])) } });
+  const disco = dasNotas.ensaio.arquivos;
+  let soltarNotas = () => {};
+  let notasPresas: Promise<void> | null = new Promise((f) => (soltarNotas = f));
+  const maoDasNotas = dasNotas.arquivos.notas();
+  dasNotas.arquivos.notas = () => ({ ...maoDasNotas, listar: async (...a) => (await notasPresas, maoDasNotas.listar(...a)) });
+  const trocarNota = disco.trocarDentro.bind(disco);
+  let discoCheio = false;
+  disco.trocarDentro = (...a) => {
+    if (discoCheio) throw new Error("sem espaço (os error 28)");
+    return trocarNota(...a);
+  };
+  const comNotas = await montarApp(new Bancada(dasNotas, () => as14, undefined, async () => {}), o);
+  const partesDasNotas = () =>
+    new Map(
+      Array.from(comNotas.raiz.querySelectorAll<HTMLElement>("[data-regiao=lateral], .notas-lado, .notas-lado > :not(.notas-lista), .notas-lista, .notas-folha, .notas-topo, .notas-topo > *, .notas-texto, .notas-editor .cm-editor, .notas-editor .cm-content > *")).map((el, i) => [
+        el.closest(".cm-content") ? `linha ${Array.from(el.parentElement!.children).indexOf(el)}` : (el.dataset.regiao ?? (el.className.split(" ")[0] || `${el.tagName} ${i}`)) + (el.tagName === "BUTTON" ? ` ${el.textContent}` : ""),
+        el.getBoundingClientRect(),
+      ] as const),
+    );
+  const nasNotas = async (nome: string, chegou: () => unknown, fazer: () => void | Promise<void>) => {
+    const antes = partesDasNotas();
+    await fazer();
+    for (let i = 0; i < 200 && !chegou(); i++) await new Promise((f) => setTimeout(f, 10));
+    await esperar();
+    if (!chegou()) throw new Error(`as Notas não chegaram a: ${nome}`);
+    const depois = partesDasNotas();
+    const mexeu = [...antes].flatMap(([k, a]) => {
+      const d = depois.get(k);
+      return d ? [{ k, px: Math.max(Math.abs(a.x - d.x), Math.abs(a.y - d.y), Math.abs(a.width - d.width), Math.abs(a.height - d.height)) }] : [];
+    });
+    if (mexeu.length < 6) throw new Error(`as Notas só mediram ${mexeu.length} peças em: ${nome}`);
+    acoes.push({ nome: `notas: ${nome}`, maior: Math.max(...mexeu.map((m) => m.px)), mexeram: mexeu.filter((m) => m.px > 0).map((m) => m.k), rolagemMudou: false });
+  };
+  const nota = (seletor: string) => comNotas.raiz.querySelector<HTMLElement>(seletor);
+  const situacao = () => nota("[data-regiao=situacao]")?.textContent;
+  const apertarNasNotas = (nome: string) => () => {
+    const b = botao(nota("[role=dialog]") ?? nota(".notas") ?? comNotas.raiz, nome) ?? botao(comNotas.raiz, nome);
+    if (!b) throw new Error(`as Notas não têm o botão ${nome}`);
+    flushSync(() => b.click());
+  };
+  const linhaDaNota = (nome: string) => () => {
+    const l = Array.from(comNotas.raiz.querySelectorAll<HTMLElement>("[role=treeitem]")).find((x) => x.title === nome);
+    if (!l) throw new Error(`a árvore não mostra ${nome}`);
+    flushSync(() => l.click());
+  };
+  const teclarNaNota = (texto: string) => async () => {
+    const { EditorView } = await import("@codemirror/view");
+    const view = EditorView.findFromDOM(nota(".cm-editor")!)!;
+    view.dispatch({ changes: { from: view.state.doc.length, insert: texto }, userEvent: "input.type" });
+  };
+  const procurarNota = (texto: string) => () => {
+    const campo = nota("[aria-label='Procurar nas notas']") as HTMLInputElement;
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(campo, texto);
+    flushSync(() => campo.dispatchEvent(new Event("input", { bubbles: true })));
+  };
+  apertarNasNotas("Notas")();
+  await esperar();
+  await nasNotas("a lista chega", () => nota("[role=tree]"), () => ((notasPresas = null), soltarNotas()));
+  await nasNotas("abrir uma pasta", () => nota("[title='Nota 1']"), linhaDaNota("Pesquisa"));
+  await nasNotas("fechar a pasta", () => !nota("[title='Nota 1']"), linhaDaNota("Pesquisa"));
+  await nasNotas("a nota abre", () => nota(".cm-content") && situacao() === "Gravada", linhaDaNota("CLAUDE"));
+  await nasNotas("escrever", () => disco.ler("/home/lia/Brain/CLAUDE.md")?.endsWith("mais") && situacao() === "Gravada", teclarNaNota("mais"));
+  await nasNotas("foco: Renomear", () => true, () => botao(comNotas.raiz, "Renomear")?.focus({ preventScroll: true }));
+  await nasNotas("a folha de renomear", () => nota("[role=dialog]"), apertarNasNotas("Renomear"));
+  await nasNotas("fechar a folha", () => !nota("[role=dialog]"), apertarNasNotas("Cancelar"));
+  await nasNotas("a folha de mover", () => nota("[role=dialog]"), apertarNasNotas("Mover"));
+  await nasNotas("fechar a de mover", () => !nota("[role=dialog]"), apertarNasNotas("Cancelar"));
+  discoCheio = true;
+  await nasNotas("o disco recusa", () => situacao() === "Não gravou", teclarNaNota("!"));
+  discoCheio = false;
+  await nasNotas("o disco volta", () => situacao() === "Gravada", apertarNasNotas("Tentar agora"));
+  await nasNotas("mudou dos dois lados", () => situacao() === "Mudou no disco", async () => {
+    disco.gravar("/home/lia/Brain/CLAUDE.md", "# Brain de exemplo\nde fora\n");
+    await teclarNaNota("?")();
+  });
+  await nasNotas("ver a do disco", () => nota("[data-regiao=a-do-disco]"), apertarNasNotas("Ver a do disco"));
+  await nasNotas("fica a minha", () => situacao() === "Gravada" && nota("[data-regiao=recado]"), apertarNasNotas("A minha"));
+  await nasNotas("a nota some", () => situacao() === "Saiu do lugar", () => {
+    disco.apagar("/home/lia/Brain/CLAUDE.md");
+    window.dispatchEvent(new Event("focus"));
+  });
+  await nasNotas("grava de novo", () => situacao() === "Gravada", apertarNasNotas("Gravar de novo"));
+  await nasNotas("procurar no nome", () => nota(".notas-achado"), procurarNota("vitrine"));
+  await nasNotas("nada com o nome", () => !nota(".notas-achado"), procurarNota("nada disso"));
+  await nasNotas("procurar no texto", () => nota(".notas-achado"), () => (procurarNota("madeira")(), apertarNasNotas("No texto")()));
+  await nasNotas("limpar a busca", () => nota("[role=tree]"), procurarNota(""));
+  comNotas.desmontar();
 
   const area = document.createElement("div");
   area.style.cssText = "position:fixed;left:0;top:0;width:600px;height:300px";

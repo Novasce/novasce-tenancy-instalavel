@@ -2,6 +2,7 @@
 // Tauri. No Linux fora do Flatpak e no Windows quem responde roda dentro do app;
 // no Flatpak, o ajudante no sistema. Para a tela é tudo igual.
 import type { MaoDaAtualizacao } from "@novasce/atualizar";
+import type { MaoDasNotas } from "@novasce/notas";
 import { ForaDaRaiz, type Arquivos, type Entrada, type RespostaDaAjuda } from "@novasce/pastas";
 import type { Processo } from "@novasce/sessoes";
 import type { Http } from "@novasce/tenancy";
@@ -117,6 +118,11 @@ export async function maoDoHost(ponte: PonteDaMao, janela: JanelaDoApp, aoCair: 
     apagarDentro: (raiz, caminho) => comRaiz(caminho, { op: "apagar-dentro", raiz, caminho }),
     moverDentro: (raiz, origem, destino) => comRaiz(origem, { op: "mover-dentro", raiz, origem, destino }),
   };
+  const notas: MaoDasNotas = {
+    listar: (raiz, pular) => ponte.pedir({ op: "notas-listar", raiz, pular }),
+    buscar: (raiz, pular, termo, limite) => ponte.pedir({ op: "notas-buscar", raiz, pular, termo, limite }),
+    ler: (raiz, caminhos) => ponte.pedir({ op: "notas-ler", raiz, caminhos }),
+  };
   const cli = (nome: string, args: string[]) => ponte.pedir<RespostaDaAjuda>({ op: "cli", cli: nome, args });
 
   return {
@@ -199,6 +205,7 @@ export async function maoDoHost(ponte: PonteDaMao, janela: JanelaDoApp, aoCair: 
       repos: () => ponte.pedir<string[]>({ op: "repos", pasta: lugar.brain }),
       recentes: async () => [],
       arquivos: () => arquivos,
+      notas: () => notas,
       espacos: () => [...lugar.espacos],
     },
     cli: {

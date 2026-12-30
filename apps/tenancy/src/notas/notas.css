@@ -1,0 +1,143 @@
+/* A página das Notas. As medidas são fixas: situação, faixa e recado têm lugar guardado. */
+.notas {
+  position: relative;
+  display: grid;
+  grid-template-columns: 236px minmax(0, 1fr);
+  height: 100%;
+}
+.notas-lado {
+  display: grid;
+  grid-template-rows: 28px 28px minmax(0, 1fr) 20px 28px;
+  gap: 8px;
+  min-height: 0;
+  padding: 10px;
+  border-right: 1px solid var(--nv-linha);
+}
+.notas-lado > .campo { width: 100%; height: 28px; }
+.notas-lado .chip { flex: 1; height: 26px; }
+.notas-lista { min-height: 0; margin: 0 -10px; border-block: 1px solid var(--nv-linha); }
+.notas-recado { padding: 10px; color: var(--nv-cinza); }
+.notas-aviso { width: 100%; padding: 0; text-align: left; font-size: 12px; }
+.notas-acoes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.notas-acoes .secundario { padding: 0 6px; }
+
+.notas-arvore { height: 100%; overflow: auto; scrollbar-gutter: stable; overflow-anchor: none; }
+.notas-arvore:focus-visible { outline: 2px solid var(--nv-acento); outline-offset: -2px; }
+.notas-linha {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) auto;
+  align-items: center;
+  height: 26px;
+  padding-right: 8px;
+  color: var(--nv-tinta-2);
+  cursor: pointer;
+}
+.notas-linha:hover { background: var(--nv-cartao); }
+.notas-linha.espaco { font-weight: 600; color: var(--nv-tinta); }
+.notas-linha.ativa { background: var(--nv-selecao); color: var(--nv-tinta); }
+.notas-arvore:focus-visible .notas-linha.cursor { box-shadow: inset 0 0 0 1px var(--nv-acento); }
+.notas-seta { font-size: 10px; color: var(--nv-sutil); }
+.notas-total { padding-left: 6px; font-size: 11px; font-weight: 400; color: var(--nv-cinza); font-variant-numeric: tabular-nums; }
+
+.notas-resultados { display: grid; grid-template-rows: 20px minmax(0, 1fr); gap: 4px; height: 100%; padding-top: 6px; }
+.notas-resultados > p { padding: 0 10px; font-size: 12px; }
+.notas-achados { overflow: auto; scrollbar-gutter: stable; }
+.notas-achado { display: grid; align-content: center; width: 100%; height: 44px; padding: 0 10px; border-radius: 0; text-align: left; }
+.notas-achado:hover { background: var(--nv-cartao); }
+.notas-achado:focus-visible { outline-offset: -2px; }
+.notas-achado .explica { font-size: 12px; }
+
+.notas-folha { display: grid; grid-template-rows: 44px minmax(0, 1fr); min-width: 0; min-height: 0; background: var(--nv-folha); }
+.notas-topo { display: grid; grid-template-columns: minmax(0, 1fr) 128px auto auto; align-items: center; gap: 8px; padding: 0 14px; border-bottom: 1px solid var(--nv-linha); }
+.notas-situacao { text-align: right; font-size: 12px; color: var(--nv-cinza); white-space: nowrap; }
+.notas-situacao.alerta-texto { color: var(--nv-alerta); }
+.notas-texto { position: relative; min-height: 0; }
+.notas-editor { height: 100%; }
+.notas-do-disco {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 18px 28px 120px;
+  overflow: auto;
+  background: var(--nv-folha);
+  font: 13px/1.6 var(--nv-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+/* O texto aparece inteiro: sem lugar ao lado, os botões descem para a linha de baixo. */
+.faixa-do-pe.notas-faixa { position: absolute; left: 0; right: 0; bottom: 0; flex-wrap: wrap; justify-content: flex-end; }
+.faixa-do-pe.notas-faixa .textos { flex: 1 1 320px; }
+/* O recado passageiro para acima da faixa da nota, para não cobrir os botões dela. */
+.janela:has([data-pagina="notas"]) .recado { margin-bottom: 100px; pointer-events: none; }
+.janela:has([data-pagina="notas"]) .recado > * { pointer-events: auto; }
+.faixa-do-pe.notas-faixa .textos > * { white-space: normal; }
+.notas-escolhas { display: flex; gap: 10px; }
+.notas-faixa button { flex: none; }
+
+.folha.folha-do-lugar { align-self: center; }
+.notas-campo { display: grid; grid-template-columns: 56px minmax(0, 1fr); align-items: center; }
+.notas-pastas { height: 156px; overflow: auto; border: 1px solid var(--nv-linha); border-radius: var(--nv-raio); }
+.notas-pasta { display: block; width: 100%; height: 26px; padding: 0 10px; border-radius: 0; text-align: left; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.notas-pasta:hover { background: var(--nv-fundo); }
+.notas-pasta[aria-pressed="true"] { background: var(--nv-selecao); }
+.notas-pasta:focus-visible { outline-offset: -2px; }
+
+/* O texto da nota. */
+.editor-das-notas { height: 100%; }
+.editor-das-notas .cm-editor { height: 100%; font-size: 15px; }
+.editor-das-notas .cm-editor.cm-focused { outline: none; }
+.editor-das-notas .cm-scroller { font-family: var(--nv-fonte); line-height: 1.6; padding: 8px 0 120px; scrollbar-gutter: stable; }
+.editor-das-notas .cm-content { width: 100%; max-width: 720px; margin: 0 auto; padding: 0 28px; caret-color: var(--nv-acento); }
+.editor-das-notas .cm-line { padding: 0; }
+.editor-das-notas .cm-cursor { border-left-color: var(--nv-acento); }
+.editor-das-notas .cm-selectionBackground,
+.editor-das-notas .cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground { background: var(--nv-selecao) !important; }
+/* A busca dentro da nota abre por cima do texto, não em cima dele empurrando. */
+.editor-das-notas .cm-panels { position: absolute; inset: 0 0 auto 0; z-index: 5; background: var(--nv-folha); color: inherit; border-bottom: 1px solid var(--nv-linha); }
+.editor-das-notas .cm-panel.cm-search { padding: 8px 14px; font-size: 13px; }
+.editor-das-notas .cm-panel input[type="text"], .editor-das-notas .cm-textfield { height: 26px; background: var(--nv-folha); color: inherit; border: 1px solid var(--nv-linha-2); border-radius: var(--nv-raio); }
+.editor-das-notas .cm-button { height: 26px; background: transparent; color: inherit; border: 1px solid var(--nv-linha-2); border-radius: var(--nv-raio); }
+.editor-das-notas .cm-tooltip { border: 1px solid var(--nv-linha); border-radius: var(--nv-raio); background: var(--nv-folha); color: inherit; }
+.editor-das-notas .cm-tooltip-autocomplete > ul { font-family: var(--nv-fonte) !important; }
+.editor-das-notas .cm-tooltip-autocomplete > ul > li { padding: 4px 10px !important; font-size: 13px; }
+.editor-das-notas .cm-tooltip-autocomplete > ul > li[aria-selected] { background: var(--nv-selecao) !important; color: var(--nv-tinta) !important; }
+.editor-das-notas .cm-completionDetail { margin-left: 10px; font-size: 11px; font-style: normal !important; color: var(--nv-cinza); }
+
+.editor-das-notas .cm-t1 { font-size: 26px; font-weight: 700; line-height: 1.3; padding-top: 10px; }
+.editor-das-notas .cm-t2 { font-size: 20px; font-weight: 650; padding-top: 8px; }
+.editor-das-notas .cm-t3 { font-size: 17px; font-weight: 650; }
+.editor-das-notas :is(.cm-t4, .cm-t5, .cm-t6) { font-size: 15px; font-weight: 650; }
+.editor-das-notas .cm-citacao { border-left: 3px solid var(--nv-linha-2); padding-left: 12px; color: var(--nv-cinza); }
+.editor-das-notas .cm-bloco-codigo { font-family: var(--nv-mono); font-size: 13px; background: var(--nv-fundo); padding: 0 10px; }
+.editor-das-notas .cm-cru { font-family: var(--nv-mono); font-size: 12.5px; color: var(--nv-cinza); background: var(--nv-fundo); }
+.editor-das-notas .cm-cru * { font-size: inherit !important; font-weight: 400 !important; font-style: normal !important; color: inherit !important; }
+.editor-das-notas :is(.cm-cru, .cm-bloco-codigo, .cm-link-cru, .nv-rotulo) { font-variant-ligatures: none; }
+.editor-das-notas :is(.cm-link, .cm-link-interno) { color: var(--nv-acento); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.editor-das-notas .cm-link-quebrado { color: var(--nv-cinza); text-decoration-style: dashed; }
+.editor-das-notas .cm-link-cru { color: var(--nv-acento); font-family: var(--nv-mono); font-size: 0.9em; }
+.editor-das-notas .cm-tag { color: var(--nv-acento-forte); background: var(--nv-suave); border-radius: 3px; padding: 0 3px; }
+.editor-das-notas .cm-feita { color: var(--nv-sutil); text-decoration: line-through; }
+.editor-das-notas .cm-jarvis { background: var(--nv-suave); border-left: 3px solid var(--nv-acento); padding-left: 14px; }
+.editor-das-notas .nv-bolinha { color: var(--nv-sutil); padding-right: 2px; }
+.editor-das-notas .nv-caixa { margin: 0 6px 0 0; vertical-align: middle; accent-color: var(--nv-acento); cursor: pointer; }
+.editor-das-notas .nv-regua { display: inline-block; width: 100%; border-top: 1px solid var(--nv-linha-2); vertical-align: middle; }
+.editor-das-notas .nv-imagem { display: inline-block; max-width: 100%; padding: 1px 8px; border: 1px solid var(--nv-linha-2); border-radius: var(--nv-raio); font-size: 13px; color: var(--nv-cinza); overflow-wrap: anywhere; }
+.editor-das-notas .nv-propriedades { margin: 4px 0 14px; padding: 10px 14px; border: 1px solid var(--nv-linha); border-radius: var(--nv-raio); background: var(--nv-fundo); cursor: text; }
+.editor-das-notas .nv-propriedade { display: flex; gap: 16px; font-size: 12.5px; line-height: 1.7; }
+.editor-das-notas .nv-propriedade-chave { width: 120px; flex: none; color: var(--nv-cinza); overflow-wrap: anywhere; }
+.editor-das-notas .nv-propriedade-valor { min-width: 0; overflow-wrap: anywhere; }
+.editor-das-notas .nv-jarvis-cabeca { background: var(--nv-suave); border-left: 3px solid var(--nv-acento); padding: 10px 14px 2px; font-size: 11px; letter-spacing: 0.04em; color: var(--nv-acento-forte); }
+.editor-das-notas .nv-jarvis-pe { background: var(--nv-suave); border-left: 3px solid var(--nv-acento); padding: 2px 14px 10px; font-size: 12px; color: var(--nv-cinza); }
+.editor-das-notas .nv-visao { margin: 6px 0 12px; border: 1px solid var(--nv-linha-2); border-radius: var(--nv-raio-cartao); background: var(--nv-cartao); overflow: hidden; cursor: default; }
+.editor-das-notas .nv-visao-cabeca { display: flex; gap: 10px; align-items: center; padding: 9px 14px; background: var(--nv-suave); }
+.editor-das-notas .nv-rotulo { font-size: 11px; letter-spacing: 0.04em; color: var(--nv-acento-forte); }
+.editor-das-notas .nv-espaco { flex: 1; }
+.editor-das-notas .nv-estado { padding: 10px 14px; }
+.editor-das-notas .nv-estado-texto { font-size: 13px; color: var(--nv-cinza); }
+.editor-das-notas .nv-esqueleto { padding: 12px 14px; }
+.editor-das-notas .nv-esqueleto-linha { height: 12px; margin: 8px 0; border-radius: 3px; background: var(--nv-fundo); }
+.editor-das-notas .nv-cadeado { flex: 0 0 12px; width: 12px; height: 18px; display: flex; align-items: center; color: var(--nv-sutil); }
+.editor-das-notas .nv-cadeado svg { width: 10px; height: 10px; }

@@ -350,6 +350,10 @@ pub fn trocar(raiz: &str, caminho: &str, antes: Option<&str>, depois: &str) -> R
         if texto.as_deref() != antes {
             return Ok(false);
         }
+        // Trocar o nome por cima passaria pela proteção de quem marcou o arquivo como só de leitura.
+        if antigo.as_ref().is_some_and(|m| m.permissions().readonly()) {
+            return Err(io::Error::from_raw_os_error(if cfg!(windows) { 5 } else { 13 }).into());
+        }
         let (mut novo, temporario) = temporario_em(&pai, antigo.is_some())?;
         let trocou = (|| {
             novo.write_all(depois.as_bytes())?;
@@ -450,6 +454,22 @@ mod testes {
             Dentro::Ok(t) => t,
             Dentro::Fora => panic!("fora: {caminho}"),
         }
+    }
+
+    #[test]
+    fn arquivo_so_de_leitura_nao_se_troca() {
+        let d = tempfile::tempdir().unwrap();
+        let r = crate::arquivos::para_a_tela(&fs::canonicalize(d.path()).unwrap());
+        let a = format!("{r}/nota.md");
+        fs::write(&a, "um").unwrap();
+        let mut so_ler = fs::metadata(&a).unwrap().permissions();
+        let como_era = so_ler.clone();
+        so_ler.set_readonly(true);
+        fs::set_permissions(&a, so_ler).unwrap();
+        assert!(trocar(&r, &a, Some("um"), "dois").unwrap_err().contains("os error"));
+        assert_eq!(fs::read_to_string(&a).unwrap(), "um");
+        assert_eq!(fs::read_dir(d.path()).unwrap().count(), 1, "sobrou o temporário");
+        fs::set_permissions(&a, como_era).unwrap();
     }
 
     #[test]

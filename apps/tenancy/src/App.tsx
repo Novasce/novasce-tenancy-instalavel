@@ -9,6 +9,8 @@ import { FolhaNova } from "./bancada/folha-nova";
 import { Grupos } from "./bancada/grupos";
 import { Envios } from "./pastas/Envios";
 import { ParaContinuar } from "./pastas/ParaContinuar";
+import { PaginaDasNotas } from "./notas/pagina";
+import { CONFERIR_A_NOTA_MS, Notas } from "./notas/estado";
 import { ATUALIZAR_FORA_DA_MAIN_MS, TelaForaDaMain } from "./bancada/fora-da-main";
 import { listarForaDaMain, type ForaDaMain } from "./bancada/guardas";
 import { FaixaDeSair, FaixaDoNaoGravou, FaixaDosOrfaos, perguntaDeSair, Recado } from "./bancada/pe";
@@ -62,6 +64,7 @@ export function App(p: {
 }) {
   const bancada = useMemo(() => p.bancada ?? new Bancada(p.mao), [p.bancada, p.mao]);
   const grupos = useMemo(() => new Grupos(bancada), [bancada]);
+  const notas = useMemo(() => new Notas(bancada), [bancada]);
   const conta = useMemo(() => p.conta ?? new Conta(p.mao.conta), [p.conta, p.mao]);
   const daConta = useConta(conta);
   const atualizacao = useMemo(() => p.atualizacao ?? new Atualizacao(p.mao.atualizacao, () => bancada.agora()), [p.atualizacao, p.mao, bancada]);
@@ -85,7 +88,7 @@ export function App(p: {
   const [foraDaMain, setForaDaMain] = useState<ForaDaMain[]>([]);
   const [orfaos, setOrfaos] = useState<Orfao[]>([]);
   const [sair, setSair] = useState<string | null>(null);
-  const [naoGravou, setNaoGravou] = useState<string | null>(null);
+  const [naoGravou, setNaoGravou] = useState<{ motivo: string; nota: boolean } | null>(null);
   const saindo = useRef(false);
   const [impacto, setImpacto] = useState<Impacto | null>(null);
   const [agentes, setAgentes] = useState<EstadoDosAgentes>("abrindo");
@@ -258,11 +261,20 @@ export function App(p: {
 
   // Shell e comando também têm filhos: a árvore sai antes da janela, senão quem
   // ignora o HUP ficaria rodando. Fechar de novo no meio não atropela o prazo.
-  const sairDoApp = async (instalar?: () => Promise<boolean>) => {
+  const sairDoApp = async (instalar?: () => Promise<boolean>, semAsNotas = false) => {
     if (saindo.current) return;
     saindo.current = true;
     setSair(null);
     setNaoGravou(null);
+    // As notas vêm antes: se alguma não gravou, nenhuma sessão fecha até a pessoa escolher.
+    if (!semAsNotas) {
+      try {
+        await notas.caderno.despejar();
+      } catch (e) {
+        saindo.current = false;
+        return setNaoGravou({ motivo: e instanceof Error ? e.message : String(e), nota: true });
+      }
+    }
     try {
       if (bancada.abertas().length) bancada.recado("Encerrando as sessões…", false);
       // Sem a mão (ela caiu), não há o que encerrar: a janela precisa fechar igual.
@@ -271,7 +283,7 @@ export function App(p: {
     } catch (e) {
       // A janela fica: as sessões voltam a poder abrir.
       bancada.seguir();
-      setNaoGravou(e instanceof Error ? e.message : String(e));
+      setNaoGravou({ motivo: e instanceof Error ? e.message : String(e), nota: false });
       return;
     } finally {
       saindo.current = false;
@@ -282,6 +294,20 @@ export function App(p: {
     bancada.limparRecado();
     bancada.seguir();
   };
+
+  // A nota à vista se confere com o disco; a que não gravou tenta de novo de qualquer página.
+  useEffect(() => {
+    const conferir = () => notas.tique(pagina === "notas");
+    const guardar = () => void notas.caderno.gravar();
+    window.addEventListener("focus", conferir);
+    window.addEventListener("blur", guardar);
+    const relogio = p.semRelogio ? null : setInterval(conferir, CONFERIR_A_NOTA_MS);
+    return () => {
+      window.removeEventListener("focus", conferir);
+      window.removeEventListener("blur", guardar);
+      if (relogio) clearInterval(relogio);
+    };
+  }, [notas, pagina, p.semRelogio]);
 
   useEffect(() => {
     const caiu = (e: Event) => bancada.recado(`As sessões fecharam: ${String((e as CustomEvent<string>).detail)}. Feche e abra o Tenancy para seguir.`, true);
@@ -334,7 +360,7 @@ export function App(p: {
   }, [escolhas.modoAvancado]);
 
   const sessoesVisiveis = escolhas.modoAvancado;
-  const atual: Pagina = !sessoesVisiveis && !["agora", "quadro", "agentes", "ajustes", "novidades", "conta"].includes(pagina) ? "agora" : pagina;
+  const atual: Pagina = !sessoesVisiveis && !["agora", "quadro", "agentes", "notas", "ajustes", "novidades", "conta"].includes(pagina) ? "agora" : pagina;
 
   return (
     <div className="janela">
@@ -380,6 +406,8 @@ export function App(p: {
           />
         ) : atual === "quadro" ? (
           <PaginaDoQuadro conta={conta} leitura={quadro} abertos={abertos} bancada={bancada} lugar={noQuadro} ir={setNoQuadro} entrar={() => setPagina("conta")} semRelogio={p.semRelogio} />
+        ) : atual === "notas" ? (
+          <PaginaDasNotas notas={notas} semRelogio={p.semRelogio} />
         ) : atual === "agentes" ? (
           <PaginaDosAgentes estado={agentes} trazer={() => void abrirJanela("")} tentar={() => void entrarNosAgentes()} />
         ) : atual === "nova-sessao" ? (
@@ -408,7 +436,7 @@ export function App(p: {
             sair={() => void sairDoApp()}
           />
         ) : naoGravou ? (
-          <FaixaDoNaoGravou motivo={naoGravou} tentar={() => void sairDoApp()} sair={() => void p.mao.sair()} />
+          <FaixaDoNaoGravou {...naoGravou} tentar={() => void sairDoApp()} sair={() => void (naoGravou.nota ? sairDoApp(undefined, true) : p.mao.sair())} />
         ) : impacto ? (
           <FaixaDeAtualizar
             impacto={impacto}
