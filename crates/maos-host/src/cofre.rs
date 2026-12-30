@@ -117,12 +117,21 @@ impl CofreDaSessao {
         let mut c = Command::new(&self.programa);
         c.args(verbo).args(["service", SERVICO, "account", SESSAO]);
         c.stdin(if valor.is_some() { Stdio::piped() } else { Stdio::null() }).stdout(Stdio::piped()).stderr(Stdio::null());
-        let Ok(mut filho) = c.spawn() else { return Ok(None) };
+        let fim = Instant::now() + self.prazo;
+        // Só a falta do programa quer dizer que não há chaveiro. Ocupado (acabou de ser trocado), espera;
+        // o resto é erro: dizer que não há chaveiro faria a pessoa parecer sem conta.
+        let mut filho = loop {
+            match c.spawn() {
+                Ok(f) => break f,
+                Err(e) if matches!(e.kind(), ErrorKind::NotFound | ErrorKind::PermissionDenied) => return Ok(None),
+                Err(e) if e.kind() == ErrorKind::ExecutableFileBusy && Instant::now() < fim => thread::sleep(Duration::from_millis(20)),
+                Err(e) => return Err(format!("o chaveiro do sistema não abriu: {}", e.kind())),
+            }
+        };
         if let (Some(v), Some(mut entrada)) = (valor, filho.stdin.take()) {
             // Se ele saiu sem ler, o código de saída diz.
             let _ = entrada.write_all(v.as_bytes());
         }
-        let fim = Instant::now() + self.prazo;
         let codigo = loop {
             match filho.try_wait() {
                 Ok(Some(s)) => break s,
