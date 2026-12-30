@@ -1,0 +1,61 @@
+{
+  "id": "CP-CON-12",
+  "contrato": "continuar",
+  "familia": "brain",
+  "regra": "Linha CONFERIR do cabeçalho do ORDEM.txt: a data fora dos parênteses, a hora da cabeça inteira, já vence na hora; legenda, palavra maior e linha de grupo não são conferência",
+  "relogio": "2026-11-27T10:00:00-03:00",
+  "fuso": "America/Maceio",
+  "entrada": {
+    "ordem": "CONFERIR (sem sessão própria): a primeira sessão faz e tira a linha\nCONFERIR: isto é legenda\nCONFERIRAM tudo: não é\nCONFERIR em 27/11/2026 (sexta), à tarde: o relatório da semana\nCONFERIR em 30/11 (segunda, na reunião semanal adiada de 27/11, 14h, na sede): a tela dela\nCONFERIR em 28/11 às 9h30: o envio\nCONFERIR em 21/01: a renovação\nCONFERIR na manhã de 20/11: a cópia\nCONFERIR em 26/11, fim da tarde: a loja\nCONFERIR já: a prévia\nCONFERIR no próximo ensaio, já com a peça (Lia, 27/11: deixa para depois): uma pergunta\n\n## Ateliê\nCONFERIR já: dentro de grupo é pasta\n"
+  },
+  "esperado": {
+    "conferencias": [
+      {
+        "linha": "CONFERIR em 27/11/2026 (sexta), à tarde: o relatório da semana",
+        "oQue": "o relatório da semana",
+        "vence": "2026-11-27T12:00"
+      },
+      {
+        "linha": "CONFERIR em 30/11 (segunda, na reunião semanal adiada de 27/11, 14h, na sede): a tela dela",
+        "oQue": "a tela dela",
+        "vence": "2026-11-30T14:00"
+      },
+      {
+        "linha": "CONFERIR em 28/11 às 9h30: o envio",
+        "oQue": "o envio",
+        "vence": "2026-11-28T09:30"
+      },
+      {
+        "linha": "CONFERIR em 21/01: a renovação",
+        "oQue": "a renovação",
+        "vence": "2027-01-21T00:00"
+      },
+      {
+        "linha": "CONFERIR na manhã de 20/11: a cópia",
+        "oQue": "a cópia",
+        "vence": "2026-11-20T08:00"
+      },
+      {
+        "linha": "CONFERIR em 26/11, fim da tarde: a loja",
+        "oQue": "a loja",
+        "vence": "2026-11-26T16:00"
+      },
+      {
+        "linha": "CONFERIR já: a prévia",
+        "oQue": "a prévia",
+        "vence": "já"
+      },
+      {
+        "linha": "CONFERIR no próximo ensaio, já com a peça (Lia, 27/11: deixa para depois): uma pergunta",
+        "oQue": "uma pergunta",
+        "vence": null
+      }
+    ],
+    "vencidas": [
+      "CONFERIR na manhã de 20/11: a cópia",
+      "CONFERIR em 26/11, fim da tarde: a loja",
+      "CONFERIR já: a prévia"
+    ]
+  },
+  "mac": "pendente: caso novo do Para continuar do instalável; o código da 1.5.3 lê assim (`ConferirDaOrdem`), e falta puxar a cópia e ligar o teste no Mac"
+}

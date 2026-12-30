@@ -228,7 +228,7 @@ describe("Fechar o dia neste computador", () => {
     const antes = mao.ensaio.sinais.length;
     const plano = await lerPlano(bancada);
     expect(plano.rodando.map((s) => s.nome)).toEqual(["Trabalha"]);
-    expect(plano.fica.map((l) => l.titulo)).toEqual(expect.arrayContaining(["Espera a sua resposta: Pergunta", "1 envio a sair"]));
+    expect(plano.fica.map((l) => l.titulo)).toEqual(expect.arrayContaining(["Espera a sua resposta: Pergunta", "2 envios a sair"]));
     expect(plano.faz).toHaveLength(1);
     expect([mao.ensaio.sinais.length, bancada.abertas().length]).toEqual([antes, 3]);
   });

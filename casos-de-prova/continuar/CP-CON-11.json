@@ -1,0 +1,65 @@
+{
+  "id": "CP-CON-11",
+  "contrato": "continuar",
+  "familia": "brain",
+  "regra": "O ORDEM.txt dá os grupos e a ordem: a pasta listada fica onde está, a nova entra no lugar da irmã, e a de assunto novo fica Sem grupo; a próxima é a primeira de um grupo",
+  "relogio": "2026-11-27T10:00:00-03:00",
+  "fuso": "America/Maceio",
+  "entrada": {
+    "ordem": "Legenda livre.\r\nCONFERIR já: a prévia\r\n\r\n## Ateliê\r\n\r\n2026-11-20 Ateliê - peça B\r\n2026-11-19 Ateliê - peça velha\r\n2026-11-20 Ateliê - peça B\r\n\r\ntexto livre, que não é pasta\r\n2026-11-22 Loja - vitrine\r\n\r\n## Cadernos\r\n2026-11-21 Cadernos - revisão\r\n\r\n## Vazio\r\n2026-01-01 Nada - daqui\r\n",
+    "pastas": [
+      "2026-11-20 Ateliê - peça B",
+      "2026-11-21 Cadernos - revisão",
+      "2026-11-22 Loja - vitrine",
+      "2026-11-23 Ateliê - peça C",
+      "2026-11-24 Ateliê - peça D"
+    ]
+  },
+  "esperado": {
+    "blocos": [
+      {
+        "grupo": null,
+        "itens": [
+          "2026-11-22 Loja - vitrine"
+        ]
+      },
+      {
+        "grupo": "Ateliê",
+        "itens": [
+          "2026-11-20 Ateliê - peça B",
+          "2026-11-23 Ateliê - peça C",
+          "2026-11-24 Ateliê - peça D"
+        ]
+      },
+      {
+        "grupo": "Cadernos",
+        "itens": [
+          "2026-11-21 Cadernos - revisão"
+        ]
+      }
+    ],
+    "destaque": "2026-11-20 Ateliê - peça B",
+    "depois": [
+      {
+        "grupo": null,
+        "itens": [
+          "2026-11-22 Loja - vitrine"
+        ]
+      },
+      {
+        "grupo": "Ateliê",
+        "itens": [
+          "2026-11-23 Ateliê - peça C",
+          "2026-11-24 Ateliê - peça D"
+        ]
+      },
+      {
+        "grupo": "Cadernos",
+        "itens": [
+          "2026-11-21 Cadernos - revisão"
+        ]
+      }
+    ]
+  },
+  "mac": "pendente: caso novo do Para continuar do instalável; o código da 1.5.3 arranja assim (`ArranjoDasPastas` e `ResumoDoContinuar`), e falta puxar a cópia e ligar o teste no Mac"
+}

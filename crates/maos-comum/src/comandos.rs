@@ -83,6 +83,24 @@ fn matar(filho: &mut Child) {
     let _ = filho.wait();
 }
 
+/// Lança um programa da área de trabalho e deixa seguir: ele nunca é encerrado daqui. Com `conferir`, sair com
+/// erro no primeiro segundo e meio é falha.
+pub fn lancar(cmd: &mut Command, conferir: bool) -> Result<(), String> {
+    isolar(cmd);
+    let nome = cmd.get_program().to_string_lossy().into_owned();
+    let mut filho = cmd.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn().map_err(|e| format!("{nome}: {e}"))?;
+    let fim = Instant::now() + Duration::from_millis(1500);
+    while conferir && Instant::now() < fim {
+        match filho.try_wait() {
+            Ok(Some(s)) if s.success() => return Ok(()),
+            Ok(Some(_)) => return Err("o sistema não abriu a pasta".into()),
+            _ => thread::sleep(Duration::from_millis(20)),
+        }
+    }
+    thread::spawn(move || filho.wait());
+    Ok(())
+}
+
 fn rodar(cmd: &mut Command, prazo: Duration) -> io::Result<Fim> {
     isolar(cmd);
     let mut filho = cmd.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn()?;

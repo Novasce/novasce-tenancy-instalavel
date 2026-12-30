@@ -3,7 +3,7 @@
 import type { Bancada } from "../bancada/bancada";
 import { useBancada } from "./usar";
 
-export type Pagina = "agora" | "quadro" | "agentes" | "conta" | "bancada" | "ajustes" | "novidades" | "para-continuar" | "fora-da-main" | "relatorio" | "nova-sessao";
+export type Pagina = "agora" | "quadro" | "agentes" | "conta" | "bancada" | "ajustes" | "novidades" | "para-continuar" | "envios" | "fora-da-main" | "relatorio" | "nova-sessao";
 
 export const LARGURA_DA_LATERAL = 228;
 
@@ -52,6 +52,7 @@ export function Lateral(p: {
         <section className="sessoes" data-regiao="sessoes" aria-label="Sessões abertas">
           <h2 className="titulo-de-bloco">SESSÕES</h2>
           {item("para-continuar", "Para continuar")}
+          {item("envios", "Envios")}
           {item("fora-da-main", "Trabalho fora da main", { n: p.foraDaMain ?? 0, regiao: "contador-fora-da-main" })}
           {item("relatorio", "Relatório")}
           <div className="lista-de-sessoes">{p.sessoes}</div>

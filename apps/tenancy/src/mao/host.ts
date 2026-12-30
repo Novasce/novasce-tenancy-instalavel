@@ -213,6 +213,7 @@ export async function maoDoHost(ponte: PonteDaMao, janela: JanelaDoApp, aoCair: 
       uso: (contas) => ponte.pedir({ op: "uso-das-contas", contas }),
     },
     atualizacao,
+    abrirPasta: (raiz, caminho) => comRaiz(caminho, { op: "abrir-pasta", raiz, caminho }),
     baseDoWeb: () => null,
     ...janela,
   };

@@ -13,7 +13,7 @@ import { EstadoDaTela, ESTADOS_DA_TELA } from "../casca/estado";
 import { preferenciasNaMemoria, type Escolhas, type Tema } from "../casca/preferencias";
 import { Atualizacao, type Conferida, type MaoDaAtualizacao } from "@novasce/atualizar";
 import { Conta, type Pedido, type Resposta } from "@novasce/tenancy";
-import { maoDeEnsaio, novoQuadroDeEnsaio, servidorDeEnsaio } from "../mao/ensaio";
+import { filaDeEnsaio, maoDeEnsaio, novoQuadroDeEnsaio, servidorDeEnsaio } from "../mao/ensaio";
 import { registrosDeEnsaio } from "../mao/registros-de-ensaio";
 
 export function roteiroDoAutoteste() {
@@ -24,7 +24,7 @@ export function roteiroDoAutoteste() {
     ],
     escalas: [1, 1.25],
     temas: ["claro", "escuro"] as Tema[],
-    paginas: ["agora", "quadro", "agentes", "conta", "ajustes", "bancada", "nova-sessao", "para-continuar", "fora-da-main", "relatorio"],
+    paginas: ["agora", "quadro", "agentes", "conta", "ajustes", "bancada", "nova-sessao", "para-continuar", "envios", "fora-da-main", "relatorio"],
     estados: ["abrindo", "trabalhando", "livre", "pediu-permissao", "terminou", "parada", "sem-resposta", "encerrada"] as EstadoDaSessao[],
     estadosDaTela: [...ESTADOS_DA_TELA],
     sessoesNaLista: 300,
@@ -115,11 +115,12 @@ export async function rodarAutoteste(o: Opcoes): Promise<SaidaDoAutoteste> {
     bancada: "Sessões",
     "nova-sessao": "Nova sessão",
     "para-continuar": "Para continuar",
+    envios: "Envios",
     "fora-da-main": "Trabalho fora da main",
     relatorio: "Relatório",
   };
   for (const p of r.paginas) await medir(lateral, `pagina: ${p}`, () => flushSync(() => botao(app.raiz, rotulos[p])?.click()));
-  for (const nome of ["Agora", "Quadro", "Agentes", "Sessões", "Ajustes", "Para continuar", "Trabalho fora da main", "Relatório", "Nova sessão"]) {
+  for (const nome of ["Agora", "Quadro", "Agentes", "Sessões", "Ajustes", "Para continuar", "Envios", "Trabalho fora da main", "Relatório", "Nova sessão"]) {
     await medir(lateral, `foco: ${nome}`, () => botao(app.raiz, nome)?.focus());
   }
 
@@ -476,6 +477,78 @@ export async function rodarAutoteste(o: Opcoes): Promise<SaidaDoAutoteste> {
   await semLista("erro", async () => Promise.reject(new Error("a mão caiu")));
   await semLista("vazio", async () => ({ arquivos: [], falhas: [] }));
   doRelatorio.desmontar();
+
+  // Para continuar e Envios: o topo e cada cartão que segue na tela ficam onde estavam.
+  const as10 = Date.parse("2026-11-27T10:00:00-03:00");
+  const daFila = maoDeEnsaio({ arquivos: filaDeEnsaio(), soEstesArquivos: true });
+  let soltarPastas = () => {};
+  let pastasPresas: Promise<void> | null = new Promise((f) => (soltarPastas = f));
+  let discoFora = false;
+  const listarPastas = daFila.ensaio.arquivos.listar.bind(daFila.ensaio.arquivos);
+  daFila.ensaio.arquivos.listar = (async (pasta: string) => {
+    await pastasPresas;
+    if (discoFora) throw new Error("o disco saiu");
+    return listarPastas(pasta);
+  }) as unknown as typeof daFila.ensaio.arquivos.listar;
+  const comFila = await montarApp(new Bancada(daFila, () => as10, undefined, async () => {}), o);
+  const pecas = () =>
+    new Map(
+      Array.from(comFila.raiz.querySelectorAll<HTMLElement>(".da-fila > :not(.sobre-a-pagina), [data-regiao=lateral], .da-fila article, .da-fila .grupo-da-fila, .da-fila li.linha-da-fila")).map((el, i) => {
+        const nome = el.dataset.pasta ?? el.dataset.envio ?? el.dataset.grupo ?? el.dataset.conferir ?? el.dataset.regiao ?? `${el.tagName} ${i}`;
+        return [nome, el.getBoundingClientRect()] as const;
+      }),
+    );
+  const naFila = async (nome: string, sinal: string, fazer: () => void) => {
+    const antes = pecas();
+    const rolou = comFila.raiz.querySelector(".corpo-da-fila")?.scrollTop;
+    fazer();
+    await assentar();
+    await assentar();
+    await esperar();
+    if (!comFila.raiz.querySelector(sinal)) throw new Error(`a fila não chegou a: ${nome}`);
+    const depois = pecas();
+    const mexeu = [...antes].flatMap(([k, a]) => {
+      const d = depois.get(k);
+      return d ? [{ k, px: Math.max(Math.abs(a.x - d.x), Math.abs(a.y - d.y), Math.abs(a.width - d.width), Math.abs(a.height - d.height)) }] : [];
+    });
+    if (mexeu.length < 5) throw new Error(`a fila só mediu ${mexeu.length} peças em: ${nome}`);
+    acoes.push({ nome: `fila: ${nome}`, maior: Math.max(...mexeu.map((m) => m.px)), mexeram: mexeu.filter((m) => m.px > 0).map((m) => m.k), rolagemMudou: rolou !== comFila.raiz.querySelector(".corpo-da-fila")?.scrollTop });
+  };
+  const apertarNaFila = (nome: string) => () => {
+    const b = botao(comFila.raiz.querySelector("[role=dialog]") ?? comFila.raiz.querySelector(".conteudo")!, nome) ?? botao(comFila.raiz, nome);
+    if (!b) throw new Error(`a fila não tem o botão ${nome}`);
+    flushSync(() => b.click());
+  };
+  apertarNaFila("Para continuar")();
+  await esperar();
+  await naFila("a leitura acaba", "article", () => (pastasPresas = null, soltarPastas()));
+  await naFila("escolher a IA", "[aria-label='Qual IA']", apertarNaFila("Abrir…"));
+  await naFila("trocar de IA", "[aria-label='Qual IA']", apertarNaFila("ChatGPT"));
+  await naFila("cancelar", "article", apertarNaFila("Cancelar"));
+  await naFila("copiar o pedido", "[data-regiao=recado]", apertarNaFila("Copiar prompt"));
+  await naFila("a folha da resposta", "[role=dialog]", apertarNaFila("Colar a resposta"));
+  await naFila("fechar a folha", "article", apertarNaFila("Cancelar"));
+  await naFila("abrir o último grupo", "article + article, .linhas-da-fila article", () => flushSync(() => Array.from(comFila.raiz.querySelectorAll<HTMLButtonElement>(".grupo-da-fila")).at(-1)?.click()));
+  await naFila("em espera", "[data-regiao=dias]", apertarNaFila("Em espera"));
+  await naFila("continuados", "article", apertarNaFila("Continuados"));
+  discoFora = true;
+  await naFila("a releitura falha", ".linha-reservada.alerta-texto", () => window.dispatchEvent(new Event("focus")));
+  discoFora = false;
+  apertarNaFila("Envios")();
+  await assentar();
+  await assentar();
+  await esperar();
+  await naFila("copiar a mensagem", "[data-regiao=recado]", apertarNaFila("Copiar mensagem"));
+  await naFila("espera resposta?", "article", apertarNaFila("Enviei"));
+  await naFila("cancelar o envio", "article", apertarNaFila("Cancelar"));
+  await naFila("aguardando", "[data-regiao=prazo]", apertarNaFila("Aguardando"));
+  await naFila("mais um dia de prazo", "[data-regiao=prazo]", apertarNaFila("Mais um dia"));
+  await naFila("informar o dia", "input[type=date]", apertarNaFila("Informar o dia"));
+  await naFila("cancelar o dia", "article", apertarNaFila("Cancelar"));
+  await naFila("enviados", "article", apertarNaFila("Enviados"));
+  discoFora = true;
+  await naFila("a releitura dos envios falha", ".linha-reservada.alerta-texto", () => window.dispatchEvent(new Event("focus")));
+  comFila.desmontar();
 
   const area = document.createElement("div");
   area.style.cssText = "position:fixed;left:0;top:0;width:600px;height:300px";

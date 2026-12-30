@@ -4,7 +4,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use maos_comum::arquivos;
+use maos_comum::{arquivos, comandos};
 use maos_comum::protocolo::{Alvo, DoApp, Lugar, PedidoDeTerminal, Processo, Recusa, Sinal, PROTOCOLO};
 use maos_comum::servidor::Sistema;
 
@@ -143,6 +143,10 @@ impl Sistema for Linux {
 
     fn cofre_apagar(&self) -> Result<(), String> {
         self.cofre().apagar()
+    }
+
+    fn abrir_pasta(&self, pasta: &Path) -> Result<(), String> {
+        comandos::lancar(Command::new("xdg-open").arg(pasta), true)
     }
 }
 

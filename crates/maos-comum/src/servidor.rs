@@ -15,6 +15,7 @@ use serde::Serialize;
 use serde_json::{json, Value};
 
 use crate::protocolo::{Aberto, Alvo, DoApp, Encerramento, Evento, Lugar, Pedido, PedidoDeTerminal, Processo, Recusa, Sinal};
+use crate::dentro::Dentro;
 use crate::terminal::{tamanho, Credito, Pseudoterminal};
 use crate::texto::Decodificador;
 use crate::{arquivos, comandos, conta, dentro, registros};
@@ -44,6 +45,8 @@ pub trait Sistema: Send + Sync + 'static {
     fn cofre_ler(&self) -> Result<Option<String>, String>;
     fn cofre_gravar(&self, valor: &str) -> Result<(), String>;
     fn cofre_apagar(&self) -> Result<(), String>;
+    /// O gerenciador de arquivos do sistema com esta pasta, já conferida.
+    fn abrir_pasta(&self, pasta: &Path) -> Result<(), String>;
 }
 
 /// A árvore vem antes do mestre: no Windows, fechar o ConPTY espera quem ainda
@@ -132,6 +135,10 @@ impl<S: Sistema> Servidor<S> {
             Pedido::TrocarDentro { raiz, caminho, antes, depois } => ok(dentro::trocar(&raiz, &caminho, antes.as_deref(), &depois)?),
             Pedido::ApagarDentro { raiz, caminho } => ok(dentro::apagar(&raiz, &caminho)?),
             Pedido::MoverDentro { raiz, origem, destino } => ok(dentro::mover(&raiz, &origem, &destino)?),
+            Pedido::AbrirPasta { raiz, caminho } => ok(match dentro::pasta(&raiz, &caminho)? {
+                Dentro::Ok(p) => Dentro::Ok(self.sistema.abrir_pasta(&p)?),
+                Dentro::Fora => Dentro::Fora,
+            }),
             Pedido::PrepararConta { pasta } => ok(conta::preparar(&arquivos::do_sistema(&self.sistema.lugar().home), &pasta)?),
             Pedido::RegistrosListar { contas, desde } => ok(registros::listar(&self.sistema.lugar().home, &contas, desde)),
             Pedido::RegistrosLer { contas, arquivos } => ok(registros::ler(&self.sistema.lugar().home, &contas, arquivos)?),

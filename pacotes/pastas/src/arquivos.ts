@@ -56,6 +56,13 @@ export async function alterarDentro(arquivos: Arquivos, raiz: string, caminho: s
   throw new Error("outro programa não para de gravar neste arquivo");
 }
 
+/** Apaga o arquivo só se ele ainda tem este texto: esvazia por troca, e só o vazio que é nosso se apaga. */
+export async function apagarSeAinda(arquivos: Arquivos, raiz: string, caminho: string, texto: string): Promise<boolean> {
+  if (!(await arquivos.trocarDentro(raiz, caminho, texto, ""))) return false;
+  if ((await arquivos.lerDentro(raiz, caminho)) === "") await arquivos.apagarDentro(raiz, caminho);
+  return true;
+}
+
 /**
  * Arquivos na memória para os testes. Chave terminada em "/" é pasta vazia; `links` leva o
  * caminho do atalho ao caminho real. `ler`, `gravar`, `apagar` e `mover` são só do teste,
