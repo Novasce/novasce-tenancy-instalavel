@@ -6,9 +6,10 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-/// Sobe quando um pedido ou um evento muda de forma. O app só usa um ajudante
-/// que responda o mesmo número (o da imagem do sistema pode estar atrás).
-pub const PROTOCOLO: u32 = 2;
+/// Sobe quando um pedido ou um evento muda de forma, ou quando nasce um pedido.
+/// O app só usa um ajudante que responda o mesmo número (o da imagem do sistema
+/// pode estar atrás).
+pub const PROTOCOLO: u32 = 3;
 
 /// A marca que o app põe em toda sessão. Do ambiente só ela é lida.
 pub const MARCA: &str = "TENANCY_SESSAO";
@@ -44,6 +45,17 @@ pub enum Sinal {
     Kill,
 }
 
+/// Um valor que não pode cair num log: o `Debug` não o mostra.
+#[derive(Clone, PartialEq, Deserialize)]
+#[serde(transparent)]
+pub struct Segredo(pub String);
+
+impl std::fmt::Debug for Segredo {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Segredo(…)")
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(tag = "op", rename_all = "kebab-case")]
 pub enum Pedido {
@@ -76,6 +88,11 @@ pub enum Pedido {
     TrocarDentro { raiz: String, caminho: String, antes: Option<String>, depois: String },
     ApagarDentro { raiz: String, caminho: String },
     MoverDentro { raiz: String, origem: String, destino: String },
+    // A chave de acesso da conta, no cofre do sistema. Só a do app: não existe
+    // pedido que leia outra conta do cofre (o login do Novasce OS fica fora).
+    CofreLer,
+    CofreGravar { valor: Segredo },
+    CofreApagar,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -149,4 +166,20 @@ pub struct Lugar {
     pub shell: String,
     pub brain: String,
     pub espacos: Vec<String>,
+}
+
+#[cfg(test)]
+mod testes {
+    use super::*;
+
+    #[test]
+    fn a_chave_de_acesso_nao_aparece_no_debug_nem_no_erro() {
+        let p: Pedido = serde_json::from_value(serde_json::json!({ "op": "cofre-gravar", "valor": "chave-de-exemplo" })).unwrap();
+        assert_eq!(p, Pedido::CofreGravar { valor: Segredo("chave-de-exemplo".into()) });
+        assert!(!format!("{p:?}").contains("chave-de-exemplo"));
+        for torto in [serde_json::json!({ "op": "cofre-gravar", "valor": ["chave-de-exemplo"] }), serde_json::json!({ "op": "cofre", "valor": "chave-de-exemplo" })] {
+            let e = serde_json::from_value::<Pedido>(torto).unwrap_err().to_string();
+            assert!(!e.contains("chave-de-exemplo"), "{e}");
+        }
+    }
 }

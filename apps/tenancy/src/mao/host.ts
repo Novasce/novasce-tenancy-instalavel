@@ -3,6 +3,7 @@
 // no Flatpak, o ajudante no sistema. Para a tela é tudo igual.
 import { ForaDaRaiz, type Arquivos, type Entrada, type RespostaDaAjuda } from "@novasce/pastas";
 import type { Processo } from "@novasce/sessoes";
+import type { Http } from "@novasce/tenancy";
 import type { MaoDoHost, SaidaDoGit, TerminalAberto } from "./tipos";
 
 export type EventoDaMao =
@@ -34,6 +35,14 @@ export interface JanelaDoApp {
   sair(): Promise<void>;
 }
 
+/** A rede até a API, que sai do Rust. */
+export interface RedeDoApp {
+  baseDaApi: string | null;
+  http: Http;
+}
+
+const SEM_REDE: RedeDoApp = { baseDaApi: null, http: { pedir: async () => ({ falhaDeRede: "sem o endereço da API" }) } };
+
 interface Fio {
   /** O que chegou antes de alguém ouvir. */
   guardado: { texto: string; bytes: number }[];
@@ -50,7 +59,7 @@ type ProcessoDoRust = Omit<Processo, "ambiente"> & { marca?: string };
 /** O código de saída de uma sessão que caiu junto com o ajudante. */
 export const CODIGO_DA_QUEDA = 129;
 
-export async function maoDoHost(ponte: PonteDaMao, janela: JanelaDoApp, aoCair: (motivo: string) => void = () => {}): Promise<MaoDoHost> {
+export async function maoDoHost(ponte: PonteDaMao, janela: JanelaDoApp, aoCair: (motivo: string) => void = () => {}, rede: RedeDoApp = SEM_REDE): Promise<MaoDoHost> {
   const fios = new Map<string, Fio>();
   const vivos = new Set<string>();
   const fio = (id: string): Fio => {
@@ -161,10 +170,18 @@ export async function maoDoHost(ponte: PonteDaMao, janela: JanelaDoApp, aoCair: 
         ? async (ids) => Object.fromEntries((await ponte.pedir<{ id: string; sobraram: number }[]>({ op: "encerrar", ids })).map((e) => [e.id, e.sobraram]))
         : undefined,
     git: (pasta, args) => ponte.pedir<SaidaDoGit>({ op: "git", pasta, args }),
-    // A entrada no Tenancy pelo app é do passo da conta; até lá não há login para trocar.
+    // O login do OS, que a aba Agentes troca por um código, é outra coisa: a chave da conta do app está em `conta`.
     cofre: {
       temLogin: async () => false,
       trocar: async () => ({ falha: "sem-login" }),
+    },
+    conta: {
+      ...rede,
+      cofre: {
+        ler: () => ponte.pedir<string | null>({ op: "cofre-ler" }),
+        gravar: (valor) => ponte.pedir<void>({ op: "cofre-gravar", valor }),
+        apagar: () => ponte.pedir<void>({ op: "cofre-apagar" }),
+      },
     },
     arquivos: {
       home: () => lugar.home,

@@ -20,7 +20,7 @@
 | `crates/maos-comum/` | O protocolo entre a tela e as mãos, o servidor das sessões e o cliente do ajudante |
 | `crates/maos-host/` | As mãos do host Linux e o ajudante (`maos-host servir`) |
 | `crates/maos-windows/` | As mãos do Windows; os testes em `tests/` são os portões W2, W3, W4 e W7 e as sessões do P3 |
-| `scripts/linux/` | A prova do P3 no app de verdade, dirigido pelo WebKitWebDriver, e a CLI de mentira que as provas usam (também no Windows) |
+| `scripts/linux/` | As provas no app de verdade, dirigido pelo WebKitWebDriver (as sessões do P3 e o entrar com a conta), e a CLI de mentira que as provas usam (também no Windows) |
 | `scripts/windows/` | O roteiro do W1 (instalar, desinstalar e reinstalar), rodado no CI |
 | `flatpak/` | Manifestos, canal de teste e a chave pública do canal |
 
@@ -39,11 +39,19 @@ cd apps/tenancy && npx tauri dev     # o app aberto, com a mão de verdade
 cd apps/tenancy && npx tauri dev -- -- --ensaio   # com a mão de ensaio, dados fictícios
 cargo build -p maos-host && npm run prova:mao -w apps/tenancy   # a Bancada sobre o ajudante de verdade (só Linux)
 xvfb-run -a -s "-screen 0 1700x1100x24" node scripts/linux/p3-app.mjs <pasta das fotos>   # o app de verdade (só Linux)
+xvfb-run -a -s "-screen 0 1700x1100x24" dbus-run-session -- node scripts/linux/entrar-app.mjs <pasta das fotos>   # entrar com a conta, com servidor falso (só Linux)
 ```
 
 ## As mãos
 
-A tela fala um protocolo só (`crates/maos-comum/src/protocolo.rs`, `apps/tenancy/src/mao/host.ts`). Quem responde muda com o lugar: no Windows e no Linux fora do Flatpak, o servidor roda dentro do app (`direta`); no Flatpak, o app chama o **ajudante** no sistema pelo `flatpak-spawn --host` (`ajudante`), primeiro o da imagem (`/usr/libexec/novasce/maos-host`), depois o do pacote (`/app/libexec/maos-host`, estático). Os dois dizem o número do protocolo no `maos-host versao`: mudou a forma de um pedido, o `PROTOCOLO` sobe. A mão de ensaio fica com `--ensaio`, `--autoteste`, o navegador e os testes.
+A tela fala um protocolo só (`crates/maos-comum/src/protocolo.rs`, `apps/tenancy/src/mao/host.ts`). Quem responde muda com o lugar: no Windows e no Linux fora do Flatpak, o servidor roda dentro do app (`direta`); no Flatpak, o app chama o **ajudante** no sistema pelo `flatpak-spawn --host` (`ajudante`), primeiro o da imagem (`/usr/libexec/novasce/maos-host`), depois o do pacote (`/app/libexec/maos-host`, estático). Os dois dizem o número do protocolo no `maos-host versao`: mudou a forma de um pedido, ou nasceu um, o `PROTOCOLO` sobe. A mão de ensaio fica com `--ensaio`, `--autoteste`, o navegador e os testes.
+
+## A conta e a rede
+
+- **Entrar** (`pacotes/tenancy/src/conta.ts`, sem tela; `apps/tenancy/src/conta/`, a tela): login, chave de acesso no cofre, `GET /auth/me`, `GET /lines/minhas`, prazo pelo `exp`, 401 vence a sessão, 403 não desloga. Todo pedido novo à API sai por `Conta.pedir`, que confere o prazo e põe o `X-Linha` só nas rotas de `rotaPorLinha`.
+- **A janela não alcança a rede** (CSP): o pedido sai do Rust (`src-tauri/src/api.rs`), só para o endereço da configuração, sem seguir desvio e com os cabeçalhos de uma lista fechada.
+- **O endereço da API é configuração,** nesta ordem: a variável `TENANCY_API`; `~/.config/novasce/tenancy.json` (no Windows, `%APPDATA%\Novasce\tenancy.json`) com `{"api": "https://…/api/v1"}`; e o que o pacote trouxer, se foi montado com `TENANCY_API` no ambiente. Nas montagens do CI ele vem da variável `TENANCY_API` do repositório (Settings, Variables), nunca do código; no Flatpak, passa pelo arquivo `flatpak/endereco-da-api`, que o git ignora. Só `https`, ou `http` neste computador. Sem ele, a tela de entrar diz o que falta.
+- **Duas contas no mesmo cofre** (`novasce`): `tenancy-pessoa` é o login do Novasce OS, que o app só lê; `tenancy-sessao` é a chave da conta do app, a única que os pedidos `cofre-*` alcançam. Uma nunca grava por cima da outra.
 
 ## O portão local (o PR se prova com ele)
 
@@ -95,6 +103,9 @@ O CI deste repositório (público, sem custo) roda em todo PR: `segredos`, `web`
 - **Nome de branch não entra em comando de shell:** o git aceita `'`, `$`, `;` e as aspas curvas, que o PowerShell lê como aspas. Vai o identificador do commit (`commitDaBranch`); pelo `mao.git`, que não tem shell, o nome passa.
 - **O endereço de envio do git não é o de leitura** (`pushurl`, `pushInsteadOf`, mais de um destino): antes de um push, `git remote get-url --push --all origin`.
 - **Ler arquivo segue atalho.** O que vai para a IA ou para a área de transferência sai de `lerDentro` (pacote `pastas`), que recusa o que aponta para fora do brain.
+- **Senha e chave de acesso** não vão a log, arquivo nem argumento de processo: o `secret-tool` recebe o valor pela entrada, o `Debug` do pedido não o mostra (`Segredo`) e os erros da rede têm frases fixas. A prova que olha isso no app de verdade é o `entrar-app.mjs`.
+- **O `secret-tool` prefere calar:** sem chaveiro, trancado ou sem nada guardado, ele sai com 1 do mesmo jeito. Por isso o cofre grava e confere lendo de volta, e só então apaga a cópia antiga; a reserva 0600 vale quando o chaveiro não guarda.
+- **O Gerenciador de Credenciais do Windows guarda até 2.560 bytes** (1.280 letras em UTF-16): uma chave de acesso maior não entra, e a pessoa fica dentro até fechar o app, com o aviso.
 - **O banco das sessões é texto puro:** comando livre não vai para o disco (`linhaDe`), porque pode ter uma chave.
 - **Pasta acima de 260 caracteres:** criar, gravar e ler passam (o Rust usa o caminho longo sozinho), mas um programa não abre com a pasta de trabalho lá dentro (`os error 267`, medido no W7): a sessão abre pelo nome curto (8.3) da pasta e, no disco que não tem, diz por que não abre (`sistema::pasta_que_abre`).
 - **O instalador por outra conta no CI** (`Start-Process -Credential`) herda o ambiente do runner: o `LOCALAPPDATA` aponta para a pasta dele e o NSIS sai com 0 sem instalar ("Access is denied"). O W1 confere pela conta do runner (manifesto `asInvoker`, só HKCU, desinstalar e reinstalar) e por uma conta padrão com acento, com o ambiente dela posto à mão antes do instalador.

@@ -39,7 +39,9 @@ modules:
         npm_config_cache: /run/build/tenancy/npm-cache
     build-commands:
       - npm ci --no-audit --no-fund
-      - cd apps/tenancy && npx tauri build --no-bundle --ci
+      # O endereço do Tenancy que sai de fábrica: a montagem do CI o escreve em flatpak/endereco-da-api.
+      # Sem o arquivo, o pacote sai sem endereço e a tela de entrar diz o que falta.
+      - export TENANCY_API="$(cat flatpak/endereco-da-api 2>/dev/null || true)"; cd apps/tenancy && npx tauri build --no-bundle --ci
       - install -Dm755 target/release/novasce-tenancy /app/bin/novasce-tenancy
       # O ajudante roda no sistema da pessoa, com a libc dele: vai estático (crt-static).
       # O --target separa os programas de montagem, que não aceitam a opção.

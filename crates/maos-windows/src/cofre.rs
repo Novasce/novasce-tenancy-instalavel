@@ -5,6 +5,8 @@ use keyring::Entry;
 
 pub const SERVICO: &str = "novasce";
 pub const CONTA: &str = "tenancy-pessoa";
+/// A chave de acesso da conta do app: nunca a mesma conta do login do OS.
+pub const SESSAO: &str = "tenancy-sessao";
 
 /// O valor guardado. Não implementa Debug nem Display: não cai num log por engano.
 pub struct Segredo(String);

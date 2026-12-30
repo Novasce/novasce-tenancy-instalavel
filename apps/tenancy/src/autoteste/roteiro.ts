@@ -11,6 +11,7 @@ import { Bancada, type EstadoDaSessao } from "../bancada/bancada";
 import type { CriarTerminal } from "../bancada/terminal";
 import { EstadoDaTela, ESTADOS_DA_TELA } from "../casca/estado";
 import { preferenciasNaMemoria, type Tema } from "../casca/preferencias";
+import { Conta, type Resposta } from "@novasce/tenancy";
 import { maoDeEnsaio } from "../mao/ensaio";
 
 export function roteiroDoAutoteste() {
@@ -21,7 +22,7 @@ export function roteiroDoAutoteste() {
     ],
     escalas: [1, 1.25],
     temas: ["claro", "escuro"] as Tema[],
-    paginas: ["agentes", "ajustes", "bancada", "nova-sessao", "para-continuar", "fora-da-main"],
+    paginas: ["agentes", "conta", "ajustes", "bancada", "nova-sessao", "para-continuar", "fora-da-main"],
     estados: ["abrindo", "trabalhando", "livre", "pediu-permissao", "terminou", "parada", "sem-resposta", "encerrada"] as EstadoDaSessao[],
     estadosDaTela: [...ESTADOS_DA_TELA],
     sessoesNaLista: 300,
@@ -55,7 +56,7 @@ function botao(raiz: ParentNode, nome: string): HTMLButtonElement | null {
   );
 }
 
-async function montarApp(bancada: Bancada, o: Opcoes) {
+async function montarApp(bancada: Bancada, o: Opcoes, conta?: Conta) {
   const raiz = document.createElement("div");
   raiz.className = "autoteste-raiz";
   document.body.appendChild(raiz);
@@ -66,6 +67,7 @@ async function montarApp(bancada: Bancada, o: Opcoes) {
         mao: bancada.mao,
         preferencias: preferenciasNaMemoria({ modoAvancado: true, tema: o.tema }),
         bancada,
+        conta,
         criarTerminal: o.criarTerminal,
         semRelogio: true,
       }),
@@ -103,6 +105,7 @@ export async function rodarAutoteste(o: Opcoes): Promise<SaidaDoAutoteste> {
   const conteudo = () => app.raiz.querySelector(".conteudo") ?? app.raiz;
   const rotulos: Record<string, string> = {
     agentes: "Agentes",
+    conta: "Lia Pereira",
     ajustes: "Ajustes",
     bancada: "Sessões",
     "nova-sessao": "Nova sessão",
@@ -132,7 +135,46 @@ export async function rodarAutoteste(o: Opcoes): Promise<SaidaDoAutoteste> {
   const horizontal = rolagemHorizontal(document);
   app.desmontar();
 
-  // 3. Os seis estados de tela, na mesma área reservada.
+  // 3. A tela de entrar: cada estado ocupa o mesmo lugar, e a faixa da sessão vencida entra por cima.
+  const semConta = maoDeEnsaio({ semConta: true });
+  const conta = new Conta(semConta.conta);
+  const daEntrada = await montarApp(new Bancada(semConta, () => Date.parse("2026-10-28T12:00:00-03:00"), undefined, async () => {}), o, conta);
+  await conta.abrir();
+  await esperar();
+  const entrada = () => daEntrada.raiz.querySelector(".conteudo") ?? daEntrada.raiz;
+  if (!entrada().querySelector("[data-regiao=campo-senha]")) throw new Error("a tela de entrar não abriu");
+  let responder: (r: Resposta) => void = () => {};
+  semConta.ensaio.conta.responder = () => new Promise<Resposta>((r) => (responder = r));
+  let tentativa: Promise<void> = Promise.resolve();
+  const tentar = () => void (tentativa = conta.entrar("lia@exemplo.invalid", "senha de ensaio"));
+  const ouvir = async (r: Resposta) => {
+    responder(r);
+    await tentativa;
+  };
+  await medir(entrada, "entrar: falta o campo", () => conta.entrar("", ""));
+  await medir(entrada, "entrar: entrando", tentar);
+  await medir(entrada, "entrar: senha errada", () => ouvir({ status: 401, corpo: "{}" }));
+  tentar();
+  await medir(entrada, "entrar: sem rede", () => ouvir({ falhaDeRede: "ensaio" }));
+  tentar();
+  await medir(entrada, "entrar: recado de duas linhas", () => ouvir({ status: 423, corpo: JSON.stringify({ message: "Muitas tentativas seguidas com este e-mail. ".repeat(4) }) }));
+  daEntrada.desmontar();
+
+  // A sessão que vence com o app aberto: a faixa entra por cima, e a tela de entrar é a mesma.
+  const comConta = maoDeEnsaio();
+  const outra = new Conta(comConta.conta);
+  const vencida = await montarApp(new Bancada(comConta, () => Date.parse("2026-10-28T12:00:00-03:00"), undefined, async () => {}), o, outra);
+  await outra.abrir();
+  await esperar();
+  comConta.ensaio.conta.responder = () => ({ status: 401, corpo: "{}" });
+  await medir(() => vencida.raiz, "sessão vencida: a faixa", () => outra.atualizar());
+  const aFaixa = vencida.raiz.querySelector("[data-regiao=sessao-vencida]");
+  if (!aFaixa) throw new Error("a faixa da sessão vencida não apareceu");
+  flushSync(() => botao(vencida.raiz, "Entrar de novo")?.click());
+  await esperar();
+  await medir(() => vencida.raiz, "sessão vencida: senha errada", () => outra.entrar("lia@exemplo.invalid", "senha de ensaio"));
+  vencida.desmontar();
+
   const area = document.createElement("div");
   area.style.cssText = "position:fixed;left:0;top:0;width:600px;height:300px";
   document.body.appendChild(area);
@@ -146,7 +188,7 @@ export async function rodarAutoteste(o: Opcoes): Promise<SaidaDoAutoteste> {
   raizDosEstados.unmount();
   area.remove();
 
-  // 4. Trezentas sessões: a lista rola sozinha e só desenha as linhas à vista.
+  // 5. Trezentas sessões: a lista rola sozinha e só desenha as linhas à vista.
   const muitas = new Bancada(maoDeEnsaio(), () => Date.parse("2026-10-28T12:00:00-03:00"), undefined, async () => {});
   for (let i = 1; i <= r.sessoesNaLista; i++) await muitas.abrir({ programa: i % 2 ? "shell" : "claude", pasta: `/home/lia/Brain/repos/peca-${i}`, nome: `Peça ${i}` });
   const cheia = await montarApp(muitas, o);
@@ -167,7 +209,7 @@ export async function rodarAutoteste(o: Opcoes): Promise<SaidaDoAutoteste> {
   };
   cheia.desmontar();
 
-  // 5. O terminal desenhando 10.000 linhas.
+  // 6. O terminal desenhando 10.000 linhas.
   const termo = o.criarTerminal({ escuro: o.tema === "escuro" });
   const caixa = document.createElement("div");
   caixa.style.cssText = "position:fixed;left:0;top:0;width:800px;height:480px";

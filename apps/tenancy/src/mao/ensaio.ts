@@ -2,6 +2,7 @@
 // que o CI, o autoteste e o `npm run dev` usam. Nada aqui toca a máquina.
 import { ArquivosNaMemoria, type RespostaDaAjuda } from "@novasce/pastas";
 import type { Processo, Sinal } from "@novasce/sessoes";
+import type { Pedido, Resposta } from "@novasce/tenancy";
 import type { MaoDoHost, PedidoDeTerminal, SaidaDoGit, TerminalAberto, TrocaDoLogin } from "./tipos";
 
 const telas = import.meta.glob<string>("../../../../casos-de-prova/tela/*.txt", { eager: true, import: "default", query: "?raw" });
@@ -109,6 +110,43 @@ function brainDeEnsaio(): Record<string, string> {
   };
 }
 
+export const API_DE_ENSAIO = "https://tenancy.exemplo.invalid/api/v1";
+/** No ensaio qualquer senha entra, menos esta. */
+export const SENHA_ERRADA = "errada";
+
+const PESSOA_DE_ENSAIO = {
+  id: "p-lia",
+  name: "Lia Pereira",
+  email: "lia@exemplo.invalid",
+  role: "ADMIN",
+  casaAccess: true,
+  linhas: [
+    { id: "l-1", slug: "ATELIE", kind: "CASA", nome: "Ateliê", markKey: "atelie", papel: "ADMIN", produtos: [] },
+    { id: "l-2", slug: "LOJA", kind: "LINHA", nome: "Loja", markKey: "loja", papel: "SOCIO", produtos: [] },
+  ],
+};
+
+/** Uma chave de mentira, sem assinatura, montada na hora. De fábrica vence em 2100. */
+export function chaveDeEnsaio(venceEm = Date.UTC(2100, 0, 1)): string {
+  const parte = (o: unknown) => btoa(JSON.stringify(o)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  return `${parte({ alg: "none" })}.${parte({ sub: PESSOA_DE_ENSAIO.id, exp: venceEm / 1000 })}.ensaio`;
+}
+
+/** A API de mentira: as três rotas da conta. */
+export function servidorDeEnsaio(p: Pedido): Resposta {
+  const ok = (data: unknown): Resposta => ({ status: 200, corpo: JSON.stringify({ data, message: "ok" }) });
+  switch (`${p.metodo} ${p.url.slice(API_DE_ENSAIO.length)}`) {
+    case "POST /auth/login":
+      return (JSON.parse(p.corpo ?? "{}") as { password?: string }).password === SENHA_ERRADA ? { status: 401, corpo: '{"message":"Unauthorized"}' } : ok({ token: chaveDeEnsaio() });
+    case "GET /auth/me":
+      return ok(PESSOA_DE_ENSAIO);
+    case "GET /lines/minhas":
+      return ok(PESSOA_DE_ENSAIO.linhas);
+    default:
+      return { status: 404, corpo: '{"message":"Not Found"}' };
+  }
+}
+
 interface TerminalDeEnsaio extends TerminalAberto {
   pedido: PedidoDeTerminal;
   cli: string;
@@ -152,6 +190,8 @@ export interface Ensaio {
   /** A tela que cada CLI mostra ao abrir. */
   telaInicial: Record<string, string>;
   login: { tem: boolean; troca: TrocaDoLogin };
+  /** A conta do Tenancy: a chave guardada, o servidor de mentira e os pedidos que ele recebeu. */
+  conta: { guardada: string | null; responder: (p: Pedido) => Resposta | Promise<Resposta>; pedidos: Pedido[] };
   /** Os comandos de git rodados, para os testes. */
   gits: { pasta: string; args: string[] }[];
   arquivos: ArquivosNaMemoria;
@@ -173,6 +213,10 @@ export interface OpcoesDoEnsaio {
   espacos?: string[];
   /** Só os arquivos dados, sem o brain de fábrica. */
   soEstesArquivos?: boolean;
+  /** Abre sem a conta de Lia guardada. */
+  semConta?: boolean;
+  /** Sem o endereço da API na configuração. */
+  semEndereco?: boolean;
   /** A tabela inteira no lugar da de fábrica (init, sessão gráfica e o app). */
   soEstesProcessos?: boolean;
   app?: { pid: number; pgid: number };
@@ -220,6 +264,7 @@ export function maoDeEnsaio(o: OpcoesDoEnsaio = {}): MaoDeEnsaio {
     repos: Object.fromEntries(reposIniciais.map((r) => [r.pasta, r])),
     clis: { ...CLIS_DE_ENSAIO, ...o.clis },
     telaInicial: { claude: telaDeEnsaio("CP-TEL-01.txt") },
+    conta: { guardada: o.semConta ? null : chaveDeEnsaio(), responder: servidorDeEnsaio, pedidos: [] },
     login: { tem: true, troca: { codigo: "codigo-de-ensaio", validoAte: "2026-10-28T12:01:00Z" } },
     gits: [],
     arquivos: new ArquivosNaMemoria(o.soEstesArquivos ? { ...o.arquivos } : { ...brainDeEnsaio(), ...o.arquivos }, o.links ?? {}),
@@ -352,6 +397,20 @@ export function maoDeEnsaio(o: OpcoesDoEnsaio = {}): MaoDeEnsaio {
       },
       async trocar() {
         return ensaio.login.tem ? ensaio.login.troca : { falha: "sem-login" };
+      },
+    },
+    conta: {
+      baseDaApi: o.semEndereco ? null : API_DE_ENSAIO,
+      http: {
+        async pedir(p) {
+          ensaio.conta.pedidos.push(p);
+          return ensaio.conta.responder(p);
+        },
+      },
+      cofre: {
+        ler: async () => ensaio.conta.guardada,
+        gravar: async (chave) => void (ensaio.conta.guardada = chave),
+        apagar: async () => void (ensaio.conta.guardada = null),
       },
     },
     arquivos: {

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { Conta } from "@novasce/tenancy";
 import { Bancada } from "./bancada/bancada";
 import { FolhaNova } from "./bancada/folha-nova";
 import { ParaContinuar } from "./pastas/ParaContinuar";
@@ -20,9 +21,13 @@ import { PaginaDosAgentes } from "./agentes/pagina";
 import { abrirAgentes } from "./ponte";
 import { FaixaDeAtualizar, impactoDaAtualizacao, type Impacto } from "./casca/atualizar";
 import { EstadoDaTela } from "./casca/estado";
+import { FaixaDaSessaoVencida, PaginaDaConta } from "./conta/pagina";
+import { rotuloDaConta, useConta } from "./conta/usar";
 import { Lateral, type Pagina } from "./casca/Lateral";
 import type { Escolhas, Preferencias } from "./casca/preferencias";
 import type { MaoDoHost } from "./mao/tipos";
+
+const CONFERIR_A_CONTA_MS = 60_000;
 
 function escuroAgora(tema: Escolhas["tema"]): boolean {
   if (tema === "escuro") return true;
@@ -34,6 +39,7 @@ export function App(p: {
   mao: MaoDoHost;
   preferencias: Preferencias;
   bancada?: Bancada;
+  conta?: Conta;
   criarTerminal?: CriarTerminal;
   /** Sem o relógio de 2 s: a leitura só corre pelo evento `tenancy:ler` (testes e autoteste). */
   semRelogio?: boolean;
@@ -41,6 +47,9 @@ export function App(p: {
   abrirJanelaDosAgentes?: (url: string) => Promise<void>;
 }) {
   const bancada = useMemo(() => p.bancada ?? new Bancada(p.mao), [p.bancada, p.mao]);
+  const conta = useMemo(() => p.conta ?? new Conta(p.mao.conta), [p.conta, p.mao]);
+  const daConta = useConta(conta);
+  const [vencidaDepois, setVencidaDepois] = useState(false);
   const [escolhas, setEscolhas] = useState<Escolhas>(() => p.preferencias.ler());
   const [pagina, setPagina] = useState<Pagina>("agentes");
   const [ativa, setAtiva] = useState<string | null>(null);
@@ -83,6 +92,31 @@ export function App(p: {
       window.removeEventListener("agentes:fechou", fechou);
     };
   }, [p.mao]);
+
+  // Sem conta guardada, o app abre na tela de entrar, uma vez; vencida, quem avisa é a faixa do pé.
+  useEffect(() => {
+    void conta.abrir().then(() => {
+      const e = conta.ver();
+      if (e.fase === "fora" && !e.venceu && conta.temEndereco) setPagina((atual) => (atual === "agentes" ? "conta" : atual));
+    });
+    const voltou = () => {
+      if (conta.ver().semRede && conta.ver().fase === "dentro") void conta.atualizar();
+    };
+    // O prazo da chave pode passar com o app aberto e sem nenhum pedido.
+    const conferir = () => void conta.conferir();
+    window.addEventListener("online", voltou);
+    window.addEventListener("focus", conferir);
+    const relogio = p.semRelogio ? null : setInterval(conferir, CONFERIR_A_CONTA_MS);
+    return () => {
+      window.removeEventListener("online", voltou);
+      window.removeEventListener("focus", conferir);
+      if (relogio) clearInterval(relogio);
+    };
+  }, [conta, p.semRelogio]);
+
+  useEffect(() => {
+    if (!daConta.venceu) setVencidaDepois(false);
+  }, [daConta.venceu]);
 
   useEffect(() => {
     const versaoNova = (e: Event) => {
@@ -211,7 +245,7 @@ export function App(p: {
   }, [escolhas.modoAvancado]);
 
   const sessoesVisiveis = escolhas.modoAvancado;
-  const atual: Pagina = !sessoesVisiveis && pagina !== "agentes" && pagina !== "ajustes" ? "agentes" : pagina;
+  const atual: Pagina = !sessoesVisiveis && !["agentes", "ajustes", "conta"].includes(pagina) ? "agentes" : pagina;
 
   return (
     <div className="janela">
@@ -221,13 +255,15 @@ export function App(p: {
         modoAvancado={escolhas.modoAvancado}
         bancada={bancada}
         espaco="Brain"
-        conta={p.mao.tipo === "ensaio" ? "lia" : "Sem login"}
+        conta={rotuloDaConta(daConta)}
         foraDaMain={foraDaMain.length}
         sessoes={<ListaDeSessoes bancada={bancada} ativa={atual === "bancada" ? ativa : null} ir={irPara} />}
       />
       <main className="conteudo">
         {atual === "ajustes" ? (
           <Ajustes escolhas={escolhas} mudar={mudar} bancada={bancada} regras={escolhas.modoAvancado ? <RegrasSempre bancada={bancada} /> : null} />
+        ) : atual === "conta" ? (
+          <PaginaDaConta conta={conta} agoraNao={() => setPagina("agentes")} />
         ) : atual === "agentes" ? (
           <PaginaDosAgentes estado={agentes} trazer={() => void abrirJanela("")} tentar={() => void entrarNosAgentes()} />
         ) : atual === "nova-sessao" ? (
@@ -264,6 +300,8 @@ export function App(p: {
           />
         ) : orfaos.length ? (
           <FaixaDosOrfaos bancada={bancada} orfaos={orfaos} mudar={setOrfaos} />
+        ) : daConta.venceu && !vencidaDepois && atual !== "conta" && !recado ? (
+          <FaixaDaSessaoVencida depois={() => setVencidaDepois(true)} entrar={() => setPagina("conta")} />
         ) : (
           <Recado bancada={bancada} />
         )}

@@ -9,6 +9,8 @@ export interface Linha {
   kind?: string;
   nome: string;
   papel?: string | null;
+  /** Os produtos soltos, para quem não tem a linha inteira. */
+  produtos?: string[];
 }
 
 export interface Eu {
