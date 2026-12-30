@@ -430,7 +430,8 @@ export class Caderno {
     let bruto: string | null;
     try {
       bruto = await this.lerDoDisco(f);
-      f.motivo = bruto === null && !(await this.arquivos.existe(f.raiz)) ? "a pasta dela não está neste computador agora" : null;
+      // A nota que nunca foi ao disco não precisa da pasta: ela pode nascer agora (conta nova).
+      f.motivo = bruto === null && f.bruto !== null && !(await this.arquivos.existe(f.raiz)) ? "a pasta dela não está neste computador agora" : null;
     } catch (e) {
       f.motivo = fraseDoErro(e, this.l.sistema);
       return;

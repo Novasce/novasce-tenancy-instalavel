@@ -59,6 +59,7 @@ export function PaginaDasNotas(p: { notas: Notas; semRelogio?: boolean }) {
   const lendo = leituras.some((l) => !l || l.fase === "carregando");
   const erro = leituras.find((l) => l?.fase === "erro");
   const semNotas = prontas.length === leituras.length && prontas.every((l) => l.valor.lista.notas.length === 0);
+  const semPasta = notas.espacos.some((e) => e.pessoal && notas.do(e.raiz)?.lista.existe === false);
   const falhou = prontas.find((l) => l.falhou)?.falhou;
   const porGravar = notas.caderno.porGravar().filter((f) => f.caminho !== daAberta?.caminho || f.raiz !== daAberta.raiz);
   const porRecuperar = notas.caderno.porRecuperar().filter((r) => r.caminho !== daAberta?.caminho || r.raiz !== daAberta.raiz);
@@ -146,7 +147,7 @@ export function PaginaDasNotas(p: { notas: Notas; semRelogio?: boolean }) {
               <EstadoDaTela
                 estado="vazio"
                 titulo={semNotas ? "Nenhuma nota ainda" : "Nenhuma nota aberta"}
-                texto={semNotas ? "A primeira pode ser a de hoje." : "Escolha uma nota ao lado, ou comece pela de hoje."}
+                texto={semNotas ? `A primeira pode ser a de hoje.${semPasta ? " A pasta Brain nasce com ela, na sua pasta pessoal." : ""}` : "Escolha uma nota ao lado, ou comece pela de hoje."}
                 acao={{ rotulo: "Abrir a nota de hoje", fazer: () => void notas.abrirHoje() }}
               />
             )}

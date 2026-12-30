@@ -109,7 +109,8 @@ describe("a árvore e a busca", () => {
     expect(m.textos()).toContain("Nenhuma nota ainda");
     m.desmontar();
     await abrirNotas({ arquivos: {}, soEstesArquivos: true });
-    expect(m.raiz.querySelector(".notas-total")!.textContent).toBe("não existe");
+    expect(m.raiz.querySelector(".notas-total")!.textContent).toBe("a criar");
+    expect(m.textos()).toContain("A pasta Brain nasce com ela");
     m.desmontar();
     await abrirNotas({}, (x) => (x.arquivos.notas = () => ({ listar: async () => Promise.reject(new Error("/home/lia/Brain: Permission denied (os error 13)")), buscar: async () => ({ achadas: [], cortou: false }), ler: async () => ({ textos: [] }) })));
     expect(regiao("lista-das-notas")!.textContent).toBe("As notas não abriram: o sistema não deixa mexer neste arquivo.");

@@ -18,7 +18,7 @@ Toda escrita passa por `trocarDentro` ou `moverDentro` (com a raiz conferida pel
 | Arquivo | Quando | Como volta |
 |---|---|---|
 | A nota aberta | 350 ms depois da última tecla, a cada 2 s de quem não para, ao trocar de nota ou de página, ao sair da janela e do app | Ctrl+Z no editor |
-| Uma nota nova, ou a de hoje, com a pasta dela | Na primeira tecla. Aberta e fechada sem escrever, não deixa arquivo | Fica: o app não apaga nota |
+| Uma nota nova, ou a de hoje, com a pasta dela (numa conta nova, também a pasta `Brain`) | Na primeira tecla. Aberta e fechada sem escrever, não deixa arquivo | Fica: o app não apaga nota |
 | A nota renomeada ou movida, e as que apontam para ela | No botão da folha | Desfazer, por 30 s; só mexe no que ainda está como o app deixou |
 | `<nome> (o que escrevi em <dia> <hora>).md` | Em Guardar as duas, no conflito | Fica |
 

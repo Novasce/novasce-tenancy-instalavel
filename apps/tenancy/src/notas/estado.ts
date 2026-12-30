@@ -183,7 +183,7 @@ export class Notas {
     return this.espacos.flatMap((e): LinhaDaTela[] => {
       const l = this.leituras.get(e.raiz);
       const aberta = this.abertas.has(chaveDe(e.raiz, ""));
-      const aviso = l?.fase === "erro" ? "não abriu" : l?.fase === "pronta" && !l.valor.lista.existe ? "não existe" : null;
+      const aviso = l?.fase === "erro" ? "não abriu" : l?.fase === "pronta" && !l.valor.lista.existe ? (e.pessoal ? "a criar" : "não existe") : null;
       const cabeca: LinhaDaTela = { chave: chaveDe(e.raiz, ""), raiz: e.raiz, tipo: "espaco", nome: e.nome, aberta, total: l?.fase === "pronta" ? l.valor.arvore.total : null, aviso };
       if (!aberta || l?.fase !== "pronta") return [cabeca];
       const daqui = new Set([...this.abertas].filter((c) => c.startsWith(`${e.raiz}\n`)).map((c) => c.slice(e.raiz.length + 1)));

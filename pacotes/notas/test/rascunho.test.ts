@@ -331,6 +331,22 @@ describe("o app caiu", () => {
     expect(no("b.md")).toBe("bê\nx");
   });
 
+  it("conta nova, sem a pasta das notas: o texto da nota que não nasceu volta e pode ser gravado", async () => {
+    montar({});
+    c.nova(R, "teste.md", "# teste\n\n");
+    c.ligar((e = new EditorDeTeste(folha().texto)));
+    disco.recusa = "No such file or directory (os error 2)";
+    await digitarSemGravar("umas linhas");
+    await c.gravar();
+    expect(folha()).toMatchObject({ motivo: "a pasta ou o arquivo não está mais lá", comCopia: true });
+    await cair();
+    await abrir("teste.md");
+    expect(folha()).toMatchObject({ situacao: "recuperada", motivo: null, texto: "# teste\n\numas linhas" });
+    disco.recusa = null;
+    await c.recuperar();
+    expect(disco.ler(`${R}/teste.md`)).toBe("# teste\n\numas linhas");
+  });
+
   it("estragado: guarda o arquivo, diz o nome e aproveita o começo que se lê", async () => {
     await abrir("b.md");
     await digitarSemGravar("um");
