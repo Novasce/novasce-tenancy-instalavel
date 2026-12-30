@@ -1,7 +1,8 @@
 name: canal-teste
 
 # Monta a sonda em Flatpak e publica o canal de teste nas Pages deste repositório.
-# Só a sonda e só o ramo teste. Disparado à mão, com a versão.
+# Só a sonda e só o ramo teste. Disparado à mão, com a versão. O app sai pelo
+# publicar-linux, no mesmo canal: cada um traz antes o que o outro publicou.
 on:
   workflow_dispatch:
     inputs:
@@ -13,7 +14,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: canal-teste
+  group: canal-flatpak
   cancel-in-progress: false
 
 jobs:
@@ -54,6 +55,9 @@ jobs:
           [ "$CHAVE" = "$PUBLICA" ] || { echo "A chave do segredo não é a da parte pública do repositório."; exit 1; }
           echo "GNUPGHOME=$GNUPGHOME" >> "$GITHUB_ENV"
           echo "CHAVE=$CHAVE" >> "$GITHUB_ENV"
+
+      - name: trazer o que o canal já publica
+        run: flatpak/trazer-canal.sh repo "https://novasce.github.io/novasce-tenancy-instalavel"
 
       - name: montar a sonda
         run: |

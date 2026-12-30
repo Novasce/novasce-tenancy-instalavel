@@ -154,9 +154,9 @@ describe("carregar a pasta", () => {
 });
 
 describe("a lista de ids", () => {
-  it("tem os 96 ids (74 das tabelas 6.3 e 6.5 que não caducaram, 7 do onboarding, 4 telas do Codex, o atalho para fora do brain, 5 do Agora e 5 do Quadro), sem repetição, cada um com contrato", () => {
-    expect(ids).toHaveLength(96);
-    expect(new Set(ids).size).toBe(96);
+  it("tem os 104 ids (74 das tabelas 6.3 e 6.5 que não caducaram, 7 do onboarding, 4 telas do Codex, o atalho para fora do brain, 5 do Agora, 5 do Quadro, 6 da atualização e 2 das Novidades), sem repetição, cada um com contrato", () => {
+    expect(ids).toHaveLength(104);
+    expect(new Set(ids).size).toBe(104);
     const semContrato = ids.filter((id) => !(id.slice(0, 6) in CONTRATO_DO_PREFIXO));
     expect(semContrato).toEqual([]);
   });

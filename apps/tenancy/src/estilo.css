@@ -1232,6 +1232,81 @@ button:disabled {
   border-top-color: var(--nv-acento);
 }
 
+/* A atualização diz o que vai fechar: a frase aparece inteira. A altura já conta com duas linhas de explicação,
+   para trocar de estado sem crescer; a faixa flutua, então nada atrás dela se mexe. */
+.faixa-do-pe.inteira {
+  min-height: 72px;
+}
+
+.faixa-do-pe.inteira .textos > * {
+  white-space: normal;
+}
+
+.versao-textos {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  height: 62px;
+}
+
+.versao-botoes {
+  display: grid;
+  grid-template-columns: 112px 136px minmax(0, 168px);
+  gap: 8px;
+  height: 28px;
+}
+
+.novidades-topo {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  max-width: 640px;
+}
+
+.novidades-lista {
+  max-width: 640px;
+  min-height: 320px;
+}
+
+.nota-de-versao {
+  padding: 16px 0 20px;
+  border-top: 1px solid var(--nv-linha);
+}
+
+.nota-de-versao h2 {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.nota-corpo {
+  margin-top: 8px;
+  overflow-wrap: anywhere;
+}
+
+.nota-espaco {
+  height: 10px;
+}
+
+.nota-titulo {
+  font-weight: 600;
+}
+
+.nota-item {
+  position: relative;
+  padding-left: 16px;
+}
+
+.nota-item::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 0.62em;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--nv-cinza);
+}
+
 /* A conta: a tela de entrar em duas metades e a página de quem entrou. */
 .conta {
   width: 100%;

@@ -1,6 +1,7 @@
 // A mão de verdade: fala o protocolo do Rust (crates/maos-comum) pela ponte do
 // Tauri. No Linux fora do Flatpak e no Windows quem responde roda dentro do app;
 // no Flatpak, o ajudante no sistema. Para a tela é tudo igual.
+import type { MaoDaAtualizacao } from "@novasce/atualizar";
 import { ForaDaRaiz, type Arquivos, type Entrada, type RespostaDaAjuda } from "@novasce/pastas";
 import type { Processo } from "@novasce/sessoes";
 import type { Http } from "@novasce/tenancy";
@@ -42,6 +43,14 @@ export interface RedeDoApp {
   http: Http;
 }
 
+/** Sem a mão da atualização, a montagem não recebe versão nova. */
+export const SEM_CANAL: MaoDaAtualizacao = {
+  montagem: async () => ({ modo: null, instalada: "" }),
+  conferir: async () => ({ falha: "resposta" }),
+  baixar: async () => ({ falha: "resposta" }),
+  instalar: async () => Promise.reject(new Error("esta montagem não recebe versões novas")),
+};
+
 const SEM_REDE: RedeDoApp = { baseDaApi: null, baseDoWeb: null, http: { pedir: async () => ({ falhaDeRede: "sem o endereço da API" }) } };
 
 interface Fio {
@@ -60,7 +69,7 @@ type ProcessoDoRust = Omit<Processo, "ambiente"> & { marca?: string };
 /** O código de saída de uma sessão que caiu junto com o ajudante. */
 export const CODIGO_DA_QUEDA = 129;
 
-export async function maoDoHost(ponte: PonteDaMao, janela: JanelaDoApp, aoCair: (motivo: string) => void = () => {}, rede: RedeDoApp = SEM_REDE): Promise<MaoDoHost> {
+export async function maoDoHost(ponte: PonteDaMao, janela: JanelaDoApp, aoCair: (motivo: string) => void = () => {}, rede: RedeDoApp = SEM_REDE, atualizacao: MaoDaAtualizacao = SEM_CANAL): Promise<MaoDoHost> {
   const fios = new Map<string, Fio>();
   const vivos = new Set<string>();
   const fio = (id: string): Fio => {
@@ -197,6 +206,7 @@ export async function maoDoHost(ponte: PonteDaMao, janela: JanelaDoApp, aoCair: 
       versao: (nome) => cli(nome, ["--version"]),
       ajuda: (nome) => cli(nome, ["--help"]),
     },
+    atualizacao,
     baseDoWeb: () => null,
     ...janela,
   };

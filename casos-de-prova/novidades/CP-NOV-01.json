@@ -1,0 +1,22 @@
+{
+  "id": "CP-NOV-01",
+  "contrato": "novidades",
+  "familia": "instalavel",
+  "regra": "As notas saem da versão mais nova para a mais antiga, até a instalada; repetida sai uma vez; a sem versão fica no fim; a torta cai sozinha",
+  "relogio": "2026-12-30T09:00:00-03:00",
+  "fuso": "America/Maceio",
+  "entrada": {
+    "instalada": "1.5.0",
+    "corpo": "{\"data\": [{\"id\": \"futura\", \"version\": \"1.6.0\", \"title\": \"Registrada antes de sair\", \"body\": \"\", \"createdAt\": null}, {\"id\": \"v12\", \"version\": \"1.2\", \"title\": \"A de antes, registrada depois\", \"body\": \"\", \"createdAt\": \"2026-11-22T18:00:00.007Z\"}, {\"id\": \"v122\", \"version\": \"1.2.2\", \"title\": \"O conserto\", \"body\": \"\", \"createdAt\": \"2026-11-22T10:00:00Z\"}, {\"id\": \"cedo\", \"version\": \"1.5.0\", \"title\": \"Cedo\", \"body\": \"\", \"createdAt\": \"2026-11-27T08:00:00Z\"}, {\"id\": \"tarde\", \"version\": \"1.5\", \"title\": \"Tarde\", \"body\": \"- uma\\n- outra\", \"createdAt\": \"2026-11-27T20:00:00.482Z\"}, {\"id\": \"repetida\", \"version\": \"1.5.0\", \"title\": \"TARDÉ\", \"body\": \"\", \"createdAt\": \"2026-11-27T07:00:00Z\"}, {\"id\": \"dez\", \"version\": \"1.10\", \"title\": \"Fora: é maior que a instalada\", \"body\": \"\", \"createdAt\": null}, {\"id\": \"sem\", \"version\": null, \"title\": \"Sem versão\", \"body\": null, \"createdAt\": \"ontem\"}, {\"id\": 42, \"title\": \"Id de número\"}, {\"id\": \"vazia\", \"title\": \"  \"}, null, \"texto\"], \"message\": \"ok\"}"
+  },
+  "esperado": {
+    "ids": [
+      "tarde",
+      "cedo",
+      "v122",
+      "v12",
+      "sem"
+    ]
+  },
+  "mac": "fora"
+}

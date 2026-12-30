@@ -1,0 +1,145 @@
+{
+  "id": "CP-INS-01",
+  "contrato": "atualizacao",
+  "familia": "instalavel",
+  "regra": "Quem baixa sozinho nunca instala sozinho: no Windows a versão fica pronta e espera o clique; no Linux o app só avisa",
+  "relogio": "2026-12-30T09:00:00-03:00",
+  "fuso": "America/Maceio",
+  "entrada": {
+    "cenas": [
+      {
+        "nome": "o Windows baixa em segundo plano",
+        "montagem": {
+          "modo": "ao-fechar",
+          "instalada": "0.2.0"
+        },
+        "passos": [
+          {
+            "aoBaixar": {
+              "ok": true
+            }
+          },
+          {
+            "conferir": {
+              "versao": "0.3.0",
+              "pronta": false
+            },
+            "pedida": false
+          }
+        ]
+      },
+      {
+        "nome": "o Linux avisa e espera",
+        "montagem": {
+          "modo": "ao-lado",
+          "instalada": "0.2.0"
+        },
+        "passos": [
+          {
+            "aoBaixar": {
+              "ok": true
+            }
+          },
+          {
+            "conferir": {
+              "versao": "0.3.0",
+              "pronta": false
+            },
+            "pedida": false
+          }
+        ]
+      },
+      {
+        "nome": "no Linux a pessoa manda, e a nova fica ao lado",
+        "montagem": {
+          "modo": "ao-lado",
+          "instalada": "0.2.0"
+        },
+        "passos": [
+          {
+            "aoBaixar": {
+              "ok": true
+            }
+          },
+          {
+            "conferir": {
+              "versao": "0.3.0",
+              "pronta": false
+            },
+            "pedida": false
+          },
+          {
+            "baixar": null,
+            "pedida": true
+          }
+        ]
+      },
+      {
+        "nome": "a loja do Linux já instalou: vale ao reabrir",
+        "montagem": {
+          "modo": "ao-lado",
+          "instalada": "0.2.0"
+        },
+        "passos": [
+          {
+            "conferir": {
+              "versao": "0.3.0",
+              "pronta": true
+            },
+            "pedida": false
+          }
+        ]
+      },
+      {
+        "nome": "em dia",
+        "montagem": {
+          "modo": "ao-fechar",
+          "instalada": "0.2.0"
+        },
+        "passos": [
+          {
+            "conferir": {
+              "nada": true
+            },
+            "pedida": false
+          }
+        ]
+      }
+    ]
+  },
+  "esperado": {
+    "cenas": [
+      {
+        "fase": "pronta",
+        "faixa": "pronta",
+        "baixou": 1,
+        "instalou": 0
+      },
+      {
+        "fase": "disponivel",
+        "faixa": "disponivel",
+        "baixou": 0,
+        "instalou": 0
+      },
+      {
+        "fase": "pronta",
+        "faixa": "pronta",
+        "baixou": 1,
+        "instalou": 0
+      },
+      {
+        "fase": "pronta",
+        "faixa": "pronta",
+        "baixou": 0,
+        "instalou": 0
+      },
+      {
+        "fase": "em-dia",
+        "faixa": null,
+        "baixou": 0,
+        "instalou": 0
+      }
+    ]
+  },
+  "mac": "fora"
+}

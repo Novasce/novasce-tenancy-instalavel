@@ -3,7 +3,8 @@
   "private": true,
   "workspaces": ["pacotes/*", "apps/*"],
   "scripts": {
-    "test": "npm test --workspaces --if-present",
+    "test": "npm test --workspaces --if-present && npm run test:publicar",
+    "test:publicar": "node --test scripts/publicar/publicar.test.mjs",
     "typecheck": "npm run typecheck --workspaces --if-present"
   }
 }

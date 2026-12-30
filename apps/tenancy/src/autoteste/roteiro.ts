@@ -11,6 +11,7 @@ import { Bancada, type EstadoDaSessao } from "../bancada/bancada";
 import type { CriarTerminal } from "../bancada/terminal";
 import { EstadoDaTela, ESTADOS_DA_TELA } from "../casca/estado";
 import { preferenciasNaMemoria, type Tema } from "../casca/preferencias";
+import { Atualizacao, type Conferida, type MaoDaAtualizacao } from "@novasce/atualizar";
 import { Conta, type Pedido, type Resposta } from "@novasce/tenancy";
 import { maoDeEnsaio, novoQuadroDeEnsaio, servidorDeEnsaio } from "../mao/ensaio";
 
@@ -56,7 +57,7 @@ function botao(raiz: ParentNode, nome: string): HTMLButtonElement | null {
   );
 }
 
-async function montarApp(bancada: Bancada, o: Opcoes, conta?: Conta) {
+async function montarApp(bancada: Bancada, o: Opcoes, conta?: Conta, atualizacao?: Atualizacao) {
   const raiz = document.createElement("div");
   raiz.className = "autoteste-raiz";
   document.body.appendChild(raiz);
@@ -68,6 +69,7 @@ async function montarApp(bancada: Bancada, o: Opcoes, conta?: Conta) {
         preferencias: preferenciasNaMemoria({ modoAvancado: true, tema: o.tema }),
         bancada,
         conta,
+        atualizacao,
         criarTerminal: o.criarTerminal,
         semRelogio: true,
       }),
@@ -313,6 +315,59 @@ export async function rodarAutoteste(o: Opcoes): Promise<SaidaDoAutoteste> {
     ["sem permissão", so({ status: 403, corpo: "{}" })],
   ] as const) await medir(semCartoes.daTela, `quadro sem lista: ${nome}`, () => semCartoes.ler(r));
   semCartoes.tela.desmontar();
+
+  // A versão nova, nos dois sistemas: cada ponto cabe no mesmo lugar dos Ajustes, e a faixa entra por cima.
+  for (const modo of ["ao-lado", "ao-fechar"] as const) {
+    const m = maoDeEnsaio();
+    m.ensaio.atualizacao.modo = modo;
+    const nova: Conferida = { versao: "0.3.0", pronta: false };
+    let andar: (parte: number | null) => void = () => {};
+    let acabar: (r: Awaited<ReturnType<MaoDaAtualizacao["baixar"]>>) => void = () => {};
+    m.ensaio.atualizacao.baixar = (andou) => ((andar = andou), new Promise((f) => (acabar = f)));
+    const b = new Bancada(m, () => as14, undefined, async () => {});
+    await b.abrir({ programa: "claude", pasta: "/home/lia/Brain", nome: "Peça A" });
+    const daConta = new Conta(m.conta);
+    const a = new Atualizacao(m.atualizacao, () => as14);
+    const tela = await montarApp(b, o, daConta, a);
+    await daConta.abrir();
+    flushSync(() => botao(tela.raiz, "Ajustes")?.click());
+    await assentar();
+    await esperar();
+    const naVersao = (nome: string, fazer: () => void | Promise<void>) =>
+      medir(() => tela.raiz, `versão ${modo}: ${nome}`, async () => {
+        await fazer();
+        await assentar();
+      });
+    const canal = (r: Conferida) => () => {
+      m.ensaio.atualizacao.conferir = () => r;
+      return a.conferir(true);
+    };
+    await naVersao("sem rede", canal({ falha: "sem-rede" }));
+    await naVersao("em dia", canal({ nada: true }));
+    await naVersao("há uma nova", () => void canal(nova)());
+    if (modo === "ao-lado") await naVersao("a pessoa manda baixar", () => void a.baixar());
+    await naVersao("baixando", () => andar(0.43));
+    await naVersao("origem recusada", () => acabar({ falha: "origem" }));
+    await naVersao("de novo", () => void a.baixar());
+    // A faixa aparece e muda: o que se mede é o que está atrás dela.
+    const faixa = () => tela.raiz.querySelector("[data-regiao=atualizar]");
+    if (!faixa()) throw new Error("a faixa da versão não apareceu");
+    await medir(() => tela.raiz.querySelector(".conteudo") ?? tela.raiz, `versão ${modo}: pronta`, async () => {
+      acabar({ ok: true });
+      await assentar();
+    });
+    if (!faixa()?.textContent?.includes("Peça A")) throw new Error("a faixa da versão não diz o que está aberto");
+    flushSync(() => botao(tela.raiz, "Depois")?.click());
+    await assentar();
+    if (modo === "ao-lado") {
+      flushSync(() => botao(tela.raiz, "Novidades")?.click());
+      await assentar();
+      await esperar();
+      if (!tela.raiz.querySelector(".nota-de-versao")) throw new Error("as Novidades de ensaio não vieram");
+      await medir(() => tela.raiz.querySelector("[data-regiao=lateral]") ?? tela.raiz, "novidades: voltar", () => flushSync(() => botao(tela.raiz, "Voltar aos Ajustes")?.click()));
+    }
+    tela.desmontar();
+  }
 
   const area = document.createElement("div");
   area.style.cssText = "position:fixed;left:0;top:0;width:600px;height:300px";

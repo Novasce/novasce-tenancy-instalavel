@@ -1,6 +1,7 @@
 // A mão do host: tudo o que a tela pede fora dela (terminal, processos, git,
 // cofre, arquivos e as CLIs). A de verdade está em `host.ts` (dentro do app ou
 // pelo ajudante); a de ensaio, com dados fictícios, é a do CI.
+import type { MaoDaAtualizacao } from "@novasce/atualizar";
 import type { Arquivos, RespostaDaAjuda } from "@novasce/pastas";
 import type { Processo, Sinal } from "@novasce/sessoes";
 import type { CofreDaSessao, Http } from "@novasce/tenancy";
@@ -113,6 +114,8 @@ export interface MaoDoHost {
   git(pasta: string, args: string[]): Promise<SaidaDoGit>;
   cofre: MaoDoCofre;
   conta: MaoDaConta;
+  /** A versão nova do app: saber, baixar, conferir a origem e trocar. */
+  atualizacao: MaoDaAtualizacao;
   arquivos: MaoDeArquivos;
   cli: MaoDasClis;
   /** A base do Tenancy web, herdada do OS (o mesmo endereço do Começar); null no ensaio. */

@@ -3,7 +3,7 @@
 import type { Bancada } from "../bancada/bancada";
 import { useBancada } from "./usar";
 
-export type Pagina = "agora" | "quadro" | "agentes" | "conta" | "bancada" | "ajustes" | "para-continuar" | "fora-da-main" | "nova-sessao";
+export type Pagina = "agora" | "quadro" | "agentes" | "conta" | "bancada" | "ajustes" | "novidades" | "para-continuar" | "fora-da-main" | "nova-sessao";
 
 export const LARGURA_DA_LATERAL = 228;
 
@@ -18,11 +18,13 @@ export function Lateral(p: {
   foraDaMain?: number;
 }) {
   useBancada(p.bancada);
+  // As Novidades abrem de dentro dos Ajustes: o item da lateral é o mesmo.
+  const aqui = (pagina: Pagina) => (p.pagina === "novidades" ? "ajustes" : p.pagina) === pagina;
   const item = (pagina: Pagina, rotulo: string, contador?: { n: number; regiao: string }) => (
     <button
       type="button"
-      className={p.pagina === pagina ? "nav ativo" : "nav"}
-      aria-current={p.pagina === pagina ? "page" : undefined}
+      className={aqui(pagina) ? "nav ativo" : "nav"}
+      aria-current={aqui(pagina) ? "page" : undefined}
       aria-label={contador ? rotulo : undefined}
       onClick={() => p.ir(pagina)}
     >

@@ -1,5 +1,5 @@
 {
-  "fonte": "Spec do Tenancy instalável v0.1, tabelas 6.3 e 6.5; spec do onboarding conversado v0.1, seção 7 (a família formatos do brain); spec do instalável v0.2, seção 4 (as três famílias, as telas do Codex e os arquivados)",
+  "fonte": "Spec do Tenancy instalável v0.1, tabelas 6.3 e 6.5; spec do onboarding conversado v0.1, seção 7 (a família formatos do brain); spec do instalável v0.2, seção 4 (as três famílias, as telas do Codex e os arquivados); a atualização e as Novidades do instalável (A21, 7.7 e UC50)",
   "ids": [
     "CP-API-01",
     "CP-API-02",
@@ -96,7 +96,15 @@
     "CP-EST-04",
     "CP-PER-01",
     "CP-BOA-01",
-    "CP-BOA-02"
+    "CP-BOA-02",
+    "CP-INS-01",
+    "CP-INS-02",
+    "CP-INS-03",
+    "CP-INS-04",
+    "CP-INS-05",
+    "CP-INS-06",
+    "CP-NOV-01",
+    "CP-NOV-02"
   ],
   "arquivados": [
     "CP-DIA-01",

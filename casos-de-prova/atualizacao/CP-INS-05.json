@@ -1,0 +1,139 @@
+{
+  "id": "CP-INS-05",
+  "contrato": "atualizacao",
+  "familia": "instalavel",
+  "regra": "Depois só esconde a faixa: a versão continua disponível, e uma mais nova volta a avisar",
+  "relogio": "2026-12-30T09:00:00-03:00",
+  "fuso": "America/Maceio",
+  "entrada": {
+    "cenas": [
+      {
+        "nome": "adiada no Linux",
+        "montagem": {
+          "modo": "ao-lado",
+          "instalada": "0.2.0"
+        },
+        "passos": [
+          {
+            "conferir": {
+              "versao": "0.3.0",
+              "pronta": false
+            },
+            "pedida": false
+          },
+          {
+            "depois": true
+          }
+        ]
+      },
+      {
+        "nome": "adiada e procurada de novo",
+        "montagem": {
+          "modo": "ao-lado",
+          "instalada": "0.2.0"
+        },
+        "passos": [
+          {
+            "conferir": {
+              "versao": "0.3.0",
+              "pronta": false
+            },
+            "pedida": false
+          },
+          {
+            "depois": true
+          },
+          {
+            "conferir": {
+              "versao": "0.3.0",
+              "pronta": false
+            },
+            "pedida": false
+          }
+        ]
+      },
+      {
+        "nome": "outra versão volta a avisar",
+        "montagem": {
+          "modo": "ao-lado",
+          "instalada": "0.2.0"
+        },
+        "passos": [
+          {
+            "conferir": {
+              "versao": "0.3.0",
+              "pronta": false
+            },
+            "pedida": false
+          },
+          {
+            "depois": true
+          },
+          {
+            "conferir": {
+              "versao": "0.4.0",
+              "pronta": false
+            },
+            "pedida": false
+          }
+        ]
+      },
+      {
+        "nome": "pronta e adiada, os Ajustes trazem de volta",
+        "montagem": {
+          "modo": "ao-fechar",
+          "instalada": "0.2.0"
+        },
+        "passos": [
+          {
+            "aoBaixar": {
+              "ok": true
+            }
+          },
+          {
+            "conferir": {
+              "versao": "0.3.0",
+              "pronta": false
+            },
+            "pedida": false
+          },
+          {
+            "depois": true
+          },
+          {
+            "mostrar": true
+          }
+        ]
+      }
+    ]
+  },
+  "esperado": {
+    "cenas": [
+      {
+        "fase": "disponivel",
+        "faixa": null,
+        "baixou": 0,
+        "instalou": 0
+      },
+      {
+        "fase": "disponivel",
+        "faixa": null,
+        "baixou": 0,
+        "instalou": 0
+      },
+      {
+        "fase": "disponivel",
+        "faixa": "disponivel",
+        "baixou": 0,
+        "instalou": 0
+      },
+      {
+        "fase": "pronta",
+        "faixa": "pronta",
+        "baixou": 1,
+        "instalou": 0
+      }
+    ]
+  },
+  "mac": "fora"
+}

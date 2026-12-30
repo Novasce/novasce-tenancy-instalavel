@@ -1,0 +1,136 @@
+{
+  "id": "CP-INS-06",
+  "contrato": "atualizacao",
+  "familia": "instalavel",
+  "regra": "Montagem sem canal não procura, não baixa e não instala; instalar só vale com a versão pronta",
+  "relogio": "2026-12-30T09:00:00-03:00",
+  "fuso": "America/Maceio",
+  "entrada": {
+    "cenas": [
+      {
+        "nome": "sem canal",
+        "montagem": {
+          "modo": null,
+          "instalada": "0.2.0"
+        },
+        "passos": [
+          {
+            "conferir": {
+              "versao": "0.3.0",
+              "pronta": false
+            },
+            "pedida": true
+          },
+          {
+            "baixar": null,
+            "pedida": true
+          },
+          {
+            "instalar": "ok"
+          }
+        ]
+      },
+      {
+        "nome": "instalar antes de baixar não faz nada",
+        "montagem": {
+          "modo": "ao-lado",
+          "instalada": "0.2.0"
+        },
+        "passos": [
+          {
+            "conferir": {
+              "versao": "0.3.0",
+              "pronta": false
+            },
+            "pedida": false
+          },
+          {
+            "instalar": "ok"
+          }
+        ]
+      },
+      {
+        "nome": "pronta, instala uma vez",
+        "montagem": {
+          "modo": "ao-fechar",
+          "instalada": "0.2.0"
+        },
+        "passos": [
+          {
+            "aoBaixar": {
+              "ok": true
+            }
+          },
+          {
+            "conferir": {
+              "versao": "0.3.0",
+              "pronta": false
+            },
+            "pedida": false
+          },
+          {
+            "instalar": "ok"
+          }
+        ]
+      },
+      {
+        "nome": "a troca falhou: diz e deixa tentar",
+        "montagem": {
+          "modo": "ao-fechar",
+          "instalada": "0.2.0"
+        },
+        "passos": [
+          {
+            "aoBaixar": {
+              "ok": true
+            }
+          },
+          {
+            "conferir": {
+              "versao": "0.3.0",
+              "pronta": false
+            },
+            "pedida": false
+          },
+          {
+            "instalar": "falha"
+          },
+          {
+            "instalar": "ok"
+          }
+        ]
+      }
+    ]
+  },
+  "esperado": {
+    "cenas": [
+      {
+        "fase": "sem-canal",
+        "faixa": null,
+        "conferiu": 0,
+        "baixou": 0,
+        "instalou": 0
+      },
+      {
+        "fase": "disponivel",
+        "faixa": "disponivel",
+        "baixou": 0,
+        "instalou": 0
+      },
+      {
+        "fase": "pronta",
+        "faixa": "pronta",
+        "baixou": 1,
+        "instalou": 1
+      },
+      {
+        "fase": "falhou",
+        "falha": "instalar",
+        "faixa": "falhou",
+        "baixou": 1,
+        "instalou": 2
+      }
+    ]
+  },
+  "mac": "fora"
+}

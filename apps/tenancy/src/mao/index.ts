@@ -1,5 +1,6 @@
 // Qual mão o app usa. Na janela do app, a de verdade (dentro do app ou pelo
 // ajudante do Flatpak); com `--ensaio`, no navegador e nos testes, a de ensaio.
+import type { Conferida, MaoDaAtualizacao, Montagem } from "@novasce/atualizar";
 import { bancoDoApp } from "../bancada/banco-do-app";
 import { bancoNaMemoria, type BancoDeSessoes, type LinhaDoBanco } from "../bancada/banco";
 import { chamar, noTauri, novoCanal } from "../ponte";
@@ -54,6 +55,13 @@ async function redeDoApp(): Promise<RedeDoApp> {
   };
 }
 
+const atualizacao: MaoDaAtualizacao = {
+  montagem: () => chamar<Montagem>("atualizar_montagem"),
+  conferir: () => chamar<Conferida>("atualizar_conferir"),
+  baixar: async (andou) => chamar("atualizar_baixar", { canal: await novoCanal<number | null>(andou) }),
+  instalar: () => chamar<void>("atualizar_instalar"),
+};
+
 async function abrirMao(): Promise<MaoAberta> {
   const tipo = await chamar<"ensaio" | "ajudante" | "direta">("tipo_da_mao");
   if (tipo === "ensaio") return { mao: { ...maoDeEnsaio(), ...janela }, banco: bancoNaMemoria() };
@@ -66,6 +74,7 @@ async function abrirMao(): Promise<MaoAberta> {
     janela,
     (motivo) => window.dispatchEvent(new CustomEvent("tenancy:mao-caiu", { detail: motivo })),
     await redeDoApp(),
+    atualizacao,
   );
   try {
     const { sessoes, aviso } = await chamar<{ sessoes: LinhaDoBanco[]; aviso: string | null }>("banco_ler");
