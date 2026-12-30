@@ -89,6 +89,8 @@ jobs:
         run: cargo test --locked --no-fail-fast -p maos-windows -- --nocapture --test-threads=1
       - name: instalador NSIS por usuário
         working-directory: apps/tenancy
+        env:
+          TENANCY_API: ${{ vars.TENANCY_API }}
         run: npx tauri build --ci --bundles nsis
       - name: conferir o instalador
         shell: bash

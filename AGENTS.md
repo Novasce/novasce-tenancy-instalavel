@@ -50,7 +50,7 @@ A tela fala um protocolo só (`crates/maos-comum/src/protocolo.rs`, `apps/tenanc
 
 - **Entrar** (`pacotes/tenancy/src/conta.ts`, sem tela; `apps/tenancy/src/conta/`, a tela): login, chave de acesso no cofre, `GET /auth/me`, `GET /lines/minhas`, prazo pelo `exp`, 401 vence a sessão, 403 não desloga. Todo pedido novo à API sai por `Conta.pedir`, que confere o prazo e põe o `X-Linha` só nas rotas de `rotaPorLinha`.
 - **A janela não alcança a rede** (CSP): o pedido sai do Rust (`src-tauri/src/api.rs`), só para o endereço da configuração, sem seguir desvio e com os cabeçalhos de uma lista fechada.
-- **O endereço da API é configuração,** nesta ordem: a variável `TENANCY_API`; `~/.config/novasce/tenancy.json` (no Windows, `%APPDATA%\Novasce\tenancy.json`) com `{"api": "https://…/api/v1"}`; e o que o pacote trouxer, se foi montado com `TENANCY_API` no ambiente. Só `https`, ou `http` neste computador. Sem ele, a tela de entrar diz o que falta.
+- **O endereço da API é configuração,** nesta ordem: a variável `TENANCY_API`; `~/.config/novasce/tenancy.json` (no Windows, `%APPDATA%\Novasce\tenancy.json`) com `{"api": "https://…/api/v1"}`; e o que o pacote trouxer, se foi montado com `TENANCY_API` no ambiente. Nas montagens do CI ele vem da variável `TENANCY_API` do repositório (Settings, Variables), nunca do código; no Flatpak, passa pelo arquivo `flatpak/endereco-da-api`, que o git ignora. Só `https`, ou `http` neste computador. Sem ele, a tela de entrar diz o que falta.
 - **Duas contas no mesmo cofre** (`novasce`): `tenancy-pessoa` é o login do Novasce OS, que o app só lê; `tenancy-sessao` é a chave da conta do app, a única que os pedidos `cofre-*` alcançam. Uma nunca grava por cima da outra.
 
 ## O portão local (o PR se prova com ele)
