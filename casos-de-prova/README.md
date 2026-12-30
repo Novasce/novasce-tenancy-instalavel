@@ -39,6 +39,8 @@ O arquivo se chama `<id>.json` e fica na pasta do contrato. O formato está em [
 | `CP-LNK` | `links` | `links/` |
 | `CP-REG` | `registro` | `registro/` |
 | `CP-LST` | `lista` | `lista/` |
+| `CP-INS` | `atualizacao` | `atualizacao/` |
+| `CP-NOV` | `novidades` | `novidades/` |
 | `CP-EST` | `estrutura` | `estrutura/` |
 | `CP-PER` | `persona` | `persona/` |
 | `CP-BOA` | `boas-vindas` | `boas-vindas/` |
@@ -52,7 +54,7 @@ Decisão de 28/11/2026 (spec do instalável v0.2, seção 4): só três família
 | `api` | `api`, `papel`, `agora`, `quadro`, `versao` |
 | `brain` | `vault`, `espacos`, `canvas`, `continuar`, `envios`, `links`, `estrutura`, `persona`, `boas-vindas` |
 | `cli` | `tela` |
-| `instalavel` | `git`, `processos`, `registro`, `desfazer`, `lista` |
+| `instalavel` | `git`, `processos`, `registro`, `desfazer`, `lista`, `atualizacao`, `novidades` |
 
 O que caducou mora em [arquivados/](arquivados/README.md), fora do conferidor.
 

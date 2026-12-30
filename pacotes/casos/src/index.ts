@@ -67,6 +67,8 @@ export const FAMILIA_DO_CONTRATO: Record<string, Familia> = {
   registro: "instalavel",
   desfazer: "instalavel",
   lista: "instalavel",
+  atualizacao: "instalavel",
+  novidades: "instalavel",
   dia: "arquivado",
   lote: "arquivado",
 };
@@ -92,6 +94,8 @@ export const CONTRATO_DO_PREFIXO: Record<string, string> = {
   "CP-LNK": "links",
   "CP-REG": "registro",
   "CP-LST": "lista",
+  "CP-INS": "atualizacao",
+  "CP-NOV": "novidades",
   // A família "formatos do brain" (spec do onboarding conversado, seção 7).
   "CP-EST": "estrutura",
   "CP-PER": "persona",

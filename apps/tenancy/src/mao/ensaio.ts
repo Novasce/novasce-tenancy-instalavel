@@ -1,5 +1,6 @@
 // A mão de ensaio: um host de mentira com dados fictícios, a pessoa `lia`. É a
 // que o CI, o autoteste e o `npm run dev` usam. Nada aqui toca a máquina.
+import type { Conferida, MaoDaAtualizacao, Modo } from "@novasce/atualizar";
 import { ArquivosNaMemoria, type RespostaDaAjuda } from "@novasce/pastas";
 import type { Processo, Sinal } from "@novasce/sessoes";
 import type { Pedido, Resposta } from "@novasce/tenancy";
@@ -133,6 +134,15 @@ export function chaveDeEnsaio(venceEm = Date.UTC(2100, 0, 1)): string {
   return `${parte({ alg: "none" })}.${parte({ sub: PESSOA_DE_ENSAIO.id, exp: venceEm / 1000 })}.ensaio`;
 }
 
+export const VERSAO_DE_ENSAIO = "0.2.0";
+
+/** As notas de versão que o ensaio mostra, fora de ordem e com uma que ainda não saiu. */
+export const NOTAS_DE_ENSAIO = [
+  { id: "n-3", version: "0.3.0", title: "Uma versão que ainda não chegou aqui", body: "Esta nota não aparece.", createdAt: "2026-12-30T12:00:00.000Z" },
+  { id: "n-1", version: "0.1.0", title: "O Agora e o Quadro", body: "- O que espera você, numa lista só.\n- O cartão abre ao lado da lista.", createdAt: "2026-12-10T12:00:00.000Z" },
+  { id: "n-2", version: "0.2.0", title: "A versão nova chega sozinha", body: "O app procura versão nova e avisa.\n\n- Nenhuma sessão fecha sem você mandar.\n- As Novidades ficam nos Ajustes.", createdAt: "2026-12-28T12:00:00.000Z" },
+];
+
 /** O Tenancy web de mentira: no ensaio nada abre, só se anota. */
 export const WEB_DE_ENSAIO = "https://web.exemplo.invalid";
 
@@ -198,6 +208,9 @@ export function servidorDeEnsaio(p: Pedido, agora = Date.now(), quadro?: QuadroD
       return (JSON.parse(p.corpo ?? "{}") as { password?: string }).password === SENHA_ERRADA ? { status: 401, corpo: '{"message":"Unauthorized"}' } : ok({ token: chaveDeEnsaio() });
     case "GET /auth/me":
       return ok(PESSOA_DE_ENSAIO);
+    case "GET /apps/tenancy-linux/novidades?take=100":
+    case "GET /apps/tenancy-windows/novidades?take=100":
+      return ok(NOTAS_DE_ENSAIO);
     case "GET /lines/minhas":
       return ok(PESSOA_DE_ENSAIO.linhas);
     default: {
@@ -257,6 +270,8 @@ export interface Ensaio {
   conta: { guardada: string | null; responder: (p: Pedido) => Resposta | Promise<Resposta>; pedidos: Pedido[] };
   /** Os comandos de git rodados, para os testes. */
   gits: { pasta: string; args: string[] }[];
+  /** A atualização de mentira: a montagem, o que o canal diz e o que cada passo devolve. */
+  atualizacao: { modo: Modo | null; instalada: string; conferir: () => Conferida | Promise<Conferida>; baixar: MaoDaAtualizacao["baixar"]; instalar: () => Promise<void>; instalou: number };
   arquivos: ArquivosNaMemoria;
   recentes: string[];
   /** Os endereços abertos no navegador. */
@@ -331,6 +346,7 @@ export function maoDeEnsaio(o: OpcoesDoEnsaio = {}): MaoDeEnsaio {
     conta: { guardada: o.semConta ? null : chaveDeEnsaio(), responder: (p) => servidorDeEnsaio(p, undefined, (quadro ??= novoQuadroDeEnsaio())), pedidos: [] },
     login: { tem: true, troca: { codigo: "codigo-de-ensaio", validoAte: "2026-10-28T12:01:00Z" } },
     gits: [],
+    atualizacao: { modo: null, instalada: VERSAO_DE_ENSAIO, conferir: () => ({ nada: true }), baixar: async () => ({ ok: true }), instalar: async () => {}, instalou: 0 },
     arquivos: new ArquivosNaMemoria(o.soEstesArquivos ? { ...o.arquivos } : { ...brainDeEnsaio(), ...o.arquivos }, o.links ?? {}),
     recentes: [`${BRAIN}`, REPOS[1]],
     abertos: [],
@@ -444,6 +460,16 @@ export function maoDeEnsaio(o: OpcoesDoEnsaio = {}): MaoDeEnsaio {
     async git(pasta, args) {
       ensaio.gits.push({ pasta, args });
       return gitDeEnsaio(ensaio.repos, pasta, args);
+    },
+    atualizacao: {
+      montagem: async () => ({ modo: ensaio.atualizacao.modo, instalada: ensaio.atualizacao.instalada }),
+      conferir: async () => ensaio.atualizacao.conferir(),
+      baixar: (andou) => ensaio.atualizacao.baixar(andou),
+      async instalar() {
+        ensaio.atualizacao.instalou += 1;
+        await ensaio.atualizacao.instalar();
+        ensaio.saiu = true;
+      },
     },
     baseDoWeb: () => null,
     async abrirNoNavegador(url) {

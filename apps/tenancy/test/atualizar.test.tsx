@@ -1,11 +1,13 @@
 // Atualizar sem fechar (UC50) e o roteiro do autoteste (E9).
 import { act } from "react";
+import { Atualizacao, type Conferida, type Modo } from "@novasce/atualizar";
 import { afterEach, describe, expect, it } from "vitest";
 import { App } from "../src/App";
 import { roteiroDoAutoteste, rodarAutoteste } from "../src/autoteste/roteiro";
 import { Bancada } from "../src/bancada/bancada";
 import { preferenciasNaMemoria } from "../src/casca/preferencias";
 import { maoDeEnsaio, repoNovo } from "../src/mao/ensaio";
+import type { Pedido, Resposta } from "@novasce/tenancy";
 import { criarHeadless, montar, type Montado } from "./montar";
 
 let m: Montado | null = null;
@@ -28,7 +30,7 @@ describe("atualizar sem fechar (UC50)", () => {
     await m.esperar();
     const faixa = m.raiz.querySelector("[data-regiao=atualizar]")?.textContent ?? "";
     expect(faixa).toContain("Há uma versão nova pronta. Reabrir encerra 2 sessões.");
-    expect(faixa).toContain("Mudança não gravada em repos/atelie-site.");
+    expect(faixa).toContain("Abertas: repos/atelie-site e repos/atelie-api. Mudança não gravada em repos/atelie-site.");
     expect(faixa).not.toMatch(/\d+\.\d+/);
     await m.clicar("Depois");
     expect(m.raiz.querySelector("[data-regiao=atualizar]")).toBeNull();
@@ -45,6 +47,133 @@ describe("atualizar sem fechar (UC50)", () => {
     await m.esperar();
     expect(m.raiz.querySelector("[data-regiao=atualizar]")?.textContent).toContain("A versão nova vale quando o computador reiniciar.");
     expect(m.temBotao("Encerrar e reabrir")).toBe(false);
+  });
+});
+
+describe("a versão nova", () => {
+  const NOVA: Conferida = { versao: "0.3.0", pronta: false };
+  async function abrir(modo: Modo | null, conferir: () => Conferida = () => NOVA) {
+    const mao = maoDeEnsaio();
+    Object.assign(mao.ensaio.atualizacao, { modo, conferir });
+    const bancada = new Bancada(mao, () => Date.parse("2026-12-30T12:00:00-03:00"));
+    const a = new Atualizacao(mao.atualizacao, () => bancada.agora());
+    m = await montar(<App mao={mao} preferencias={preferenciasNaMemoria({ modoAvancado: true })} bancada={bancada} atualizacao={a} criarTerminal={criarHeadless} semRelogio />);
+    const faixa = () => m!.raiz.querySelector("[data-regiao=atualizar]")?.textContent ?? null;
+    const procurar = async () => {
+      await act(() => a.conferir());
+      await m!.esperar();
+    };
+    return { mao, bancada, a, faixa, procurar, u: m };
+  }
+  const bloco = () => m!.raiz.querySelector("[data-regiao=versao-textos]")?.textContent ?? "";
+
+  it("no Linux avisa, a pessoa manda, e só o segundo clique encerra; o app reabre uma vez", async () => {
+    const { mao, bancada, faixa, procurar, u } = await abrir("ao-lado");
+    await bancada.abrir({ programa: "claude", pasta: "/home/lia/Brain", nome: "Peça A" });
+    await procurar();
+    expect(faixa()).toContain("Há uma versão nova.");
+    expect(mao.ensaio.atualizacao.instalou).toBe(0);
+    await u.clicar("Atualizar");
+    expect(faixa()).toContain("Há uma versão nova pronta. Reabrir encerra 1 sessão.Aberta: Peça A.");
+    expect(bancada.abertas()).toHaveLength(1);
+    expect(mao.ensaio.atualizacao.instalou).toBe(0);
+    await u.clicar("Encerrar e reabrir");
+    await u.ate("o app reabrir", () => mao.ensaio.saiu);
+    expect(mao.ensaio.atualizacao.instalou).toBe(1);
+    expect(bancada.abertas()).toHaveLength(0);
+  });
+
+  it("no Windows baixa calado e espera; Depois guarda o botão nos Ajustes", async () => {
+    const { mao, faixa, procurar, u } = await abrir("ao-fechar");
+    await procurar();
+    expect(faixa()).toContain("Atualizar não encerra nenhuma sessão.");
+    await u.clicar("Depois");
+    expect(faixa()).toBeNull();
+    await u.clicar("Ajustes");
+    expect(bloco()).toContain("A versão nova está pronta.");
+    await u.clicar("Fechar e atualizar");
+    expect(faixa()).toContain("Há uma versão nova pronta.");
+    expect(mao.ensaio.atualizacao.instalou).toBe(0);
+  });
+
+  it("uma sessão que abriu depois da faixa não fecha sem ser dita", async () => {
+    const { mao, bancada, faixa, procurar, u } = await abrir("ao-fechar");
+    await procurar();
+    const botao = u.botao("Fechar e atualizar");
+    const abrindo = bancada.abrir({ programa: "claude", pasta: "/home/lia/Brain", nome: "Peça B" });
+    await act(async () => {
+      await abrindo;
+      botao.click();
+    });
+    await u.esperar();
+    expect(mao.ensaio.atualizacao.instalou).toBe(0);
+    expect(faixa()).toContain("Aberta: Peça B.");
+    expect(bancada.abertas()).toHaveLength(1);
+  });
+
+  it("a troca que falha diz, deixa tentar de novo e deixa abrir sessão", async () => {
+    const { mao, bancada, faixa, procurar, u } = await abrir("ao-fechar");
+    mao.ensaio.atualizacao.instalar = () => Promise.reject(new Error("não entrou"));
+    await procurar();
+    await u.clicar("Fechar e atualizar");
+    await u.ate("a falha aparecer", () => faixa()?.includes("A versão nova não entrou."));
+    expect(mao.ensaio.saiu).toBe(false);
+    await bancada.abrir({ programa: "shell", pasta: "/home/lia/Brain", nome: "Terminal" });
+    expect(bancada.abertas()).toHaveLength(1);
+    mao.ensaio.atualizacao.instalar = async () => {};
+    await u.clicar("Tentar de novo");
+    expect(faixa()).toContain("Aberta: Terminal.");
+    await u.clicar("Fechar e atualizar");
+    await u.ate("o app sair", () => mao.ensaio.saiu);
+    expect(mao.ensaio.atualizacao.instalou).toBe(2);
+  });
+
+  it("o pacote recusado diz por quê nos Ajustes; a montagem sem canal também, e não procura", async () => {
+    const { mao, a, faixa, procurar, u } = await abrir("ao-fechar");
+    mao.ensaio.atualizacao.baixar = async () => ({ falha: "origem" });
+    await procurar();
+    expect(faixa()).toBeNull();
+    await u.clicar("Ajustes");
+    expect(bloco()).toContain("a assinatura da Novasce não confere. Nada foi trocado.");
+    expect(await a.instalar()).toBe(false);
+    m!.desmontar();
+    await abrir(null);
+    await m!.clicar("Ajustes");
+    expect(bloco()).toContain("Esta montagem não recebe versões novas.");
+    expect(m!.botao("Procurar agora").disabled).toBe(true);
+  });
+});
+
+describe("as Novidades", () => {
+  const abrir = async (responder?: (p: Pedido) => Resposta) => {
+    const mao = maoDeEnsaio();
+    const deFabrica = mao.ensaio.conta.responder;
+    if (responder) mao.ensaio.conta.responder = (p) => (p.url.includes("/novidades") ? responder(p) : deFabrica(p));
+    m = await montar(<App mao={mao} preferencias={preferenciasNaMemoria()} criarTerminal={criarHeadless} semRelogio />);
+    await m.clicar("Ajustes");
+    await m.clicar("Novidades");
+    return mao;
+  };
+  it("mostram as notas até a versão instalada, da mais nova para a mais antiga, sem número de versão", async () => {
+    const mao = await abrir();
+    expect([...m!.raiz.querySelectorAll(".nota-de-versao h2")].map((h) => h.textContent)).toEqual(["A versão nova chega sozinha", "O Agora e o Quadro"]);
+    expect(m!.textos()).not.toMatch(/\d+\.\d+\.\d+/);
+    expect(mao.ensaio.conta.pedidos.at(-1)).toMatchObject({ metodo: "GET", url: expect.stringMatching(/\/apps\/tenancy-linux\/novidades\?take=100$/) });
+    await m!.clicar("Voltar aos Ajustes");
+    expect(m!.temBotao("Procurar agora")).toBe(true);
+  });
+  it("cada resposta tem a sua frase; o canal que a API não conhece é lista vazia", async () => {
+    for (const [r, frase] of [
+      [{ status: 400, corpo: "{}" }, "Ainda não há novidades"],
+      [{ status: 403, corpo: "{}" }, "Esta conta não lê as novidades"],
+      [{ status: 500, corpo: "{}" }, "As novidades não vieram"],
+      [{ falhaDeRede: "x" }, "Sem conexão"],
+    ] as [Resposta, string][]) {
+      await abrir(() => r);
+      expect(m!.textos()).toContain(frase);
+      m!.desmontar();
+    }
+    m = null;
   });
 });
 
@@ -67,8 +196,8 @@ describe("autoteste de geometria (E9)", () => {
   it("roda no jsdom com a mão de ensaio e devolve o JSON com cada ação medida", async () => {
     const saida = await rodarAutoteste({ criarTerminal: criarHeadless, esperar: async () => {}, tema: "claro" });
     expect(saida.mao).toBe("ensaio");
-    expect(saida.acoes.length).toBe(85);
-    for (const nome of ["pagina: bancada", "entrar: senha errada", "sessão vencida: a faixa", "estado: pediu-permissao", "troca de sessão", "foco: Nova sessão", "lista: 300 sessões", "estado da tela: offline", "agora: sem rede, com o que já leu", "agora sem lista: vazio", "agora: uma por vez: Continuar", "agora: fechar o dia: o plano", "quadro: cartão: não sabe se gravou", "quadro sem lista: vazio"]) {
+    expect(saida.acoes.length).toBe(101);
+    for (const nome of ["pagina: bancada", "entrar: senha errada", "sessão vencida: a faixa", "estado: pediu-permissao", "troca de sessão", "foco: Nova sessão", "lista: 300 sessões", "estado da tela: offline", "agora: sem rede, com o que já leu", "agora sem lista: vazio", "agora: uma por vez: Continuar", "agora: fechar o dia: o plano", "quadro: cartão: não sabe se gravou", "quadro sem lista: vazio", "versão ao-lado: baixando", "versão ao-fechar: origem recusada", "novidades: voltar"]) {
       expect(saida.acoes.map((a: { nome: string }) => a.nome)).toContain(nome);
     }
     expect(saida.lista300.linhasDesenhadas).toBeLessThan(60);

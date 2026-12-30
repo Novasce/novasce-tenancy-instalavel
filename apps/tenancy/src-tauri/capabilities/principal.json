@@ -18,6 +18,10 @@
     "allow-web-base",
     "allow-api-pedir",
     "allow-banco-ler",
-    "allow-banco-gravar"
+    "allow-banco-gravar",
+    "allow-atualizar-montagem",
+    "allow-atualizar-conferir",
+    "allow-atualizar-baixar",
+    "allow-atualizar-instalar"
   ]
 }

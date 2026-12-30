@@ -1,0 +1,93 @@
+name: publicar-windows
+
+# Monta o instalador do Windows, assina com a chave do atualizador e deixa um
+# RASCUNHO de versão pública, com o latest.json que o app lê. Nada chega a quem usa
+# até uma pessoa publicar o rascunho na página de versões. Disparado à mão, com a
+# versão. Falta de chave, de endereço ou versão que não sobe para antes de montar.
+on:
+  workflow_dispatch:
+    inputs:
+      versao:
+        description: "Versão do app, maior que a última publicada, por exemplo 0.2.0"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publicar-windows
+  cancel-in-progress: false
+
+jobs:
+  montar:
+    # Só da main: a versão pública não leva o que não foi mesclado.
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: bash
+    env:
+      TENANCY_API: ${{ vars.TENANCY_API }}
+      TENANCY_WEB: ${{ vars.TENANCY_WEB }}
+      # O app sai sabendo onde procurar e com que chave conferir.
+      TENANCY_ATUALIZAR: https://github.com/${{ github.repository }}/releases/latest/download/latest.json
+      TENANCY_ATUALIZAR_CHAVE: ${{ vars.TENANCY_ATUALIZAR_CHAVE }}
+      VERSAO: ${{ inputs.versao }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: o que falta para publicar
+        env:
+          PRIVADA: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          FALTA=0
+          [ -n "$TENANCY_API" ] || { echo "Falta a variável TENANCY_API: o app sairia sem ter onde entrar."; FALTA=1; }
+          [ -n "$TENANCY_ATUALIZAR_CHAVE" ] || { echo "Falta a variável TENANCY_ATUALIZAR_CHAVE (a parte pública da chave do atualizador)."; FALTA=1; }
+          [ -n "$PRIVADA" ] || { echo "Falta o segredo TAURI_SIGNING_PRIVATE_KEY (a parte privada da chave do atualizador)."; FALTA=1; }
+          exit $FALTA
+
+      - name: a versão só sobe
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Sem nenhuma versão publicada, a lista vem vazia; se a consulta falhar, para aqui.
+          PUBLICADA="$(gh release list -R "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases --limit 100 --json tagName,isLatest --jq '.[] | select(.isLatest) | .tagName')"
+          node scripts/publicar/versao.mjs "$VERSAO" "$PUBLICADA"
+
+      - run: npm ci --no-audit --no-fund
+
+      - name: instalador assinado para o atualizador
+        working-directory: apps/tenancy
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          # A CLI só assina com a parte pública na configuração.
+          node -e 'console.log(JSON.stringify({ bundle: { createUpdaterArtifacts: true }, plugins: { updater: { pubkey: process.env.TENANCY_ATUALIZAR_CHAVE } } }))' > "$RUNNER_TEMP/publicar.json"
+          npx tauri build --ci --bundles nsis --config "$RUNNER_TEMP/publicar.json"
+
+      - name: latest.json, com a assinatura conferida
+        run: |
+          test "$(ls target/release/bundle/nsis/*-setup.exe | wc -l)" -eq 1
+          mkdir -p publicar
+          # Nome sem espaço nem acento: é ele que vai no endereço.
+          NOME="Tenancy_${VERSAO}_x64-setup.exe"
+          cp target/release/bundle/nsis/*-setup.exe "publicar/$NOME"
+          cp target/release/bundle/nsis/*-setup.exe.sig "publicar/$NOME.sig"
+          node scripts/publicar/latest-json.mjs "publicar/$NOME" "$VERSAO" \
+            "https://github.com/$GITHUB_REPOSITORY/releases/download/v$VERSAO/$NOME" publicar/latest.json
+
+      - name: rascunho da versão
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v$VERSAO" -R "$GITHUB_REPOSITORY" --draft --target "$GITHUB_SHA" --title "Tenancy $VERSAO" \
+            --notes "Instalador do Windows. Falta publicar este rascunho para o app avisar quem já usa." \
+            "publicar/Tenancy_${VERSAO}_x64-setup.exe" publicar/latest.json
+          echo "Rascunho pronto. Ninguém recebe nada até ele ser publicado na página de versões."

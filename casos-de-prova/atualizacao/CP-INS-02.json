@@ -1,0 +1,105 @@
+{
+  "id": "CP-INS-02",
+  "contrato": "atualizacao",
+  "familia": "instalavel",
+  "regra": "Nunca desce: versão igual ou menor no canal não é oferecida, nem com a loja dizendo que está pronta",
+  "relogio": "2026-12-30T09:00:00-03:00",
+  "fuso": "America/Maceio",
+  "entrada": {
+    "cenas": [
+      {
+        "nome": "menor no Windows",
+        "montagem": {
+          "modo": "ao-fechar",
+          "instalada": "0.2.0"
+        },
+        "passos": [
+          {
+            "conferir": {
+              "versao": "0.1.9",
+              "pronta": false
+            },
+            "pedida": false
+          }
+        ]
+      },
+      {
+        "nome": "igual com zero a mais",
+        "montagem": {
+          "modo": "ao-fechar",
+          "instalada": "0.2.0"
+        },
+        "passos": [
+          {
+            "conferir": {
+              "versao": "0.2",
+              "pronta": false
+            },
+            "pedida": false
+          }
+        ]
+      },
+      {
+        "nome": "menor já instalada ao lado no Linux",
+        "montagem": {
+          "modo": "ao-lado",
+          "instalada": "0.2.0"
+        },
+        "passos": [
+          {
+            "conferir": {
+              "versao": "0.1.0",
+              "pronta": true
+            },
+            "pedida": false
+          }
+        ]
+      },
+      {
+        "nome": "0.10 é maior que 0.2",
+        "montagem": {
+          "modo": "ao-lado",
+          "instalada": "0.2.0"
+        },
+        "passos": [
+          {
+            "conferir": {
+              "versao": "0.10.0",
+              "pronta": false
+            },
+            "pedida": false
+          }
+        ]
+      }
+    ]
+  },
+  "esperado": {
+    "cenas": [
+      {
+        "fase": "em-dia",
+        "faixa": null,
+        "baixou": 0,
+        "instalou": 0
+      },
+      {
+        "fase": "em-dia",
+        "faixa": null,
+        "baixou": 0,
+        "instalou": 0
+      },
+      {
+        "fase": "em-dia",
+        "faixa": null,
+        "baixou": 0,
+        "instalou": 0
+      },
+      {
+        "fase": "disponivel",
+        "faixa": "disponivel",
+        "baixou": 0,
+        "instalou": 0
+      }
+    ]
+  },
+  "mac": "fora"
+}

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { LeituraDoAgora } from "@novasce/agora";
+import { Atualizacao, CONFERIR_A_CADA_MS, faixaDe } from "@novasce/atualizar";
 import { CartoesAbertos, LeituraDoQuadro } from "@novasce/quadro";
 import { Conta } from "@novasce/tenancy";
 import { Bancada } from "./bancada/bancada";
@@ -24,12 +25,14 @@ import { PaginaDoAgora } from "./agora/pagina";
 import type { Passada } from "./agora/uma";
 import { abrirAgentes } from "./ponte";
 import { PaginaDoQuadro, type LugarNoQuadro } from "./quadro/pagina";
-import { FaixaDeAtualizar, impactoDaAtualizacao, type Impacto } from "./casca/atualizar";
+import { FaixaDaVersao, FaixaDeAtualizar, impactoDaAtualizacao, mesmoImpacto, type Impacto } from "./casca/atualizar";
 import { EstadoDaTela } from "./casca/estado";
 import { FaixaDaSessaoVencida, PaginaDaConta } from "./conta/pagina";
 import { rotuloDaConta, useConta } from "./conta/usar";
 import { Lateral, type Pagina } from "./casca/Lateral";
+import { PaginaDasNovidades } from "./casca/Novidades";
 import type { Escolhas, Preferencias } from "./casca/preferencias";
+import { BlocoDaVersao, useAtualizacao } from "./casca/Versao";
 import type { MaoDoHost } from "./mao/tipos";
 
 const CONFERIR_A_CONTA_MS = 60_000;
@@ -45,6 +48,7 @@ export function App(p: {
   preferencias: Preferencias;
   bancada?: Bancada;
   conta?: Conta;
+  atualizacao?: Atualizacao;
   criarTerminal?: CriarTerminal;
   /** Sem o relógio de 2 s: a leitura só corre pelo evento `tenancy:ler` (testes e autoteste). */
   semRelogio?: boolean;
@@ -54,6 +58,8 @@ export function App(p: {
   const bancada = useMemo(() => p.bancada ?? new Bancada(p.mao), [p.bancada, p.mao]);
   const conta = useMemo(() => p.conta ?? new Conta(p.mao.conta), [p.conta, p.mao]);
   const daConta = useConta(conta);
+  const atualizacao = useMemo(() => p.atualizacao ?? new Atualizacao(p.mao.atualizacao, () => bancada.agora()), [p.atualizacao, p.mao, bancada]);
+  const versao = useAtualizacao(atualizacao);
   // A leitura e a passada moram aqui: sair da página e voltar não perde nenhuma das duas.
   const leitura = useMemo(() => new LeituraDoAgora((rota, linha) => conta.pedir("GET", rota, undefined, linha), () => bancada.agora()), [conta, bancada]);
   const quadro = useMemo(() => new LeituraDoQuadro((rota, linha) => conta.pedir("GET", rota, undefined, linha), () => bancada.agora()), [conta, bancada]);
@@ -156,6 +162,39 @@ export function App(p: {
     return () => window.removeEventListener("tenancy:versao-nova", versaoNova);
   }, [bancada]);
 
+  // Procura versão nova ao abrir e a cada 6 horas, calado. Nada aqui instala.
+  useEffect(() => {
+    void atualizacao.abrir();
+    if (p.semRelogio) return;
+    void atualizacao.conferir();
+    const t = setInterval(() => void atualizacao.conferir(), CONFERIR_A_CADA_MS);
+    return () => clearInterval(t);
+  }, [atualizacao, p.semRelogio]);
+
+  // Pronta: a faixa diz o que a troca encerra, e se refaz quando uma sessão abre ou fecha.
+  const faixa = faixaDe(versao);
+  const [denovo, setDenovo] = useState(false);
+  const pronta = faixa === "pronta" || (denovo && faixa === "falhou" && versao.passo === "instalar");
+  const abertas = bancada.abertas().map((s) => s.id).join();
+  useEffect(() => {
+    if (!pronta || saindo.current) return;
+    let vivo = true;
+    void impactoDaAtualizacao(bancada, false).then((i) => vivo && !saindo.current && setImpacto(i));
+    return () => {
+      vivo = false;
+      setImpacto(null);
+    };
+  }, [pronta, abertas, bancada]);
+
+  // O clique vale para o que a pessoa leu: se mudou desde então, a faixa diz de novo antes de fechar.
+  const trocarDeVersao = async (lido: Impacto) => {
+    const agora = await impactoDaAtualizacao(bancada, false);
+    if (!mesmoImpacto(lido, agora)) return setImpacto(agora);
+    setImpacto(null);
+    setDenovo(false);
+    await sairDoApp(pronta ? atualizacao.instalar : undefined);
+  };
+
   const atualizarForaDaMain = async () => setForaDaMain(await listarForaDaMain(bancada));
 
   // Ao abrir: as sessões do banco voltam (só o shell sobe), os órfãos de uma
@@ -203,7 +242,7 @@ export function App(p: {
 
   // Shell e comando também têm filhos: a árvore sai antes da janela, senão quem
   // ignora o HUP ficaria rodando. Fechar de novo no meio não atropela o prazo.
-  const sairDoApp = async () => {
+  const sairDoApp = async (instalar?: () => Promise<boolean>) => {
     if (saindo.current) return;
     saindo.current = true;
     setSair(null);
@@ -221,7 +260,11 @@ export function App(p: {
     } finally {
       saindo.current = false;
     }
-    await p.mao.sair();
+    if (!instalar) return p.mao.sair();
+    if (await instalar()) return;
+    // A troca falhou e o app fica: as sessões voltam a poder abrir.
+    bancada.limparRecado();
+    bancada.seguir();
   };
 
   useEffect(() => {
@@ -274,7 +317,7 @@ export function App(p: {
   }, [escolhas.modoAvancado]);
 
   const sessoesVisiveis = escolhas.modoAvancado;
-  const atual: Pagina = !sessoesVisiveis && !["agora", "quadro", "agentes", "ajustes", "conta"].includes(pagina) ? "agora" : pagina;
+  const atual: Pagina = !sessoesVisiveis && !["agora", "quadro", "agentes", "ajustes", "novidades", "conta"].includes(pagina) ? "agora" : pagina;
 
   return (
     <div className="janela">
@@ -290,7 +333,9 @@ export function App(p: {
       />
       <main className="conteudo">
         {atual === "ajustes" ? (
-          <Ajustes escolhas={escolhas} mudar={mudar} bancada={bancada} regras={escolhas.modoAvancado ? <RegrasSempre bancada={bancada} /> : null} />
+          <Ajustes escolhas={escolhas} mudar={mudar} bancada={bancada} versao={<BlocoDaVersao atualizacao={atualizacao} novidades={() => setPagina("novidades")} />} regras={escolhas.modoAvancado ? <RegrasSempre bancada={bancada} /> : null} />
+        ) : atual === "novidades" ? (
+          <PaginaDasNovidades conta={conta} sistema={p.mao.sistema} instalada={versao.instalada ?? ""} agora={bancada.agora()} entrar={() => setPagina("conta")} voltar={() => setPagina("ajustes")} />
         ) : atual === "conta" ? (
           <PaginaDaConta conta={conta} agoraNao={() => setPagina("agora")} />
         ) : atual === "agora" ? (
@@ -336,12 +381,15 @@ export function App(p: {
         ) : impacto ? (
           <FaixaDeAtualizar
             impacto={impacto}
-            depois={() => setImpacto(null)}
-            reabrir={async () => {
+            modo={versao.modo ?? undefined}
+            depois={() => {
               setImpacto(null);
-              await sairDoApp();
+              if (pronta) atualizacao.depois();
             }}
+            reabrir={() => void trocarDeVersao(impacto)}
           />
+        ) : faixa && !pronta ? (
+          <FaixaDaVersao estado={versao} depois={atualizacao.depois} baixar={() => void atualizacao.baixar()} trocar={() => setDenovo(true)} />
         ) : orfaos.length ? (
           <FaixaDosOrfaos bancada={bancada} orfaos={orfaos} mudar={setOrfaos} />
         ) : daConta.venceu && !vencidaDepois && atual !== "conta" && !recado ? (

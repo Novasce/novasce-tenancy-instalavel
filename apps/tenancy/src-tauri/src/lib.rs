@@ -4,6 +4,7 @@
 //! geometria, imprime o JSON e fecha.
 
 pub mod api;
+pub mod atualizar;
 pub mod banco;
 pub mod janela_web;
 pub mod mao;
@@ -72,6 +73,10 @@ pub fn run() {
             }
         }));
     }
+    #[cfg(windows)]
+    {
+        construtor = construtor.plugin(tauri_plugin_updater::Builder::new().build()).manage(atualizar::tauri_updater::Achada::default());
+    }
     construtor
         .plugin(tauri_plugin_opener::init())
         .manage(std::sync::Arc::new(mao::Estado::default()))
@@ -100,6 +105,10 @@ pub fn run() {
             api::api_base,
             api::web_base,
             api::api_pedir,
+            atualizar::atualizar_montagem,
+            atualizar::atualizar_conferir,
+            atualizar::atualizar_baixar,
+            atualizar::atualizar_instalar,
             banco::banco_ler,
             banco::banco_gravar,
             info,

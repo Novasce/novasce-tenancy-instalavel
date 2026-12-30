@@ -1,0 +1,186 @@
+{
+  "id": "CP-INS-04",
+  "contrato": "atualizacao",
+  "familia": "instalavel",
+  "regra": "Falha comum em segundo plano é calada e tenta de novo depois; a que a pessoa pediu aparece",
+  "relogio": "2026-12-30T09:00:00-03:00",
+  "fuso": "America/Maceio",
+  "entrada": {
+    "cenas": [
+      {
+        "nome": "sem rede, sozinho",
+        "montagem": {
+          "modo": "ao-fechar",
+          "instalada": "0.2.0"
+        },
+        "passos": [
+          {
+            "conferir": {
+              "falha": "sem-rede"
+            },
+            "pedida": false
+          }
+        ]
+      },
+      {
+        "nome": "sem rede, pedida",
+        "montagem": {
+          "modo": "ao-fechar",
+          "instalada": "0.2.0"
+        },
+        "passos": [
+          {
+            "conferir": {
+              "falha": "sem-rede"
+            },
+            "pedida": true
+          }
+        ]
+      },
+      {
+        "nome": "em dia continua em dia quando a rede cai",
+        "montagem": {
+          "modo": "ao-lado",
+          "instalada": "0.2.0"
+        },
+        "passos": [
+          {
+            "conferir": {
+              "nada": true
+            },
+            "pedida": false
+          },
+          {
+            "conferir": {
+              "falha": "sem-rede"
+            },
+            "pedida": false
+          }
+        ]
+      },
+      {
+        "nome": "a rede caiu no meio do download sozinho",
+        "montagem": {
+          "modo": "ao-fechar",
+          "instalada": "0.2.0"
+        },
+        "passos": [
+          {
+            "aoBaixar": {
+              "falha": "sem-rede"
+            }
+          },
+          {
+            "conferir": {
+              "versao": "0.3.0",
+              "pronta": false
+            },
+            "pedida": false
+          }
+        ]
+      },
+      {
+        "nome": "caiu, a pessoa tentou de novo e veio",
+        "montagem": {
+          "modo": "ao-fechar",
+          "instalada": "0.2.0"
+        },
+        "passos": [
+          {
+            "aoBaixar": {
+              "falha": "sem-rede"
+            }
+          },
+          {
+            "conferir": {
+              "versao": "0.3.0",
+              "pronta": false
+            },
+            "pedida": false
+          },
+          {
+            "aoBaixar": {
+              "ok": true
+            }
+          },
+          {
+            "baixar": null,
+            "pedida": true
+          }
+        ]
+      },
+      {
+        "nome": "a versão nova pede permissão a mais",
+        "montagem": {
+          "modo": "ao-lado",
+          "instalada": "0.2.0"
+        },
+        "passos": [
+          {
+            "aoBaixar": {
+              "falha": "permissao"
+            }
+          },
+          {
+            "conferir": {
+              "versao": "0.3.0",
+              "pronta": false
+            },
+            "pedida": false
+          },
+          {
+            "baixar": null,
+            "pedida": true
+          }
+        ]
+      }
+    ]
+  },
+  "esperado": {
+    "cenas": [
+      {
+        "fase": "nao-conferida",
+        "falha": null,
+        "faixa": null,
+        "baixou": 0,
+        "instalou": 0
+      },
+      {
+        "fase": "falhou",
+        "falha": "sem-rede",
+        "faixa": null,
+        "baixou": 0,
+        "instalou": 0
+      },
+      {
+        "fase": "em-dia",
+        "falha": null,
+        "faixa": null,
+        "baixou": 0,
+        "instalou": 0
+      },
+      {
+        "fase": "disponivel",
+        "falha": null,
+        "faixa": null,
+        "baixou": 1,
+        "instalou": 0
+      },
+      {
+        "fase": "pronta",
+        "falha": null,
+        "faixa": "pronta",
+        "baixou": 2,
+        "instalou": 0
+      },
+      {
+        "fase": "falhou",
+        "falha": "permissao",
+        "faixa": "falhou",
+        "baixou": 1,
+        "instalou": 0
+      }
+    ]
+  },
+  "mac": "fora"
+}

@@ -1,0 +1,58 @@
+{
+  "id": "CP-NOV-02",
+  "contrato": "novidades",
+  "familia": "instalavel",
+  "regra": "Cada linha do corpo é uma linha na tela; marcador vira item, cerquilha vira título, brancos seguidos viram um espaço, nada vira endereço",
+  "relogio": "2026-12-30T09:00:00-03:00",
+  "fuso": "America/Maceio",
+  "entrada": {
+    "corpo": "\r\nPrimeira linha.\r\nSegunda linha.\n\n\n- um item\n* outro\n  • com espaço antes\n+ quarto\n\n## Para quem administra\n#sem espaço\n[um lugar](https://exemplo.invalid)\n\n"
+  },
+  "esperado": {
+    "blocos": [
+      [
+        "linha",
+        "Primeira linha."
+      ],
+      [
+        "linha",
+        "Segunda linha."
+      ],
+      [
+        "espaco"
+      ],
+      [
+        "item",
+        "um item"
+      ],
+      [
+        "item",
+        "outro"
+      ],
+      [
+        "item",
+        "com espaço antes"
+      ],
+      [
+        "item",
+        "quarto"
+      ],
+      [
+        "espaco"
+      ],
+      [
+        "titulo",
+        "Para quem administra"
+      ],
+      [
+        "linha",
+        "#sem espaço"
+      ],
+      [
+        "linha",
+        "[um lugar](https://exemplo.invalid)"
+      ]
+    ]
+  },
+  "mac": "fora"
+}

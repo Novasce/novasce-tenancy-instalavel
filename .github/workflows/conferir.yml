@@ -101,6 +101,10 @@ jobs:
       - name: W1 instalar sem administrador, desinstalar e reinstalar
         shell: pwsh
         run: pwsh scripts/windows/w1-instalar.ps1 -Instalador (Get-ChildItem target/release/bundle/nsis/*.exe | Select-Object -First 1).FullName
+      # Uma versão mais nova, servida neste computador e assinada com uma chave que nasce e morre aqui.
+      - name: atualizar o app instalado, recusar o adulterado e não descer
+        shell: pwsh
+        run: pwsh scripts/windows/atualizar.ps1 -Instalador (Get-ChildItem target/release/bundle/nsis/*.exe | Select-Object -First 1).FullName
       # Depois do W1 e do instalador: uma versão nova das CLIs não derruba o resto do job. As versões são as medidas em 30/11.
       - name: W2 com o Claude Code e o Codex de verdade (sem login)
         shell: pwsh

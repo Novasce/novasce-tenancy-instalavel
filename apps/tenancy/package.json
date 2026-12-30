@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@novasce/agora": "*",
+    "@novasce/atualizar": "*",
     "@novasce/listas": "*",
     "@novasce/pastas": "*",
     "@novasce/quadro": "*",

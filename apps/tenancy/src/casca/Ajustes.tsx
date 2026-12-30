@@ -70,7 +70,7 @@ function ContasDoClaude(p: { escolhas: Escolhas; mudar: (e: Escolhas) => void; h
   );
 }
 
-export function Ajustes(p: { escolhas: Escolhas; mudar: (e: Escolhas) => void; bancada: Bancada; regras?: React.ReactNode }) {
+export function Ajustes(p: { escolhas: Escolhas; mudar: (e: Escolhas) => void; bancada: Bancada; versao?: React.ReactNode; regras?: React.ReactNode }) {
   useBancada(p.bancada);
   const [aviso, setAviso] = useState<string | null>(null);
   const alternar = () => {
@@ -132,6 +132,7 @@ export function Ajustes(p: { escolhas: Escolhas; mudar: (e: Escolhas) => void; b
           ) : null}
         </div>
       </section>
+      {p.versao}
       {p.escolhas.modoAvancado ? <ContasDoClaude escolhas={p.escolhas} mudar={p.mudar} home={p.bancada.mao.arquivos.home()} /> : null}
       {p.regras}
     </div>

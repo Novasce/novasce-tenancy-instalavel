@@ -15,13 +15,14 @@
 |---|---|
 | `apps/tenancy/` | O app. `src/` é a tela; `src-tauri/` é o Rust do app; `test/` os testes da tela (jsdom) |
 | `apps/sonda/` | App de teste das permissões do Flatpak. Nunca vira produto |
-| `pacotes/` | Os núcleos: `tenancy` (API e papel), `agora` (o que espera a pessoa, a agenda, a semana, Uma por vez e o plano de Fechar o dia), `quadro` (recorte, vistas, lista, Review, o cartão e as duas escritas dele), `pastas` (Para continuar e Envios), `sessoes` (tela da CLI, git, processos), `vault`, `registro`, `listas`, `comecar` (estrutura das notas, persona e pedido de boas-vindas do Começar), `casos` (o conferidor dos casos) e `dia` (caducou). Os testes do `dia` e os do lote no `tenancy` leem os casos de `arquivados/` |
+| `pacotes/` | Os núcleos: `tenancy` (API e papel), `agora` (o que espera a pessoa, a agenda, a semana, Uma por vez e o plano de Fechar o dia), `quadro` (recorte, vistas, lista, Review, o cartão e as duas escritas dele), `atualizar` (a versão nova e as Novidades), `pastas` (Para continuar e Envios), `sessoes` (tela da CLI, git, processos), `vault`, `registro`, `listas`, `comecar` (estrutura das notas, persona e pedido de boas-vindas do Começar), `casos` (o conferidor dos casos) e `dia` (caducou). Os testes do `dia` e os do lote no `tenancy` leem os casos de `arquivados/` |
 | `casos-de-prova/` | Os casos em JSON que este app e o do Mac passam igual. Formato e famílias no [README da pasta](casos-de-prova/README.md) |
 | `crates/maos-comum/` | O protocolo entre a tela e as mãos, o servidor das sessões e o cliente do ajudante |
 | `crates/maos-host/` | As mãos do host Linux e o ajudante (`maos-host servir`) |
 | `crates/maos-windows/` | As mãos do Windows; os testes em `tests/` são os portões W2, W3, W4 e W7 e as sessões do P3 |
 | `scripts/linux/` | As provas no app de verdade, dirigido pelo WebKitWebDriver (as sessões do P3 e o entrar com a conta), e a CLI de mentira que as provas usam (também no Windows) |
-| `scripts/windows/` | O roteiro do W1 (instalar, desinstalar e reinstalar), rodado no CI |
+| `scripts/windows/` | O W1 (instalar, desinstalar e reinstalar) e a atualização, rodados no CI |
+| `scripts/publicar/` | A versão que só sobe e o `latest.json` do Windows |
 | `flatpak/` | Manifestos, canal de teste e a chave pública do canal |
 
 ## Comandos
@@ -53,6 +54,7 @@ A tela fala um protocolo só (`crates/maos-comum/src/protocolo.rs`, `apps/tenanc
 - **O endereço da API é configuração,** nesta ordem: a variável `TENANCY_API`; `~/.config/novasce/tenancy.json` (no Windows, `%APPDATA%\Novasce\tenancy.json`) com `{"api": "https://…/api/v1"}`; e o que o pacote trouxer, se foi montado com `TENANCY_API` no ambiente. Nas montagens do CI ele vem da variável `TENANCY_API` do repositório (Settings, Variables), nunca do código; no Flatpak, passa pelo arquivo `flatpak/endereco-da-api`, que o git ignora. O do web segue igual, com `TENANCY_WEB` e `flatpak/endereco-do-web`. Só `https`, ou `http` neste computador. Sem ele, a tela de entrar diz o que falta.
 - **O Agora** (`pacotes/agora`, `apps/tenancy/src/agora/`): a página inicial de quem entrou. Só lê: `LeituraDoAgora` recebe uma função que só faz GET, cada fonte tem o seu estado, a falha de uma não apaga as outras, e "Nada espera você" só sai quando tudo respondeu. O que grava se resolve no Tenancy web, aberto no navegador pelo endereço da configuração (`TENANCY_WEB`, ou `web` no mesmo `tenancy.json`, ou o que o pacote trouxer); sem ele, esses botões ficam apagados. `Fechar o dia` só mexe neste computador. O dinheiro da semana (`GET /finance/semanas`) só é pedido para ADMIN ou FINANCEIRO da Casa.
 - **O Quadro** (`pacotes/quadro`, `apps/tenancy/src/quadro/`): a lista com vista, filtros e página no servidor, a Review só para ler e o cartão aberto. Só duas escritas, em `escrita.ts`: `PATCH /tasks/:id/status` (entre Backlog e Fazendo, com Desfazer) e `POST /tasks/:id/comments` (sempre `INTERNAL`). Um clique manda no máximo um pedido que grava, nada se repete sozinho, e resposta que não chegou vira dúvida: as escritas daquele cartão travam até uma leitura nova dizer se gravou. Escrita nova segue o mesmo caminho e ganha cena no `CP-QUA-05`.
+- **A atualização e as Novidades:** [docs/atualizacao.md](docs/atualizacao.md). O app nunca instala sozinho, diz o que fecha antes de fechar, não desce de versão e recusa pacote sem origem conferida. Permissão nova no manifesto do Flatpak impede quem já tem o app de atualizar por ele.
 - **Duas contas no mesmo cofre** (`novasce`): `tenancy-pessoa` é o login do Novasce OS, que o app só lê; `tenancy-sessao` é a chave da conta do app, a única que os pedidos `cofre-*` alcançam. Uma nunca grava por cima da outra.
 
 ## O portão local (o PR se prova com ele)
@@ -69,6 +71,7 @@ O CI deste repositório (público, sem custo) roda em todo PR: `segredos`, `web`
 
 - **Merge** é de quem é dono do produto, com o OK no contexto do PR.
 - **Canal de teste:** o workflow `canal-teste` (à mão) publica a sonda no canal assinado. O `pacote-linux-teste` (à mão) monta o `.flatpak` do app como artefato, sem assinar nem publicar.
+- **Versão pública:** `publicar-windows` (deixa um rascunho) e `publicar-linux` (vai direto ao canal), à mão, só da `main`. O que cada um precisa está em [docs/atualizacao.md](docs/atualizacao.md).
 - **Windows:** o instalador NSIS sai como artefato do job `windows`. Assinado só quando o certificado existir; até lá, o SmartScreen avisa.
 - **Versão:** em `apps/tenancy/src-tauri/tauri.conf.json` e no `metainfo.xml` do Flatpak.
 

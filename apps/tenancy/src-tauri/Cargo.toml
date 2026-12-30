@@ -26,9 +26,19 @@ ureq = { version = "3", default-features = false, features = ["rustls"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 maos-host = { path = "../../../crates/maos-host" }
+# O portal do Flatpak, pelo D-Bus: a mesma versão que o Tauri já traz.
+zbus = "5"
 
 [target.'cfg(windows)'.dependencies]
 maos-windows = { path = "../../../crates/maos-windows" }
+tauri-plugin-updater = "2"
+
+# Os testes do atualizador do Windows rodam em qualquer sistema, com servidor falso e chave que nasce e morre no teste.
+[dev-dependencies]
+tauri = { version = "2", features = ["test"] }
+tauri-plugin-updater = "2"
+minisign = "0.7"
+base64 = "0.22"
 
 [profile.release]
 lto = "thin"

@@ -1,0 +1,115 @@
+name: publicar-linux
+
+# Monta o app em Flatpak e publica no canal da casa, assinado, nas Pages deste
+# repositório. Quem já instalou pelo canal recebe o aviso no app. Disparado à mão,
+# com a versão, e só depois dos portões do P1 e do OK de quem é dono do produto.
+# Falta de chave, de endereço ou versão que não sobe para antes de montar.
+on:
+  workflow_dispatch:
+    inputs:
+      versao:
+        description: "Versão do app, maior que a do canal, por exemplo 0.2.0"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: canal-flatpak
+  cancel-in-progress: false
+
+env:
+  CANAL: https://novasce.github.io/novasce-tenancy-instalavel
+
+jobs:
+  montar:
+    # Só da main: o canal não recebe o que não foi mesclado.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51
+      options: --privileged
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: true
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+
+      - name: o endereço do Tenancy
+        env:
+          TENANCY_API: ${{ vars.TENANCY_API }}
+          TENANCY_WEB: ${{ vars.TENANCY_WEB }}
+        run: |
+          [ -n "$TENANCY_API" ] || { echo "Falta a variável TENANCY_API do repositório: o app sairia sem ter onde entrar."; exit 1; }
+          printf '%s' "$TENANCY_API" > flatpak/endereco-da-api
+          printf '%s' "$TENANCY_WEB" > flatpak/endereco-do-web
+
+      - name: chave do canal
+        env:
+          FLATPAK_GPG_PRIVADA: ${{ secrets.FLATPAK_GPG_PRIVADA }}
+        run: |
+          [ -n "$FLATPAK_GPG_PRIVADA" ] || { echo "Falta o segredo FLATPAK_GPG_PRIVADA."; exit 1; }
+          [ -s flatpak/chave-publica.gpg ] || { echo "Falta flatpak/chave-publica.gpg."; exit 1; }
+          export GNUPGHOME="$RUNNER_TEMP/gnupg"
+          mkdir -p -m 700 "$GNUPGHOME"
+          printf '%s\n' "$FLATPAK_GPG_PRIVADA" | gpg --batch --import 2>/dev/null
+          CHAVE="$(gpg --list-secret-keys --with-colons | awk -F: '/^fpr:/ {print $10; exit}')"
+          PUBLICA="$(gpg --show-keys --with-colons flatpak/chave-publica.gpg | awk -F: '/^fpr:/ {print $10; exit}')"
+          [ "$CHAVE" = "$PUBLICA" ] || { echo "A chave do segredo não é a da parte pública do repositório."; exit 1; }
+          echo "GNUPGHOME=$GNUPGHOME" >> "$GITHUB_ENV"
+          echo "CHAVE=$CHAVE" >> "$GITHUB_ENV"
+
+      - name: trazer o que o canal já publica
+        run: flatpak/trazer-canal.sh repo "$CANAL"
+
+      - name: a versão só sobe
+        env:
+          VERSAO: ${{ inputs.versao }}
+        run: |
+          PUBLICADA=""
+          if ostree --repo=repo refs --list | grep -qx app/com.novasce.Tenancy/x86_64/teste; then
+            PUBLICADA="$(ostree --repo=repo cat app/com.novasce.Tenancy/x86_64/teste /files/share/metainfo/com.novasce.Tenancy.metainfo.xml | sed -n 's/.*<release version="\([^"]*\)".*/\1/p' | head -1)"
+            [ -n "$PUBLICADA" ] || { echo "Não li a versão que está no canal."; exit 1; }
+          fi
+          node scripts/publicar/versao.mjs "$VERSAO" "$PUBLICADA"
+
+      - name: montar o app
+        env:
+          VERSAO: ${{ inputs.versao }}
+        run: |
+          # O assunto do commit é onde o app instalado lê a versão que o canal oferece.
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          dbus-uuidgen --ensure 2>/dev/null || true
+          flatpak-builder --user --install-deps-from=flathub --force-clean --disable-rofiles-fuse --default-branch=teste \
+            --subject="Tenancy $VERSAO" --repo=repo --gpg-sign="$CHAVE" --gpg-homedir="$GNUPGHOME" \
+            build-dir flatpak/com.novasce.Tenancy.yml
+          flatpak build-update-repo --generate-static-deltas --prune --default-branch=teste \
+            --gpg-sign="$CHAVE" --gpg-homedir="$GNUPGHOME" --title="Novasce (teste)" repo
+
+      - name: site do canal
+        run: |
+          mkdir -p site
+          cp -a repo site/repo
+          flatpak/gerar-canal.sh site "$CANAL"
+
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: site
+
+  publicar:
+    needs: montar
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publicar.outputs.page_url }}
+    steps:
+      - id: publicar
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
