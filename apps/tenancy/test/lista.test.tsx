@@ -67,7 +67,7 @@ describe("lista de sessões (E4)", () => {
     expect(l1.querySelector(".direita")?.textContent).toBe("shell");
     expect(l3.querySelector(".direita")?.textContent).toBe("sua vez");
     expect(l3.querySelector(".direita")?.className).toContain("ambar");
-    expect(l3.getAttribute("title")).toBe("terminou há 0 s · espera você");
+    expect(l3.getAttribute("title")).toBe("terminou há 0 s, espera você");
   });
 
   it("subir e descer pela tecla e pelo menu, gravado no banco", async () => {
@@ -119,9 +119,9 @@ describe("lista de sessões (E4)", () => {
     expect(s2.terminal).toBeNull();
     expect(s3.terminal).not.toBeNull();
     expect(s3.pendencia).toEqual({ tipo: "fora-da-main", frase: "sessao-3-2026-10-28 tem 2 commits fora da main. O que fazer com eles?", commits: 2, principal: "main", soltos: 0 });
-    expect(linhas(m.raiz)[2].getAttribute("title")).toBe("2 commits fora da main · fechar?");
+    expect(linhas(m.raiz)[2].getAttribute("title")).toBe("2 commits fora da main, fechar?");
     expect(mao.ensaio.repos[REPO].branches["sessao-3-2026-10-28"]).toBeDefined();
-    expect(linhas(m.raiz)[0].getAttribute("title")).toBe("encerrada · saiu com 129");
+    expect(linhas(m.raiz)[0].getAttribute("title")).toBe("encerrada, saiu com 129");
     await act(async () => {
       linhas(m!.raiz)[0].dispatchEvent(new MouseEvent("contextmenu", { bubbles: true }));
     });
@@ -150,10 +150,10 @@ describe("lista de sessões (E4)", () => {
     const agora = 125_000;
     expect(detalheDaSessao({ ...viva, estado: "encerrando" }, agora)).toBe("encerrando…");
     expect(detalheDaSessao({ ...viva, estado: "pediu-permissao" }, agora)).toBe("pediu permissão há 2 min");
-    expect(detalheDaSessao({ ...viva, estado: "sem-resposta" }, agora)).toBe("sem resposta há 2 min · a CLI não mostrou o prompt");
+    expect(detalheDaSessao({ ...viva, estado: "sem-resposta" }, agora)).toBe("sem resposta há 2 min: a CLI não mostrou o prompt");
     expect(detalheDaSessao({ ...viva, estado: "abrindo" }, agora)).toBe("abrindo…");
     expect(detalheDaSessao({ ...viva, estado: "livre", ultimaFala: "Resuma as notas" }, agora)).toBe("“Resuma as notas”");
     expect(detalheDaSessao({ ...base, terminal: null, estado: "encerrada" }, agora)).toBe("encerrada");
-    expect(detalheDaSessao({ ...viva, estado: "terminal", pendencia: { tipo: "sem-commit", soltos: 3 } }, agora)).toBe("3 sem commit · fechar?");
+    expect(detalheDaSessao({ ...viva, estado: "terminal", pendencia: { tipo: "sem-commit", soltos: 3 } }, agora)).toBe("3 sem commit, fechar?");
   });
 });

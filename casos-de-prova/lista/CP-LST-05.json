@@ -17,8 +17,8 @@
   },
   "esperado": {
     "janelas": [
-      { "inicio": 0, "fim": 7, "grupoPreso": "Hoje", "rotulo": "300 itens · 8 à vista" },
-      { "inicio": 10, "fim": 17, "grupoPreso": "Mais tarde", "rotulo": "300 itens · 8 à vista" }
+      { "inicio": 0, "fim": 7, "grupoPreso": "Hoje", "rotulo": "300 itens, 8 à vista" },
+      { "inicio": 10, "fim": 17, "grupoPreso": "Mais tarde", "rotulo": "300 itens, 8 à vista" }
     ]
   },
   "mac": "fora"

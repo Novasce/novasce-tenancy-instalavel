@@ -48,7 +48,7 @@ export function FaixaDaSuaVez(p: { bancada: Bancada; telas: Telas; ativa: string
   };
   return (
     <div className="faixa-sua-vez" data-regiao="sua-vez">
-      <span className="rotulo-sua-vez">SUA VEZ · {fila.length}</span>
+      <span className="rotulo-sua-vez">SUA VEZ: {fila.length}</span>
       <Ponto estado={s.estado} />
       <strong className="nome">{s.nome}</strong>
       <span className="texto">{mudou === s.id ? "A pergunta mudou. Olhe a sessão." : (pedido?.frase ?? detalheDaSessao(s, p.bancada.agora()))}</span>
@@ -89,7 +89,7 @@ export function ColunaQuemEspera(p: { bancada: Bancada; ativa: string | null; ir
   const fila = filaDaSuaVez(p.bancada);
   return (
     <aside className="quem-espera" data-regiao="quem-espera">
-      <h2 className="titulo-de-bloco">QUEM ESPERA · FILA ÚNICA</h2>
+      <h2 className="titulo-de-bloco">QUEM ESPERA, FILA ÚNICA</h2>
       <div className="cartoes">
         {fila.length === 0 ? (
           <p className="explica">Ninguém. Quando uma IA terminar ou pedir licença, ela entra aqui, na ordem do Ctrl+Alt+N.</p>

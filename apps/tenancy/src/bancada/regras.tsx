@@ -78,7 +78,7 @@ export function RegrasSempre({ bancada }: { bancada: Bancada }) {
   const home = bancada.mao.arquivos.home();
   return (
     <section className="grupo regras">
-      <h2>O que faz sem perguntar · {regras.length}</h2>
+      <h2>O que faz sem perguntar: {regras.length}</h2>
       <p className="explica">As regras moram na configuração da própria CLI: valem dentro e fora do app, e nunca para qualquer comando.</p>
       {regras.length === 0 ? (
         <p className="explica">Nada ainda: o degrau de fazer sem perguntar nasce vazio.</p>

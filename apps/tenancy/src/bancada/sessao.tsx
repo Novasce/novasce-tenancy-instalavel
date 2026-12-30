@@ -53,7 +53,7 @@ export function Cabeca(p: { bancada: Bancada; s: SessaoDaBancada; renomear: () =
     <header className="cabeca-da-sessao" data-regiao="cabeca-da-sessao">
       <Ponto estado={p.s.terminal || p.s.estado === "encerrando" ? p.s.estado : "encerrada"} />
       <strong className="nome">{p.s.nome}</strong>
-      <span className="programa mono">{`${p.s.programa === "comando" ? (p.s.comando ?? "").split(/\s+/)[0] : p.s.programa} · ${nomeDaPasta(p.s.pasta, home)}`}</span>
+      <span className="programa mono">{`${p.s.programa === "comando" ? (p.s.comando ?? "").split(/\s+/)[0] : p.s.programa} em ${nomeDaPasta(p.s.pasta, home)}`}</span>
       {p.s.worktree ? <span className="pilula mono">worktree</span> : null}
       <span className="espaco-flex" />
       <span className="detalhe">{detalheDaSessao(p.s, p.bancada.agora())}</span>
@@ -88,7 +88,7 @@ function FaixaDeRenomear(p: { bancada: Bancada; s: SessaoDaBancada; fechar: () =
           } else if (e.key === "Escape") p.fechar();
         }}
       />
-      <span className="mono explica">{nome.trim() ? "Enter fixa · Esc desiste" : "vazio devolve o automático"}</span>
+      <span className="mono explica">{nome.trim() ? "Enter fixa, Esc desiste" : "vazio devolve o automático"}</span>
     </div>
   );
 }

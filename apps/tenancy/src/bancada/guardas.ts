@@ -69,7 +69,7 @@ export async function abrirEmWorktree(bancada: Bancada, { repo, ...p }: Omit<Ped
   if ("erro" in w) return w;
   const base = p.nome?.trim() || nomeDaPasta(repo, bancada.mao.arquivos.home());
   try {
-    return await bancada.abrir({ ...p, pasta: w.caminho, nome: `${base} · ${w.branch}`, worktree: w });
+    return await bancada.abrir({ ...p, pasta: w.caminho, nome: `${base}, ${w.branch}`, worktree: w });
   } catch (e) {
     await bancada.desfazerWorktree(w).catch(() => {});
     throw e;
@@ -145,7 +145,7 @@ export async function verCommits(bancada: Bancada, b: ForaDaMain): Promise<Sessa
   return bancada.abrir({
     programa: "comando",
     pasta: b.repo,
-    nome: `${b.nome} · ${b.repo.split("/").pop()}`,
+    nome: `${b.nome} em ${b.repo.split("/").pop()}`,
     comando: `git --no-pager log --oneline --stat ${de}..${ate}; ${seguirNoShell(bancada.mao.sistema)}`,
   });
 }

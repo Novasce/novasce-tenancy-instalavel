@@ -24,25 +24,25 @@ function plural(n: number, um: string, varios: string): string {
 export function detalheDaSessao(s: SessaoDaBancada, agora: number): string {
   const ha = duracao((agora - s.estadoDesde) / 1000);
   if (s.estado === "encerrando") return "encerrando…";
-  if (s.pendencia?.tipo === "fora-da-main") return `${plural(s.pendencia.commits, "commit", "commits")} fora da main · fechar?`;
-  if (s.pendencia?.tipo === "sem-commit") return `${s.pendencia.soltos} sem commit · fechar?`;
+  if (s.pendencia?.tipo === "fora-da-main") return `${plural(s.pendencia.commits, "commit", "commits")} fora da main, fechar?`;
+  if (s.pendencia?.tipo === "sem-commit") return `${s.pendencia.soltos} sem commit, fechar?`;
   if (s.pendencia?.tipo === "encerrar") return `encerrar o ${s.programa}?`;
-  if (s.pendencia?.tipo === "retomar") return `${quandoFechou(agora - s.pendencia.fechadaEm)} · retomar?`;
+  if (s.pendencia?.tipo === "retomar") return `${quandoFechou(agora - s.pendencia.fechadaEm)}, retomar?`;
   if (s.pendencia?.tipo === "do-disco") return "abrir de novo";
   if (s.pendencia?.tipo === "nao-saiu") return "não saiu, tentar de novo?";
   if (!s.terminal && s.extra) return "encerrada, com o painel do lado aberto";
-  if (!s.terminal) return s.codigoDeSaida !== undefined ? `encerrada · saiu com ${s.codigoDeSaida}` : "encerrada";
+  if (!s.terminal) return s.codigoDeSaida !== undefined ? `encerrada, saiu com ${s.codigoDeSaida}` : "encerrada";
   switch (s.estado) {
     case "pediu-permissao":
       return `pediu permissão há ${ha}`;
     case "terminou":
-      return `terminou há ${ha} · espera você`;
+      return `terminou há ${ha}, espera você`;
     case "parada":
       return `parada há ${ha}`;
     case "abrindo":
       return "abrindo…";
     case "sem-resposta":
-      return `sem resposta há ${ha} · a CLI não mostrou o prompt`;
+      return `sem resposta há ${ha}: a CLI não mostrou o prompt`;
   }
   if (s.ultimaFala) {
     const f = s.ultimaFala.replace(/\s+/g, " ").trim();

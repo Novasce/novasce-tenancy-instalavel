@@ -601,6 +601,7 @@ button:disabled {
 
 /* O ponto: 12 × 12 sempre; muda cor e traço. */
 .ponto {
+  flex: none;
   width: 12px;
   height: 12px;
   border-radius: 50%;
@@ -1061,8 +1062,15 @@ button:disabled {
 .aviso-dos-grupos {
   display: flex;
   gap: 12px;
+  align-items: flex-start;
   height: 36px;
+  line-height: 18px;
   overflow: hidden;
+}
+
+.aviso-dos-grupos .link {
+  height: 18px;
+  line-height: 18px;
 }
 
 .aviso-dos-grupos.erro {

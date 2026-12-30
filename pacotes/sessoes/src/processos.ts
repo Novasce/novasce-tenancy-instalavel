@@ -290,12 +290,11 @@ export function pacoteDoNpx(argv: string[]): string {
   return "npm exec sem pacote";
 }
 
-/** "node · servidor-exemplo/dist/index.js · há 1 h · 80 MB": um órfão por linha. */
+/** "node: servidor-exemplo/dist/index.js, há 1 h, 80 MB": um órfão por linha. */
 export function linhaDoOrfao(o: Orfao, agora: number): string {
-  const partes: string[] = [o.rotulo];
-  if (o.script) partes.push(o.script);
+  const partes: string[] = [o.script ? `${o.rotulo}: ${o.script}` : o.rotulo];
   const inicio = o.processos.find((p) => p.pid === o.raiz)?.comecouEm ?? Date.parse(o.inicio);
   if (inicio > 0) partes.push(`há ${duracao((agora - inicio) / 1000)}`);
   partes.push(mb(o.processos.reduce((s, p) => s + (p.mb ?? 0), 0)));
-  return partes.join(" · ");
+  return partes.join(", ");
 }

@@ -166,7 +166,7 @@ export function FolhaNova(p: { bancada: Bancada; grupos: Grupos; escuro: boolean
         <h1>Nova sessão</h1>
         <p className="explica">Uma sessão é uma IA trabalhando numa pasta. Você conversa com ela direto, na CLI.</p>
 
-        <span className="rotulo-de-campo">1 · onde</span>
+        <span className="rotulo-de-campo">1. onde</span>
         <div className="segmentado" role="tablist" aria-label="Onde">
           {ABAS.map((a) => (
             <button key={a.id} type="button" role="tab" aria-selected={aba === a.id} className={aba === a.id ? "seg ativo" : "seg"} onClick={() => setAba(a.id)}>
@@ -210,7 +210,7 @@ export function FolhaNova(p: { bancada: Bancada; grupos: Grupos; escuro: boolean
           <span className="rotulo-de-campo">vai abrir em</span> <span className="mono acento">{nomeDaPasta(onde, home)}</span>
         </p>
 
-        <span className="rotulo-de-campo">2 · qual ia</span>
+        <span className="rotulo-de-campo">2. qual ia</span>
         <div className="segmentado" role="radiogroup" aria-label="Qual IA">
           {IAS.map((x) => (
             <button key={x.id} type="button" role="radio" aria-checked={ia === x.id} className={ia === x.id ? "seg ativo" : "seg"} onClick={() => setIa(x.id)}>

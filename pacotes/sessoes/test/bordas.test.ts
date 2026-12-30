@@ -55,7 +55,7 @@ describe("bordas das sessões", () => {
     ];
     const achados = orfaos(tabela, protegidos(950, tabela), { marca: "TENANCY_SESSAO", pacoteDoApp: "com.novasce.Tenancy" });
     expect(achados.map((o) => o.raiz)).toEqual([1000]);
-    expect(linhaDoOrfao(achados[0], 1_793_000_000_000 + 3_600_000)).toBe("claude · há 1 h · 80 MB");
+    expect(linhaDoOrfao(achados[0], 1_793_000_000_000 + 3_600_000)).toBe("claude, há 1 h, 80 MB");
   });
 
   it("no Windows a barra e a caixa do disco não mudam a pasta", () => {

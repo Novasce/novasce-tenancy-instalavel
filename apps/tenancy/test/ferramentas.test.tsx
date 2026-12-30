@@ -163,3 +163,11 @@ describe("o tema nas ferramentas", () => {
     expect(temTema("linux", "constructor")).toBe(false);
   });
 });
+
+it("nenhum texto das Sessões, de Para continuar e dos Ajustes tem ponto do meio ou travessão", () => {
+  const telas = import.meta.glob<string>("../src/{bancada,pastas,casca}/**/*.tsx", { eager: true, import: "default", query: "?raw" });
+  const guardas = import.meta.glob<string>("../src/bancada/guardas.ts", { eager: true, import: "default", query: "?raw" });
+  const todas = Object.entries({ ...telas, ...guardas });
+  expect(todas.length).toBeGreaterThan(15);
+  expect(todas.filter(([, t]) => /[·—]/.test(t)).map(([n]) => n)).toEqual([]);
+});

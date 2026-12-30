@@ -19,10 +19,11 @@ function resumo(g: Grupo): string {
 function Editor({ grupos, grupo, virou }: { grupos: Grupos; grupo: Grupo; virou: (nome: string) => void }) {
   const cor = corDoGrupo(grupo) ?? "";
   const [nome, setNome] = useState(grupo.nome);
-  const [outra, setOutra] = useState(cor);
   const [destino, setDestino] = useState("");
-  useEffect(() => setOutra(cor), [cor]);
   const daCasa = CORES_DO_GRUPO.some((c) => c.valor === cor);
+  const propria = daCasa ? "" : cor;
+  const [outra, setOutra] = useState(propria);
+  useEffect(() => setOutra(propria), [propria]);
   const pintar = (valor: string) => void grupos.mudar(`A cor de ${grupo.nome} mudou.`, (l) => mudarCor(l, grupo.nome, valor || null));
   const outros = grupos.nomes().filter((n) => n !== grupo.nome);
   return (
@@ -45,7 +46,7 @@ function Editor({ grupos, grupo, virou }: { grupos: Grupos; grupo: Grupo; virou:
       <span />
       <span className="explica">Outra cor</span>
       <input className="campo mono" aria-label="outra cor" placeholder="#2A5BD7" value={outra} onChange={(e) => setOutra(e.target.value)} />
-      <button type="button" className="secundario" disabled={outra.trim() === cor || !corVale(outra)} onClick={() => pintar(outra.trim())}>
+      <button type="button" className="secundario" disabled={!outra.trim() || outra.trim() === cor || !corVale(outra)} onClick={() => pintar(outra.trim())}>
         Pintar
       </button>
       <span className="explica">Juntar a</span>

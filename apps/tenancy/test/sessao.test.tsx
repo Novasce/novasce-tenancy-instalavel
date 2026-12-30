@@ -145,7 +145,7 @@ describe("folha Nova sessão (UC16)", () => {
     expect(t.pedido.ambiente.TENANCY_SESSAO).toBe(c.bancada.sessoes()[0].id);
     const cabeca = c.m.raiz.querySelector("[data-regiao=cabeca-da-sessao]")!;
     expect(cabeca.querySelector(".nome")?.textContent).toBe("Brain");
-    expect(cabeca.querySelector(".programa")?.textContent).toBe("claude · Brain");
+    expect(cabeca.querySelector(".programa")?.textContent).toBe("claude em Brain");
     expect(cabeca.querySelector(".ponto")?.getAttribute("data-estado")).toBe("abrindo");
   });
 });
@@ -175,12 +175,12 @@ describe("estados e Sua vez (UC17, UC19)", () => {
     const c = await cena();
     await abrirPelaFolha(c, "Claude");
     expect(c.m.raiz.querySelector("[data-regiao=sua-vez]")?.textContent).toBe("Ninguém espera você.");
-    expect(c.m.textos()).toContain("QUEM ESPERA · FILA ÚNICA");
+    expect(c.m.textos()).toContain("QUEM ESPERA, FILA ÚNICA");
     await mostrar(c, "CP-TEL-05-a.txt");
     await c.ler();
     await c.ler();
     const faixa = c.m.raiz.querySelector("[data-regiao=sua-vez]")!;
-    expect(faixa.textContent).toContain("SUA VEZ · 1");
+    expect(faixa.textContent).toContain("SUA VEZ: 1");
     expect(faixa.textContent).toContain("quer rodar npm test -w pacotes/registro");
     expect(c.m.temBotao("Sempre para npm test aqui")).toBe(true);
     await c.m.clicar("Sim, só agora");
@@ -277,10 +277,10 @@ describe("persona e regras (UC48)", () => {
     const arquivo = "/home/lia/Brain/.claude/settings.local.json";
     const c = await cena({ arquivos: { [arquivo]: JSON.stringify({ permissions: { allow: ["Bash(npm test:*)", "Bash(git status:*)"], deny: [] } }) } });
     await c.m.clicar("Ajustes");
-    expect(c.m.textos()).toContain("O que faz sem perguntar · 2");
+    expect(c.m.textos()).toContain("O que faz sem perguntar: 2");
     expect(c.m.textos()).toContain("Bash(npm test:*)");
     await c.m.clicar("Revogar Bash(npm test:*)");
     expect(JSON.parse(c.mao.ensaio.arquivos.ler(arquivo)!).permissions.allow).toEqual(["Bash(git status:*)"]);
-    expect(c.m.textos()).toContain("O que faz sem perguntar · 1");
+    expect(c.m.textos()).toContain("O que faz sem perguntar: 1");
   });
 });
