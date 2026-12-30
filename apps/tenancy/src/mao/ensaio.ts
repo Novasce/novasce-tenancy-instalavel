@@ -132,8 +132,59 @@ export function chaveDeEnsaio(venceEm = Date.UTC(2100, 0, 1)): string {
   return `${parte({ alg: "none" })}.${parte({ sub: PESSOA_DE_ENSAIO.id, exp: venceEm / 1000 })}.ensaio`;
 }
 
-/** A API de mentira: as três rotas da conta. */
-export function servidorDeEnsaio(p: Pedido): Resposta {
+/** O Tenancy web de mentira: no ensaio nada abre, só se anota. */
+export const WEB_DE_ENSAIO = "https://web.exemplo.invalid";
+
+/** O que o Agora lê, no dia de `agora`. */
+export function agoraDeEnsaio(agora: number): Record<string, unknown> {
+  const hoje = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Maceio" }).format(agora);
+  const as = (hora: string) => new Date(`${hoje}T${hora}:00-03:00`).toISOString();
+  const semana = (n: number) => new Date(Date.parse(`${hoje}T00:00:00Z`) + n * 86_400_000).toISOString();
+  const cartao = (id: string, title: string, slug: string, status: string, assignee = { id: "p-rui", name: "Rui Prado" }) => ({ id, title, kind: "TAREFA", status, archived: false, assignee, product: { id: "pr-1", name: "Peça", line: { slug } } });
+  const compromisso = (id: string, fonte: string, titulo: string, de: string, ate: string, mais: object = {}) => ({ id, fonte, titulo, inicio: as(de), fim: as(ate), diaInteiro: false, ...mais });
+  return {
+    "/hoje/fecho": {
+      dia: hoje,
+      fechadoEm: null,
+      itens: [
+        { id: "espera", titulo: "O que espera você", fechado: false, texto: "fica: 2 na Review" },
+        { id: "dinheiro", titulo: "A fila da semana", fechado: false, texto: "fica: 2 pagamentos vencem hoje" },
+        { id: "chamados", titulo: "Os chamados", fechado: false, texto: "fica: 1 sem resposta há 3 horas" },
+        { id: "cartoes", titulo: "Meus cartões", fechado: false, texto: "fica: 2 vencem hoje" },
+        { id: "funil", titulo: "O funil", fechado: true, texto: "fechado" },
+      ],
+    },
+    "/agenda/compromissos": {
+      fuso: "America/Maceio",
+      agora: new Date(agora).toISOString(),
+      google: { estado: "ligada", falha: null, lidoEm: new Date(agora).toISOString() },
+      dias: [
+        {
+          dia: hoje,
+          feriado: null,
+          itens: [
+            compromisso("c-1", "tenancy", "Café do time", "09:00", "09:30", { taskId: "t-cafe", reuniao: true }),
+            compromisso("c-2", "tenancy", "Conversa com a Oficina", "14:30", "15:00", { taskId: "t-oficina", lugar: "Sala 2" }),
+            compromisso("c-3", "google", "Revisão do site", "16:00", "17:00", { link: "https://sala.exemplo.invalid/abc" }),
+          ],
+        },
+      ],
+    },
+    "/tasks": [cartao("t-1", "Página de contato", "LOJA", "REVIEW"), cartao("t-2", "Fotos da vitrine", "LOJA", "REVIEW")],
+    "/tasks/review/blocos": {
+      devolvidos: [{ task: cartao("t-3", "Etiqueta da peça B", "ATELIE", "FAZENDO", { id: PESSOA_DE_ENSAIO.id, name: PESSOA_DE_ENSAIO.name }), quando: as("08:20"), quem: { id: "p-ana", name: "Ana Luz" }, orientacao: "Troque o tamanho da letra e mande de novo." }],
+      aceitas: [],
+      aceitas7d: 0,
+    },
+    "/finance/semanas": {
+      caixa: { total: 1_300_000, contas: [], semPontoZero: false },
+      semanas: [{ n: 1, inicio: semana(0), fim: semana(6), entra: 420_000, sai: 187_050, saldoFim: 1_532_950, itens: [] }],
+    },
+  };
+}
+
+/** A API de mentira: as rotas da conta e as que o Agora lê. */
+export function servidorDeEnsaio(p: Pedido, agora = Date.now()): Resposta {
   const ok = (data: unknown): Resposta => ({ status: 200, corpo: JSON.stringify({ data, message: "ok" }) });
   switch (`${p.metodo} ${p.url.slice(API_DE_ENSAIO.length)}`) {
     case "POST /auth/login":
@@ -142,8 +193,11 @@ export function servidorDeEnsaio(p: Pedido): Resposta {
       return ok(PESSOA_DE_ENSAIO);
     case "GET /lines/minhas":
       return ok(PESSOA_DE_ENSAIO.linhas);
-    default:
-      return { status: 404, corpo: '{"message":"Not Found"}' };
+    default: {
+      const doAgora = agoraDeEnsaio(agora);
+      const rota = p.url.slice(API_DE_ENSAIO.length).split("?")[0];
+      return p.metodo === "GET" && Object.hasOwn(doAgora, rota) ? ok(doAgora[rota]) : { status: 404, corpo: '{"message":"Not Found"}' };
+    }
   }
 }
 
@@ -264,7 +318,7 @@ export function maoDeEnsaio(o: OpcoesDoEnsaio = {}): MaoDeEnsaio {
     repos: Object.fromEntries(reposIniciais.map((r) => [r.pasta, r])),
     clis: { ...CLIS_DE_ENSAIO, ...o.clis },
     telaInicial: { claude: telaDeEnsaio("CP-TEL-01.txt") },
-    conta: { guardada: o.semConta ? null : chaveDeEnsaio(), responder: servidorDeEnsaio, pedidos: [] },
+    conta: { guardada: o.semConta ? null : chaveDeEnsaio(), responder: (p) => servidorDeEnsaio(p), pedidos: [] },
     login: { tem: true, troca: { codigo: "codigo-de-ensaio", validoAte: "2026-10-28T12:01:00Z" } },
     gits: [],
     arquivos: new ArquivosNaMemoria(o.soEstesArquivos ? { ...o.arquivos } : { ...brainDeEnsaio(), ...o.arquivos }, o.links ?? {}),
@@ -401,6 +455,7 @@ export function maoDeEnsaio(o: OpcoesDoEnsaio = {}): MaoDeEnsaio {
     },
     conta: {
       baseDaApi: o.semEndereco ? null : API_DE_ENSAIO,
+      baseDoWeb: o.semEndereco ? null : WEB_DE_ENSAIO,
       http: {
         async pedir(p) {
           ensaio.conta.pedidos.push(p);

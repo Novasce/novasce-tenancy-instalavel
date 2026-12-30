@@ -70,6 +70,8 @@ export interface MaoDoCofre {
 export interface MaoDaConta {
   /** O endereço da API, da configuração deste computador; null quando não há um que valha. */
   baseDaApi: string | null;
+  /** O endereço do Tenancy web, da mesma configuração; null deixa apagados os botões que levam a ele. */
+  baseDoWeb: string | null;
   http: Http;
   cofre: CofreDaSessao;
 }

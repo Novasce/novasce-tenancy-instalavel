@@ -1,0 +1,87 @@
+{
+  "id": "CP-AGO-03",
+  "contrato": "agora",
+  "familia": "api",
+  "regra": "A ordem do Agora: a etapa, o tipo, o peso e a mais antiga; o que não tem linha vai para o fim da etapa dele",
+  "relogio": "2026-11-20T08:10:00-03:00",
+  "fuso": "America/Maceio",
+  "entrada": {
+    "itens": [
+      {
+        "id": "review",
+        "tipo": "review",
+        "linha": "LOJA",
+        "desde": "2026-11-20T06:00:00-03:00"
+      },
+      {
+        "id": "pix",
+        "tipo": "dinheiro",
+        "linha": "ATELIE",
+        "desde": "2026-11-20T07:52:00-03:00"
+      },
+      {
+        "id": "vence",
+        "tipo": "dinheiro",
+        "linha": "ATELIE",
+        "desde": "2026-11-20T08:00:00-03:00",
+        "peso": 1
+      },
+      {
+        "id": "pergunta",
+        "tipo": "pergunta",
+        "linha": "LOJA",
+        "desde": "2026-11-20T07:58:00-03:00"
+      },
+      {
+        "id": "envio",
+        "tipo": "envio",
+        "linha": "OFICINA",
+        "desde": "2026-11-20T07:00:00-03:00"
+      },
+      {
+        "id": "solto",
+        "tipo": "mesclar",
+        "linha": null
+      },
+      {
+        "id": "merge",
+        "tipo": "mesclar",
+        "linha": "LOJA",
+        "desde": "2026-11-20T08:05:00-03:00"
+      },
+      {
+        "id": "zap",
+        "tipo": "mensagem",
+        "linha": "ATELIE",
+        "desde": "2026-11-20T07:40:00-03:00"
+      }
+    ]
+  },
+  "esperado": {
+    "ordem": [
+      "merge",
+      "pergunta",
+      "solto",
+      "vence",
+      "pix",
+      "zap",
+      "envio",
+      "review"
+    ],
+    "etapas": [
+      [
+        "destravar",
+        3
+      ],
+      [
+        "dinheiro",
+        2
+      ],
+      [
+        "pessoas",
+        3
+      ]
+    ]
+  },
+  "mac": "pendente: o teste do Mac ainda não lê os casos CP-AGO; a mesma regra passa em AgoraTests e AgendaTests"
+}

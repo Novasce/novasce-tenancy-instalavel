@@ -128,6 +128,7 @@ describe("revisão do PR", () => {
     m = await montar(
       <App mao={mao} preferencias={preferenciasNaMemoria()} criarTerminal={criarHeadless} semRelogio online={() => true} abrirJanelaDosAgentes={async (u) => void abertas.push(u)} />,
     );
+    await m.clicar("Agentes");
     await m.clicar("Trazer a janela para a frente");
     expect(abertas).toEqual(["agentes-ensaio.html?codigo=codigo-de-ensaio", ""]);
     await act(async () => {

@@ -38,10 +38,11 @@ export interface JanelaDoApp {
 /** A rede até a API, que sai do Rust. */
 export interface RedeDoApp {
   baseDaApi: string | null;
+  baseDoWeb: string | null;
   http: Http;
 }
 
-const SEM_REDE: RedeDoApp = { baseDaApi: null, http: { pedir: async () => ({ falhaDeRede: "sem o endereço da API" }) } };
+const SEM_REDE: RedeDoApp = { baseDaApi: null, baseDoWeb: null, http: { pedir: async () => ({ falhaDeRede: "sem o endereço da API" }) } };
 
 interface Fio {
   /** O que chegou antes de alguém ouvir. */

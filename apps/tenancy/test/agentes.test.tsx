@@ -32,14 +32,14 @@ async function cena(o: { login?: boolean; online?: boolean; troca?: "recusado" |
       }}
     />,
   );
-  await m.esperar();
+  await m.clicar("Agentes");
   return { mao, abertas, m };
 }
 
 const estado = () => m!.raiz.querySelector("[data-regiao=estado]");
 
 describe("aba Agentes (E3)", () => {
-  it("o app abre na aba Agentes e entra sem digitar: troca o login por um código e abre a janela", async () => {
+  it("a aba Agentes entra sem digitar: troca o login por um código e abre a janela", async () => {
     const { abertas } = await cena();
     expect(abertas).toEqual(["agentes-ensaio.html?codigo=codigo-de-ensaio"]);
     expect(estado()?.getAttribute("data-estado")).toBe("vazio");

@@ -24,6 +24,7 @@ O arquivo se chama `<id>.json` e fica na pasta do contrato. O formato está em [
 |---|---|---|
 | `CP-API` | `api` | `api/` |
 | `CP-PAP` | `papel` | `papel/` |
+| `CP-AGO` | `agora` | `agora/` |
 | `CP-VLT` | `vault` | `vault/` |
 | `CP-ESP` | `espacos` | `espacos/` |
 | `CP-CNV` | `canvas` | `canvas/` |
@@ -47,7 +48,7 @@ Decisão de 28/11/2026 (spec do instalável v0.2, seção 4): só três família
 
 | Família | Contratos |
 |---|---|
-| `api` | `api`, `papel`, `versao` |
+| `api` | `api`, `papel`, `agora`, `versao` |
 | `brain` | `vault`, `espacos`, `canvas`, `continuar`, `envios`, `links`, `estrutura`, `persona`, `boas-vindas` |
 | `cli` | `tela` |
 | `instalavel` | `git`, `processos`, `registro`, `desfazer`, `lista` |
@@ -85,6 +86,10 @@ Os casos `CP-EST`, `CP-PER` e `CP-BOA` são da spec do onboarding conversado (br
 - Notas: `novas` é `- Suas notas: a pasta Pessoal foi criada agora e ainda não tem notas.`; `existentes` é `- Suas notas: a pasta Pessoal já existia, com as notas da pessoa.`
 - Com conta, `- Linhas: <lista>.` e `- Espaços: <lista>.`, com a lista vazia como `nenhuma` (linhas) e `nenhum` (espaços), um item sozinho e dois ou mais como `A, B e C`; sem conta, uma linha só: `- Linhas e espaços: nenhum, sem conta do Tenancy.`
 - `- Sistema: <sistema>.`
+
+## O Agora (`CP-AGO`)
+
+O que a API manda e o Agora mostra. A frente do Mac é, aqui, a linha da pessoa (o `slug` que a API devolve): `linha` nula é o que não é de nenhuma e aparece com qualquer escolha, no fim da etapa. Nas linhas do dia, `daCasa` diz o que é sempre da linha da Casa (o dinheiro e o funil); `endereco` é o caminho no Tenancy web. O item `espera` não vira linha: a Review vem do quadro.
 
 ## Regras
 
