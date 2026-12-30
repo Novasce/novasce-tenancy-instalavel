@@ -78,6 +78,7 @@ O CI deste repositório (público, sem custo) roda em todo PR: `segredos`, `web`
 - **Os testes leem os casos por `import.meta.glob`,** sem `fs` do Node: pasta nova de contrato precisa entrar no glob do pacote que a lê.
 - **`crates/maos-host` é só Linux** (`/proc`, `libc::kill`, permissão 0600). No Windows, `cargo test --workspace` não compila: use `-p tenancy`.
 - **Config do Windows:** o `tauri.windows.conf.json` liga o empacotamento só no Windows (o Tauri junta esse arquivo sozinho). No Linux o app sai com `--no-bundle` e o pacote é o Flatpak. O NSIS precisa do `icons/icon.ico`.
+- **O SDK do Flatpak não traz a `libm` estática:** o ajudante (`crt-static`) liga contra uma vazia, feita no manifesto. O `cargo build` fora do Flatpak não acusa isso; mexeu nas mãos ou no manifesto, rode o `pacote-linux-teste`.
 - **Flatpak no contêiner do CI:** `--disable-rofiles-fuse`; o `xdg-state` não existe lá (use `~/.local/state/...`).
 - **WebKitGTK sem tela (xvfb):** `WEBKIT_DISABLE_DMABUF_RENDERER=1` e `LIBGL_ALWAYS_SOFTWARE=1`, senão a janela sai preta.
 - **Nome na tela é o do Mac de hoje:** Agora, Sessões, Mensagens, Máquinas, Ferramentas, Começar. No código, `bancada` continua o nome interno das sessões (como no Mac).

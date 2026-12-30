@@ -43,7 +43,10 @@ modules:
       - install -Dm755 target/release/novasce-tenancy /app/bin/novasce-tenancy
       # O ajudante roda no sistema da pessoa, com a libc dele: vai estático (crt-static).
       # O --target separa os programas de montagem, que não aceitam a opção.
-      - RUSTFLAGS="-C target-feature=+crt-static" cargo build --locked --release -p maos-host --target "$(uname -m)-unknown-linux-gnu"
+      # O SDK traz a libc estática, mas não a libm, que o Rust pede sempre. O ajudante não usa
+      # nada dela: vai uma vazia. Se um dia usar, a ligação para aqui com "undefined symbol".
+      - mkdir -p sem-libm && ar crs sem-libm/libm.a
+      - RUSTFLAGS="-C target-feature=+crt-static -L native=$PWD/sem-libm" cargo build --locked --release -p maos-host --target "$(uname -m)-unknown-linux-gnu"
       - install -Dm755 "target/$(uname -m)-unknown-linux-gnu/release/maos-host" /app/libexec/maos-host
       # Se saiu preso à libc do pacote, a montagem para aqui.
       - test -z "$(readelf -l /app/libexec/maos-host | grep INTERP)"
