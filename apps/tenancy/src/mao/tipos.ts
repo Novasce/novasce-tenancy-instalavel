@@ -2,6 +2,7 @@
 // cofre, arquivos e as CLIs). A de verdade está em `host.ts` (dentro do app ou
 // pelo ajudante); a de ensaio, com dados fictícios, é a do CI.
 import type { MaoDaAtualizacao } from "@novasce/atualizar";
+import type { MaoDasNotas } from "@novasce/notas";
 import type { Arquivos, RespostaDaAjuda } from "@novasce/pastas";
 import type { MaoDosRegistros } from "@novasce/relatorio";
 import type { Processo, Sinal } from "@novasce/sessoes";
@@ -88,6 +89,8 @@ export interface MaoDeArquivos {
   recentes(): Promise<string[]>;
   /** As mãos de arquivo do pacote `pastas`, para ler e mover em `continuar/`. */
   arquivos(): Arquivos;
+  /** A lista, a busca pelo texto e a leitura em lote das notas. Só leem. */
+  notas(): MaoDasNotas;
   /** As pastas dos espaços registrados, que também têm `continuar/`. */
   espacos(): string[];
 }

@@ -18,7 +18,7 @@ use crate::protocolo::{Aberto, Alvo, DoApp, Encerramento, Evento, Lugar, Pedido,
 use crate::dentro::Dentro;
 use crate::terminal::{tamanho, Credito, Pseudoterminal};
 use crate::texto::Decodificador;
-use crate::{arquivos, comandos, conta, dentro, registros};
+use crate::{arquivos, comandos, conta, dentro, notas, registros};
 
 /// O que muda de um sistema para o outro.
 pub trait Sistema: Send + Sync + 'static {
@@ -135,6 +135,9 @@ impl<S: Sistema> Servidor<S> {
             Pedido::TrocarDentro { raiz, caminho, antes, depois } => ok(dentro::trocar(&raiz, &caminho, antes.as_deref(), &depois)?),
             Pedido::ApagarDentro { raiz, caminho } => ok(dentro::apagar(&raiz, &caminho)?),
             Pedido::MoverDentro { raiz, origem, destino } => ok(dentro::mover(&raiz, &origem, &destino)?),
+            Pedido::NotasListar { raiz, pular } => ok(notas::listar(&raiz, &pular)?),
+            Pedido::NotasBuscar { raiz, pular, termo, limite } => ok(notas::buscar(&raiz, &pular, &termo, limite)?),
+            Pedido::NotasLer { raiz, caminhos } => ok(notas::ler(&raiz, &caminhos)?),
             Pedido::AbrirPasta { raiz, caminho } => ok(match dentro::pasta(&raiz, &caminho)? {
                 Dentro::Ok(p) => Dentro::Ok(self.sistema.abrir_pasta(&p)?),
                 Dentro::Fora => Dentro::Fora,

@@ -3,7 +3,7 @@
 import type { Bancada } from "../bancada/bancada";
 import { useBancada } from "./usar";
 
-export type Pagina = "agora" | "quadro" | "agentes" | "conta" | "bancada" | "ajustes" | "novidades" | "para-continuar" | "envios" | "fora-da-main" | "relatorio" | "nova-sessao";
+export type Pagina = "agora" | "quadro" | "agentes" | "conta" | "bancada" | "notas" | "ajustes" | "novidades" | "para-continuar" | "envios" | "fora-da-main" | "relatorio" | "nova-sessao";
 
 export const LARGURA_DA_LATERAL = 228;
 
@@ -44,6 +44,7 @@ export function Lateral(p: {
       <nav className="navegacao" data-regiao="navegacao" aria-label="Navegação">
         {item("agora", "Agora")}
         {item("quadro", "Quadro")}
+        {item("notas", "Notas")}
         {item("agentes", "Agentes")}
         {p.modoAvancado ? item("bancada", "Sessões") : null}
         {item("ajustes", "Ajustes")}

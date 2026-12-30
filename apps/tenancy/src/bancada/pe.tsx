@@ -37,12 +37,12 @@ export function FaixaDeSair(p: { texto: string; ficar: () => void; sair: () => v
 }
 
 /** A última gravação falhou: a pessoa escolhe, em vez de perder a lista calada. */
-export function FaixaDoNaoGravou(p: { motivo: string; tentar: () => void; sair: () => void }) {
+export function FaixaDoNaoGravou(p: { motivo: string; nota?: boolean; tentar: () => void; sair: () => void }) {
   return (
     <div className="faixa-do-pe" data-regiao="nao-gravou">
       <div className="textos">
-        <strong>A lista das sessões não foi gravada.</strong>
-        <span className="explica">{`${p.motivo}. Sair sem gravar perde o que mudou na lista por último.`}</span>
+        <strong>{p.nota ? "Há nota que não foi gravada." : "A lista das sessões não foi gravada."}</strong>
+        <span className="explica">{p.nota ? `${p.motivo.charAt(0).toUpperCase()}${p.motivo.slice(1)}. Sair sem gravar perde o que você escreveu nela.` : `${p.motivo}. Sair sem gravar perde o que mudou na lista por último.`}</span>
       </div>
       <button type="button" className="secundario" onClick={p.sair}>
         Sair sem gravar

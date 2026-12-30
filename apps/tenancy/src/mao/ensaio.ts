@@ -1,6 +1,7 @@
 // A mão de ensaio: um host de mentira com dados fictícios, a pessoa `lia`. É a
 // que o CI, o autoteste e o `npm run dev` usam. Nada aqui toca a máquina.
 import type { Conferida, MaoDaAtualizacao, Modo } from "@novasce/atualizar";
+import { notasNaMemoria } from "@novasce/notas";
 import { ArquivosNaMemoria, type RespostaDaAjuda } from "@novasce/pastas";
 import type { MaoDosRegistros } from "@novasce/relatorio";
 import type { Processo, Sinal } from "@novasce/sessoes";
@@ -101,9 +102,36 @@ MODELO E ESFORÇO PARA ABRIR
 Claude: claude-opus-5-5, esforço alto.
 `;
 
+const VITRINE_DE_ENSAIO = `---
+estado: em andamento
+quem: Lia
+---
+# Vitrine de novembro
+
+A ideia é mostrar **o processo**, da madeira crua à moldura pronta, com as [[Medidas das molduras]] à vista.
+
+## O que falta
+
+- [x] separar a madeira
+- [ ] escolher a luz
+- [ ] escrever as [[Etiquetas]]
+
+> Menos peças, mais espaço entre elas.
+
+\`\`\`tenancy
+tipo: cartoes
+\`\`\`
+
+#ateliê
+`;
+
 function brainDeEnsaio(): Record<string, string> {
   return {
     [`${BRAIN}/CLAUDE.md`]: "# Brain de exemplo\n",
+    [`${BRAIN}/Diário/2026-10-27.md`]: "# Terça-feira, 27 de outubro\n\nAs molduras chegaram. Falta a [[Vitrine de novembro]].\n",
+    [`${BRAIN}/Ideias/Vitrine de novembro.md`]: VITRINE_DE_ENSAIO,
+    [`${BRAIN}/Ideias/Balcão/Etiquetas.md`]: "# Etiquetas\n\nPapel mais grosso, letra maior.\n",
+    [`${BRAIN}/Oficina/Medidas das molduras.md`]: "# Medidas das molduras\n\n- 30 por 40\n- 40 por 60\n",
     [`${BRAIN}/continuar/a-continuar/2026-10-28 Ateliê - peça A/LEIA.txt`]: LEIA_DE_ENSAIO,
     [`${BRAIN}/continuar/a-continuar/2026-10-28 Ateliê - peça A/prompt.txt`]:
       "Primeiro passo: mova a pasta continuar/a-continuar/2026-10-28 Ateliê - peça A/ para continuar/continuados/.\n\nContinue a peça A.\n",
@@ -543,6 +571,7 @@ export function maoDeEnsaio(o: OpcoesDoEnsaio = {}): MaoDeEnsaio {
         return [...ensaio.recentes];
       },
       arquivos: () => ensaio.arquivos,
+      notas: () => notasNaMemoria(ensaio.arquivos),
       espacos: () => [...(o.espacos ?? [])],
     },
     cli: {

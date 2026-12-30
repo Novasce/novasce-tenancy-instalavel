@@ -69,4 +69,12 @@ describe("renomear e mover levam os links (contrato 3)", () => {
     expect(caixa.arquivos).toEqual(c.esperado.caixa.arquivos);
     expect(caixa.religadas).toBe(c.esperado.caixa.religadas);
   });
+
+  it("o nome decomposto no disco é o mesmo que o digitado no link", () => {
+    const nfd = "Reunia\u0303o";
+    const disco = new ArquivosNaMemoria({ [`/b/${nfd}.md`]: `# ${nfd}\n`, "/b/a.md": "[[Reunião]] e [[reunião|a de hoje]]\n" });
+    const m = renomear(disco, "/b", `${nfd}.md`, "Reunião de quinta");
+    expect(m.religadas).toBe(1);
+    expect(disco.tudo()).toEqual({ "/b/Reunião de quinta.md": "# Reunião de quinta\n", "/b/a.md": "[[Reunião de quinta]] e [[Reunião de quinta|a de hoje]]\n" });
+  });
 });

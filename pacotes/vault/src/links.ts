@@ -33,6 +33,11 @@ function decodificar(s: string): string {
   }
 }
 
+/** Dois nomes são o mesmo sem olhar a caixa nem a forma do acento: o disco pode guardar "ã" decomposto. */
+export function mesmaForma(s: string): string {
+  return s.normalize("NFC").toLowerCase();
+}
+
 /** Os trechos de código em linha da linha, para pular o link que cai dentro deles. */
 export function trechosDeCodigo(linha: string): [number, number][] {
   return [...linha.matchAll(CODIGO_EM_LINHA)].map((m) => [m.index!, m.index! + m[0].length]);
@@ -107,20 +112,20 @@ export class Indice {
   private por(caminho: string, texto: string) {
     const n = nome(caminho).slice(0, -3);
     this.notas.set(caminho, { caminho, nome: n, alvos: alvos(texto) });
-    this.porCaminho.set(caminho.toLowerCase(), caminho);
-    const k = n.toLowerCase();
+    this.porCaminho.set(mesmaForma(caminho), caminho);
+    const k = mesmaForma(n);
     this.porNome.set(k, [...(this.porNome.get(k) ?? []), caminho]);
   }
 
   /** A nota de um alvo: pelo caminho, ou pelo nome (a mais rasa ganha). */
   resolver(alvo: string): NotaNoIndice | undefined {
-    const a = alvo.trim().toLowerCase();
+    const a = mesmaForma(alvo.trim());
     if (!a) return undefined;
     const comMd = a.endsWith(".md") ? a : a + ".md";
     const exato = this.porCaminho.get(comMd);
     if (exato) return this.notas.get(exato);
     const n = nome(comMd).slice(0, -3);
-    const candidatos = (this.porNome.get(n) ?? []).filter((c) => !a.includes("/") || c.toLowerCase().endsWith(comMd));
+    const candidatos = (this.porNome.get(n) ?? []).filter((c) => !a.includes("/") || mesmaForma(c).endsWith(comMd));
     const melhor = candidatos.sort((x, y) => x.split("/").length - y.split("/").length || (x < y ? -1 : x > y ? 1 : 0))[0];
     return melhor ? this.notas.get(melhor) : undefined;
   }

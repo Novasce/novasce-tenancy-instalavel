@@ -4,7 +4,7 @@
 // é o pacote. Desfazer só mexe no que ainda está como o app deixou.
 
 import { nome, pai, type Arquivos } from "./arquivos";
-import { Indice, MARKDOWN, WIKI, ehCerca, linhasDasPropriedades, partirWiki, semMd, trechosDeCodigo } from "./links";
+import { Indice, MARKDOWN, WIKI, ehCerca, linhasDasPropriedades, mesmaForma, partirWiki, semMd, trechosDeCodigo } from "./links";
 
 export class ErroNoVault extends Error {}
 
@@ -140,8 +140,8 @@ function mudar(arquivos: Arquivos, raiz: string, de: string, para: string, ehPas
     if (markdown || alvo.includes("/")) return semMd(novo);
     const nomeVelho = semExtensao(nome(velho));
     const nomeNovo = semExtensao(nome(novo));
-    if (nomeVelho.toLowerCase() === nomeNovo.toLowerCase()) return null;
-    const outra = [...indice.notas.values()].some((n) => n.nome.toLowerCase() === nomeNovo.toLowerCase() && !mapa.has(n.caminho));
+    if (mesmaForma(nomeVelho) === mesmaForma(nomeNovo)) return null;
+    const outra = [...indice.notas.values()].some((n) => mesmaForma(n.nome) === mesmaForma(nomeNovo) && !mapa.has(n.caminho));
     return outra ? semMd(novo) : nomeNovo;
   };
 
@@ -185,7 +185,7 @@ export function tituloNovo(texto: string, de: string, para: string): string {
   const i = linhas.findIndex((l, j) => j >= inicio && l.startsWith("# "));
   if (i < 0) return texto;
   const cr = linhas[i].endsWith("\r") ? "\r" : "";
-  if (linhas[i].slice(2).trim() !== velho) return texto;
+  if (linhas[i].slice(2).trim().normalize("NFC") !== velho.normalize("NFC")) return texto;
   linhas[i] = "# " + novo + cr;
   return linhas.join("\n");
 }
