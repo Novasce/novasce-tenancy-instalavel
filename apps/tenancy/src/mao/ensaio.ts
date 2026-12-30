@@ -2,9 +2,11 @@
 // que o CI, o autoteste e o `npm run dev` usam. Nada aqui toca a máquina.
 import type { Conferida, MaoDaAtualizacao, Modo } from "@novasce/atualizar";
 import { ArquivosNaMemoria, type RespostaDaAjuda } from "@novasce/pastas";
+import type { MaoDosRegistros } from "@novasce/relatorio";
 import type { Processo, Sinal } from "@novasce/sessoes";
 import type { Pedido, Resposta } from "@novasce/tenancy";
 import { quadroDeEnsaio, type QuadroDeEnsaio } from "./quadro-de-ensaio";
+import { registrosDeEnsaio } from "./registros-de-ensaio";
 import type { ItemDaConta, MaoDoHost, PedidoDeTerminal, SaidaDoGit, TerminalAberto, TrocaDoLogin } from "./tipos";
 
 const telas = import.meta.glob<string>("../../../../casos-de-prova/tela/*.txt", { eager: true, import: "default", query: "?raw" });
@@ -274,6 +276,8 @@ export interface Ensaio {
   atualizacao: { modo: Modo | null; instalada: string; conferir: () => Conferida | Promise<Conferida>; baixar: MaoDaAtualizacao["baixar"]; instalar: () => Promise<void>; instalou: number };
   /** As contas do Claude preparadas, na ordem, e o que a mão responde. */
   contas: { preparadas: string[]; responder: (pasta: string) => ItemDaConta[] };
+  /** Os registros das CLIs: sessões inventadas em volta de hoje. */
+  registros: MaoDosRegistros;
   arquivos: ArquivosNaMemoria;
   recentes: string[];
   /** Os endereços abertos no navegador. */
@@ -351,6 +355,7 @@ export function maoDeEnsaio(o: OpcoesDoEnsaio = {}): MaoDeEnsaio {
     atualizacao: { modo: null, instalada: VERSAO_DE_ENSAIO, conferir: () => ({ nada: true }), baixar: async () => ({ ok: true }), instalar: async () => {}, instalou: 0 },
     arquivos: new ArquivosNaMemoria(o.soEstesArquivos ? { ...o.arquivos } : { ...brainDeEnsaio(), ...o.arquivos }, o.links ?? {}),
     contas: { preparadas: [], responder: () => ["projects", "settings.json", "CLAUDE.md"].map((nome) => ({ nome, estado: "criado" })) },
+    registros: registrosDeEnsaio(Date.now()),
     recentes: [`${BRAIN}`, REPOS[1]],
     abertos: [],
     saiu: false,
@@ -477,6 +482,11 @@ export function maoDeEnsaio(o: OpcoesDoEnsaio = {}): MaoDeEnsaio {
     async prepararConta(pasta) {
       ensaio.contas.preparadas.push(pasta);
       return ensaio.contas.responder(pasta);
+    },
+    registros: {
+      listar: (...a) => ensaio.registros.listar(...a),
+      ler: (...a) => ensaio.registros.ler(...a),
+      uso: (...a) => ensaio.registros.uso(...a),
     },
     baseDoWeb: () => null,
     async abrirNoNavegador(url) {

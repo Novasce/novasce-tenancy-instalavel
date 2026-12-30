@@ -7,6 +7,7 @@ import { join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { Terminal } from "@xterm/headless";
 import { orfaos } from "@novasce/sessoes";
+import { contar, fraseDoCusto, LeituraDoRelatorio, limitesDaConta, periodoDe } from "@novasce/relatorio";
 import { abrirPasta, copiarPrompt, listarParaContinuar } from "@novasce/pastas";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { Bancada, MARCA } from "../src/bancada/bancada";
@@ -413,6 +414,41 @@ describe("a Bancada sobre o ajudante de verdade", () => {
     const daSessao = (await mao.processos.tabela()).filter((p) => p.ambiente?.[MARCA]);
     expect(daSessao.length).toBeGreaterThan(0);
     expect(JSON.stringify(daSessao)).not.toContain("conteudo-reservado");
+  });
+
+  it("o relatório lê os registros das CLIs sem levar conversa nem chave, e não grava nada", async () => {
+    const dia = new Date(2026, 9, 20, 9).getTime();
+    const hora = (min: number) => new Date(dia + min * 60_000).toISOString();
+    const gravar = (p: string, linhas: object[]) => {
+      mkdirSync(resolve(casa, p, ".."), { recursive: true });
+      writeFileSync(join(casa, p), linhas.map((l) => JSON.stringify(l) + "\n").join(""));
+    };
+    const resposta = (min: number, id: string, model: string, saida: number) => ({ type: "assistant", timestamp: hora(min), requestId: id, message: { id, model, content: [{ type: "text", text: "TEXTO-DA-CONVERSA" }], usage: { input_tokens: 0, output_tokens: saida } } });
+    const repo = join(casa, "Brain/repos/oficina");
+    gravar(".claude/projects/-b/s1.jsonl", [{ type: "user", timestamp: hora(0), cwd: repo, message: { role: "user", content: "a chave é CHAVE-DE-MENTIRA" } }, resposta(15, "a", "claude-opus-5", 1_000_000), resposta(30, "b", "modelo-de-exemplo", 5)]);
+    gravar(".codex/sessions/2026/10/20/rollout-1.jsonl", [
+      { timestamp: hora(10), type: "session_meta", payload: { cwd: join(casa, "Brain"), instructions: "TEXTO-DA-CONVERSA" } },
+      { timestamp: hora(20), type: "event_msg", payload: { type: "token_count", rate_limits: { primary: { used_percent: 30, window_minutes: 300, resets_at: 1 }, secondary: null } } },
+    ]);
+    gravar(".gemini/antigravity-cli/history.jsonl", [{ display: "TEXTO-DA-CONVERSA", timestamp: dia, workspace: "/x/cadernos", conversationId: "c1" }]);
+    gravar(".claude.json", [{ oauthAccount: { accountUuid: "ID-DA-CONTA", emailAddress: "lia@exemplo.invalid" }, cachedUsageUtilization: { fetchedAtMs: dia, accountUuid: "ID-DA-CONTA", utilization: { seven_day: { utilization: 82, resets_at: null } } } }]);
+    gravar(".claude-contas/atelie/projects/-c/s2.jsonl", [{ type: "user", timestamp: hora(0), cwd: "/x/atelie" }]);
+    symlinkSync("/etc/hostname", join(casa, ".claude/projects/-b/fora.jsonl"));
+
+    const retrato = () => execFileSync("find", [casa, "-type", "f", "-printf", "%P %s %T@\n"], { encoding: "utf8" }).split("\n").sort();
+    const antes = retrato();
+    const r = new LeituraDoRelatorio(mao.registros, () => dia);
+    const p = periodoDe(dia, "semana");
+    await r.ler([join(casa, ".claude-contas/atelie")], p.inicio);
+    await ate("o uso das contas", () => r.ver().uso);
+    const e = r.ver();
+    expect([e.fase, e.falhas]).toEqual(["pronto", []]);
+    const c = contar(e.sessoes, p, p.fim);
+    expect(c.pastas.map((x) => [x.nome, x.ms / 60_000, fraseDoCusto(x.custo)])).toEqual([["oficina", 30, "a partir de US$ 25"], ["Brain", 10, null], ["cadernos", 5, null], ["atelie", 0, null]]);
+    expect(limitesDaConta(e.uso!.claude[0])?.semana?.usado).toBe(82);
+    expect(e.uso!.codex?.cincoHoras?.usado).toBe(30);
+    for (const x of ["TEXTO-DA-CONVERSA", "CHAVE-DE-MENTIRA", "ID-DA-CONTA", "lia@exemplo.invalid"]) expect(JSON.stringify(e)).not.toContain(x);
+    expect(retrato()).toEqual(antes);
   });
 
   it("a CLI que sai com 127 antes de receber devolve a pasta", async () => {

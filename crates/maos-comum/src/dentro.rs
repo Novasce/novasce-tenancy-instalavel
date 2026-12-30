@@ -257,20 +257,34 @@ fn texto_de(arquivo: File) -> io::Result<Option<String>> {
     Ok(Some(String::from_utf8_lossy(&bytes).into_owned()))
 }
 
+/// O arquivo aberto e conferido dentro da raiz, ou None quando não existe.
+fn abrir(raiz: &Path, caminho: &Path) -> Result<Option<File>, Falha> {
+    let abertos = sistema::abrir_pasta(raiz).and_then(|casa| Ok((casa, sistema::abrir_arquivo(caminho, true)?)));
+    let (casa, arquivo) = match abertos {
+        Err(e) if nao_existe(&e) => return Ok(None),
+        a => a?,
+    };
+    if !sistema::onde_esta(&arquivo)?.starts_with(sistema::onde_esta(&casa)?) {
+        return Err(Falha::Fora);
+    }
+    Ok(Some(arquivo))
+}
+
+/// Para quem lê aos pedaços (os registros das CLIs): fora da raiz é erro.
+pub(crate) fn abrir_para_ler(raiz: &Path, caminho: &Path) -> io::Result<Option<File>> {
+    abrir(raiz, caminho).map_err(|f| match f {
+        Falha::Fora => io::Error::other("leva para fora da pasta"),
+        Falha::Io(e) => e,
+    })
+}
+
 /// O texto, ou None quando o arquivo não existe. Byte inválido vira `U+FFFD`.
 /// O que se confere e o que se lê é o mesmo arquivo aberto.
 pub fn ler(raiz: &str, caminho: &str) -> Result<Dentro<Option<String>>, String> {
     let (r, p) = (absoluto(raiz)?, absoluto(caminho)?);
-    responder(caminho, (|| {
-        let abertos = sistema::abrir_pasta(&r).and_then(|casa| Ok((casa, sistema::abrir_arquivo(&p, true)?)));
-        let (casa, arquivo) = match abertos {
-            Err(e) if nao_existe(&e) => return Ok(None),
-            a => a?,
-        };
-        if !sistema::onde_esta(&arquivo)?.starts_with(sistema::onde_esta(&casa)?) {
-            return Err(Falha::Fora);
-        }
-        Ok(texto_de(arquivo)?)
+    responder(caminho, (|| match abrir(&r, &p)? {
+        None => Ok(None),
+        Some(arquivo) => Ok(texto_de(arquivo)?),
     })())
 }
 

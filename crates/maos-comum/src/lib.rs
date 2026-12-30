@@ -9,6 +9,7 @@ pub mod comandos;
 pub mod conta;
 pub mod dentro;
 pub mod protocolo;
+pub mod registros;
 pub mod servidor;
 pub mod terminal;
 pub mod texto;
