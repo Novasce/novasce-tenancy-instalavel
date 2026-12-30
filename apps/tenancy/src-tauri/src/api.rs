@@ -264,7 +264,9 @@ mod testes {
         // Ninguém ouve nesta porta: ela acabou de fechar.
         let porta = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
         let base = format!("http://127.0.0.1:{porta}");
-        assert_eq!(api(&base).pedir(pedido("GET", format!("{base}/auth/me"), &[], None)).unwrap(), Resposta::Falhou { falha_de_rede: "a conexão falhou" });
+        // O Windows tenta a porta fechada por uns 2 s antes de desistir: o prazo aqui é maior que isso.
+        let paciente = Api::nova(base_valida(&base), "0.0.0", Duration::from_secs(15));
+        assert_eq!(paciente.pedir(pedido("GET", format!("{base}/auth/me"), &[], None)).unwrap(), Resposta::Falhou { falha_de_rede: "a conexão falhou" });
     }
 
     #[test]
