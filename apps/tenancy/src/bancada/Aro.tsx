@@ -17,7 +17,7 @@ const TOKENS: Record<string, string> = {
 export const CORES_DO_GRUPO = [
   { valor: "novasce", rotulo: "Verde-azulado" },
   { valor: "food", rotulo: "Vermelho" },
-  { valor: "legal", rotulo: "Azul" },
+  { valor: "legal", rotulo: "Azul-escuro" },
   { valor: "pessoal", rotulo: "Cinza" },
 ];
 

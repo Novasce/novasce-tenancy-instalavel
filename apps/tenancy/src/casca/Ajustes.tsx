@@ -52,7 +52,7 @@ function ContasDoClaude(p: { escolhas: Escolhas; mudar: (e: Escolhas) => void; b
   return (
     <section className="grupo" data-regiao="contas-do-claude">
       <h2>Contas do Claude</h2>
-      <p className="explica">Cada conta tem a pasta e o login dela, feito na própria CLI, na primeira sessão. Conversas, ajustes, skills e as notas .md são os da conta de sempre, por atalho: o que muda numa, muda em todas. O que a conta já tiver de próprio fica.</p>
+      <p className="explica">Cada conta tem a pasta e o login dela, feito na própria CLI, na primeira sessão. Conversas, ajustes, skills e as notas .md são os da conta de sempre, por atalho: o que muda numa, muda em todas. O que a conta já tiver de próprio fica. Os servidores MCP não vão junto, porque podem levar chave: cadastre na conta nova os que usar.</p>
       <ul className="lista-de-regras">
         <li className="linha-de-conta">
           <span>A de sempre</span>
