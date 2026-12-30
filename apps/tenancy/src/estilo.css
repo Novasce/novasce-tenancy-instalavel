@@ -186,7 +186,7 @@ button:disabled {
 
 .sessoes {
   display: grid;
-  grid-template-rows: 24px 30px 30px minmax(0, 1fr) 36px;
+  grid-template-rows: 24px 30px 30px 30px minmax(0, 1fr) 36px;
   position: relative;
   gap: 2px;
   padding: 0 8px 8px;
@@ -2198,4 +2198,226 @@ button:disabled {
   height: 60px;
   padding: 8px 10px;
   resize: none;
+}
+
+/* O Relatório: cada área tem a altura dela; período, leitura e falha só trocam o que está dentro. */
+.relatorio > * {
+  max-width: 1000px;
+}
+
+.relatorio h1,
+.relatorio ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.relatorio h2 {
+  height: 24px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.relatorio .numero {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.relatorio-topo {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  height: 40px;
+}
+
+.relatorio-quando {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 260px) 28px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.relatorio-periodo {
+  display: grid;
+  text-align: center;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.relatorio .seta {
+  padding: 0;
+}
+
+.relatorio-frase {
+  height: 44px;
+  padding-top: 12px;
+  font-size: 14px;
+  overflow: hidden;
+}
+
+.relatorio-lado-a-lado {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.cartao-do-relatorio {
+  min-height: 212px;
+  padding: 14px 16px;
+  border: 1px solid var(--nv-linha);
+  border-radius: var(--nv-raio-cartao);
+  background: var(--nv-cartao);
+}
+
+.cartao-do-relatorio p {
+  line-height: 18px;
+  margin-top: 6px;
+}
+
+.relatorio-valor {
+  display: block;
+  height: 30px;
+  line-height: 30px;
+  font-size: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.relatorio-falta {
+  display: -webkit-box;
+  height: 36px;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--nv-alerta);
+}
+
+.relatorio-nome {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.conta-do-relatorio {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: 18px 6px 18px;
+  align-items: center;
+  gap: 3px 12px;
+  height: 56px;
+}
+
+.conta-do-relatorio .barra,
+.conta-do-relatorio .explica {
+  grid-column: 1 / -1;
+}
+
+.conta-do-relatorio .explica {
+  font-size: 12px;
+}
+
+.relatorio .barra {
+  height: 6px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--nv-linha);
+}
+
+.relatorio .barra > span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--nv-acento);
+}
+
+.conta-do-relatorio[data-atencao] .barra > span {
+  background: var(--nv-alerta);
+}
+
+.conta-do-relatorio[data-atencao] .numero {
+  color: var(--nv-alerta);
+}
+
+.relatorio-corpo {
+  height: 560px;
+  margin-top: 20px;
+}
+
+.relatorio-pastas {
+  height: 236px;
+}
+
+.relatorio-sessoes {
+  height: 324px;
+}
+
+.relatorio-sessoes > ul {
+  height: 300px;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+.relatorio-sessoes > ul:focus-visible {
+  outline: 2px solid var(--nv-acento);
+  outline-offset: -2px;
+}
+
+.pasta-do-relatorio,
+.sessao-do-relatorio {
+  display: grid;
+  align-items: center;
+  gap: 12px;
+  height: 30px;
+  border-top: 1px solid var(--nv-linha);
+}
+
+.pasta-do-relatorio {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) 72px 88px 140px;
+}
+
+.sessao-do-relatorio {
+  grid-template-columns: 82px minmax(0, 1fr) 58px minmax(0, 1.6fr) 72px 128px;
+}
+
+.sessao-do-relatorio > .numero:first-child {
+  text-align: left;
+}
+
+.trechos {
+  position: relative;
+  height: 10px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--nv-linha);
+}
+
+.trecho {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  min-width: 2px;
+  border-radius: 2px;
+  background: var(--nv-acento);
+}
+
+.relatorio-pe {
+  height: 40px;
+  padding-top: 12px;
+}
+
+.relatorio-fora {
+  height: 200px;
+  overflow: auto;
+}
+
+.relatorio-fora li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  height: 26px;
+  align-items: center;
 }

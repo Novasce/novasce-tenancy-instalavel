@@ -207,6 +207,11 @@ export async function maoDoHost(ponte: PonteDaMao, janela: JanelaDoApp, aoCair: 
       ajuda: (nome) => cli(nome, ["--help"]),
     },
     prepararConta: (pasta) => ponte.pedir<ItemDaConta[]>({ op: "preparar-conta", pasta }),
+    registros: {
+      listar: (contas, desde) => ponte.pedir({ op: "registros-listar", contas, desde }),
+      ler: (contas, arquivos) => ponte.pedir({ op: "registros-ler", contas, arquivos }),
+      uso: (contas) => ponte.pedir({ op: "uso-das-contas", contas }),
+    },
     atualizacao,
     baseDoWeb: () => null,
     ...janela,

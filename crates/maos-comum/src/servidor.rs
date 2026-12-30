@@ -17,7 +17,7 @@ use serde_json::{json, Value};
 use crate::protocolo::{Aberto, Alvo, DoApp, Encerramento, Evento, Lugar, Pedido, PedidoDeTerminal, Processo, Recusa, Sinal};
 use crate::terminal::{tamanho, Credito, Pseudoterminal};
 use crate::texto::Decodificador;
-use crate::{arquivos, comandos, conta, dentro};
+use crate::{arquivos, comandos, conta, dentro, registros};
 
 /// O que muda de um sistema para o outro.
 pub trait Sistema: Send + Sync + 'static {
@@ -133,6 +133,9 @@ impl<S: Sistema> Servidor<S> {
             Pedido::ApagarDentro { raiz, caminho } => ok(dentro::apagar(&raiz, &caminho)?),
             Pedido::MoverDentro { raiz, origem, destino } => ok(dentro::mover(&raiz, &origem, &destino)?),
             Pedido::PrepararConta { pasta } => ok(conta::preparar(&arquivos::do_sistema(&self.sistema.lugar().home), &pasta)?),
+            Pedido::RegistrosListar { contas, desde } => ok(registros::listar(&self.sistema.lugar().home, &contas, desde)),
+            Pedido::RegistrosLer { contas, arquivos } => ok(registros::ler(&self.sistema.lugar().home, &contas, arquivos)?),
+            Pedido::UsoDasContas { contas } => ok(registros::uso(&self.sistema.lugar().home, &contas)),
             Pedido::CofreLer => ok(self.sistema.cofre_ler()?),
             Pedido::CofreGravar { valor } => ok(self.sistema.cofre_gravar(&valor.0)?),
             Pedido::CofreApagar => ok(self.sistema.cofre_apagar()?),

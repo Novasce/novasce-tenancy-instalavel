@@ -6,10 +6,12 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
+use crate::registros::ParaLer;
+
 /// Sobe quando um pedido ou um evento muda de forma, ou quando nasce um pedido.
 /// O app só usa um ajudante que responda o mesmo número (o da imagem do sistema
 /// pode estar atrás).
-pub const PROTOCOLO: u32 = 4;
+pub const PROTOCOLO: u32 = 5;
 
 /// A marca que o app põe em toda sessão. Do ambiente só ela é lida.
 pub const MARCA: &str = "TENANCY_SESSAO";
@@ -90,6 +92,14 @@ pub enum Pedido {
     MoverDentro { raiz: String, origem: String, destino: String },
     /// A pasta de uma conta do Claude, relativa à casa: criar e ligar o que falta (ver `conta`).
     PrepararConta { pasta: String },
+    // O Relatório (ver `registros`): só os campos da conta, nunca o texto das conversas.
+    // `contas` são as pastas das outras contas do Claude; a de sempre vai sozinha.
+    /// Os registros em que se mexeu de `desde` (milissegundos) em diante.
+    RegistrosListar { contas: Vec<String>, desde: i64 },
+    /// O resumo de cada um, de onde a leitura anterior parou.
+    RegistrosLer { contas: Vec<String>, arquivos: Vec<ParaLer> },
+    /// Quanto do limite de cada conta já foi.
+    UsoDasContas { contas: Vec<String> },
     // A chave de acesso da conta, no cofre do sistema. Só a do app: não existe
     // pedido que leia outra conta do cofre (o login do Novasce OS fica fora).
     CofreLer,

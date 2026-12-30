@@ -14,6 +14,7 @@ import { preferenciasNaMemoria, type Escolhas, type Tema } from "../casca/prefer
 import { Atualizacao, type Conferida, type MaoDaAtualizacao } from "@novasce/atualizar";
 import { Conta, type Pedido, type Resposta } from "@novasce/tenancy";
 import { maoDeEnsaio, novoQuadroDeEnsaio, servidorDeEnsaio } from "../mao/ensaio";
+import { registrosDeEnsaio } from "../mao/registros-de-ensaio";
 
 export function roteiroDoAutoteste() {
   return {
@@ -23,7 +24,7 @@ export function roteiroDoAutoteste() {
     ],
     escalas: [1, 1.25],
     temas: ["claro", "escuro"] as Tema[],
-    paginas: ["agora", "quadro", "agentes", "conta", "ajustes", "bancada", "nova-sessao", "para-continuar", "fora-da-main"],
+    paginas: ["agora", "quadro", "agentes", "conta", "ajustes", "bancada", "nova-sessao", "para-continuar", "fora-da-main", "relatorio"],
     estados: ["abrindo", "trabalhando", "livre", "pediu-permissao", "terminou", "parada", "sem-resposta", "encerrada"] as EstadoDaSessao[],
     estadosDaTela: [...ESTADOS_DA_TELA],
     sessoesNaLista: 300,
@@ -115,9 +116,10 @@ export async function rodarAutoteste(o: Opcoes): Promise<SaidaDoAutoteste> {
     "nova-sessao": "Nova sessão",
     "para-continuar": "Para continuar",
     "fora-da-main": "Trabalho fora da main",
+    relatorio: "Relatório",
   };
   for (const p of r.paginas) await medir(lateral, `pagina: ${p}`, () => flushSync(() => botao(app.raiz, rotulos[p])?.click()));
-  for (const nome of ["Agora", "Quadro", "Agentes", "Sessões", "Ajustes", "Para continuar", "Trabalho fora da main", "Nova sessão"]) {
+  for (const nome of ["Agora", "Quadro", "Agentes", "Sessões", "Ajustes", "Para continuar", "Trabalho fora da main", "Relatório", "Nova sessão"]) {
     await medir(lateral, `foco: ${nome}`, () => botao(app.raiz, nome)?.focus());
   }
 
@@ -424,6 +426,56 @@ export async function rodarAutoteste(o: Opcoes): Promise<SaidaDoAutoteste> {
   await esperar();
   await naTela("a folha com um grupo", preencher("grupo", "Ateliê"));
   comEles.desmontar();
+
+  // O Relatório: cada período e cada estado no mesmo lugar, com duas contas e um arquivo que não abre.
+  const lendo = maoDeEnsaio();
+  const inteiro = registrosDeEnsaio(as14);
+  let soltarLeitura = () => {};
+  const leituraPresa = new Promise<void>((f) => (soltarLeitura = f));
+  lendo.ensaio.registros = { ...inteiro, ler: async (...a) => (await leituraPresa, inteiro.ler(...a)) };
+  const doRelatorio = await montarApp(new Bancada(lendo, () => as14, undefined, async () => {}), o, new Conta(lendo.conta), undefined, { contasDoClaude: [{ nome: "Ateliê", pasta: "/home/lia/.claude-contas/atelie" }] });
+  const noRelatorio = (nome: string, fazer: () => void | Promise<void>) =>
+    medir(() => doRelatorio.raiz, `relatório: ${nome}`, async () => {
+      await fazer();
+      await assentar();
+    });
+  const tocar = (nome: string) => () => {
+    const b = botao(doRelatorio.raiz, nome);
+    if (!b) throw new Error(`o Relatório não tem o botão ${nome}`);
+    flushSync(() => b.click());
+  };
+  tocar("Relatório")();
+  await assentar();
+  await esperar();
+  if (!doRelatorio.raiz.querySelector("[data-estado=carregando]")) throw new Error("o Relatório não mostrou a leitura");
+  // Trocar um estado pela lista tira o cartão do estado: o que se mede são as áreas da página, que ficam.
+  const cadaParte = () => ["topo", "frase", "contas", "custo", "corpo", "pe", "fora"].map((x) => doRelatorio.raiz.querySelector<HTMLElement>(`[data-regiao=relatorio-${x}]`)!);
+  const pelasPartes = async (nome: string, sinal: string, fazer: () => void) => {
+    const antes = cadaParte().map((x) => x.getBoundingClientRect());
+    fazer();
+    await assentar();
+    await esperar();
+    if (!doRelatorio.raiz.querySelector(sinal)) throw new Error(`o Relatório não chegou a: ${nome}`);
+    const mexeu = cadaParte().map((x, i) => {
+      const [a, d] = [antes[i], x.getBoundingClientRect()];
+      return { nome: x.dataset.regiao!, px: Math.max(Math.abs(a.x - d.x), Math.abs(a.y - d.y), Math.abs(a.width - d.width), Math.abs(a.height - d.height)) };
+    });
+    acoes.push({ nome: `relatório: ${nome}`, maior: Math.max(...mexeu.map((m) => m.px)), mexeram: mexeu.filter((m) => m.px > 0).map((m) => m.nome), rolagemMudou: false });
+  };
+  await pelasPartes("a leitura acaba", ".sessao-do-relatorio", () => soltarLeitura());
+  for (const nome of ["Semana", "Mês", "Hoje", "Ler de novo"]) await noRelatorio(nome, tocar(nome));
+  await noRelatorio("foco: Período anterior", () => botao(doRelatorio.raiz, "Período anterior")?.focus({ preventScroll: true }));
+  const comFalha = { ...inteiro, listar: async (c: string[], d: number) => ({ ...(await inteiro.listar(c, d)), falhas: Array.from({ length: 12 }, (_, i) => ({ caminho: `/home/lia/.claude/projects/exemplo/fechado-${i}.jsonl`, motivo: "sem permissão para ler" })) }) };
+  lendo.ensaio.registros = comFalha;
+  await noRelatorio("arquivos que não abrem", tocar("Ler de novo"));
+  const semLista = (nome: string, listar: typeof inteiro.listar) =>
+    pelasPartes(nome, `[data-estado=${nome}]`, () => {
+      lendo.ensaio.registros = { ...inteiro, listar };
+      tocar("Ler de novo")();
+    });
+  await semLista("erro", async () => Promise.reject(new Error("a mão caiu")));
+  await semLista("vazio", async () => ({ arquivos: [], falhas: [] }));
+  doRelatorio.desmontar();
 
   const area = document.createElement("div");
   area.style.cssText = "position:fixed;left:0;top:0;width:600px;height:300px";

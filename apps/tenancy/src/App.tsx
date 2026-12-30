@@ -2,6 +2,7 @@ import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { LeituraDoAgora } from "@novasce/agora";
 import { Atualizacao, CONFERIR_A_CADA_MS, faixaDe } from "@novasce/atualizar";
 import { CartoesAbertos, LeituraDoQuadro } from "@novasce/quadro";
+import { LeituraDoRelatorio } from "@novasce/relatorio";
 import { Conta } from "@novasce/tenancy";
 import { Bancada } from "./bancada/bancada";
 import { FolhaNova } from "./bancada/folha-nova";
@@ -27,6 +28,7 @@ import { PaginaDoAgora } from "./agora/pagina";
 import type { Passada } from "./agora/uma";
 import { abrirAgentes } from "./ponte";
 import { PaginaDoQuadro, type LugarNoQuadro } from "./quadro/pagina";
+import { PaginaDoRelatorio } from "./relatorio/pagina";
 import { FaixaDaVersao, FaixaDeAtualizar, impactoDaAtualizacao, mesmoImpacto, type Impacto } from "./casca/atualizar";
 import { EstadoDaTela } from "./casca/estado";
 import { FaixaDaSessaoVencida, PaginaDaConta } from "./conta/pagina";
@@ -67,6 +69,7 @@ export function App(p: {
   const leitura = useMemo(() => new LeituraDoAgora((rota, linha) => conta.pedir("GET", rota, undefined, linha), () => bancada.agora()), [conta, bancada]);
   const quadro = useMemo(() => new LeituraDoQuadro((rota, linha) => conta.pedir("GET", rota, undefined, linha), () => bancada.agora()), [conta, bancada]);
   const abertos = useMemo(() => new CartoesAbertos((...a) => conta.pedir(...a), () => bancada.agora(), () => void quadro.reler()), [conta, bancada, quadro]);
+  const relatorio = useMemo(() => new LeituraDoRelatorio(p.mao.registros, () => bancada.agora()), [p.mao, bancada]);
   const [noQuadro, setNoQuadro] = useState<LugarNoQuadro>({ aba: "cartoes", cartao: null });
   const [passada, setPassada] = useState<Passada | null>(null);
   const [vencidaDepois, setVencidaDepois] = useState(false);
@@ -384,6 +387,8 @@ export function App(p: {
           <ParaContinuar bancada={bancada} aberta={irPara} entregar={(...a) => telas.entregar(...a)} />
         ) : atual === "fora-da-main" ? (
           <TelaForaDaMain bancada={bancada} lista={foraDaMain} atualizar={atualizarForaDaMain} />
+        ) : atual === "relatorio" ? (
+          <PaginaDoRelatorio leitura={relatorio} contas={escolhas.contasDoClaude} agora={() => bancada.agora()} semRelogio={p.semRelogio} />
         ) : atual === "bancada" ? (
           <TelaDaSessao bancada={bancada} telas={telas} ativa={(ativa && bancada.sessao(ativa) ? ativa : bancada.sessoes()[0]?.id) ?? null} ir={irPara} escuro={escuro} />
         ) : (

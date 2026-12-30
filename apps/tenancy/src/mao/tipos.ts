@@ -3,6 +3,7 @@
 // pelo ajudante); a de ensaio, com dados fictícios, é a do CI.
 import type { MaoDaAtualizacao } from "@novasce/atualizar";
 import type { Arquivos, RespostaDaAjuda } from "@novasce/pastas";
+import type { MaoDosRegistros } from "@novasce/relatorio";
 import type { Processo, Sinal } from "@novasce/sessoes";
 import type { CofreDaSessao, Http } from "@novasce/tenancy";
 
@@ -126,6 +127,8 @@ export interface MaoDoHost {
   cli: MaoDasClis;
   /** Cria a pasta de uma conta do Claude (relativa à casa) e liga o que falta. Nunca lê nem copia o login. */
   prepararConta(pasta: string): Promise<ItemDaConta[]>;
+  /** O que as CLIs já gravaram: horas, pasta, tokens e limite. Nunca o texto de uma conversa. */
+  registros: MaoDosRegistros;
   /** A base do Tenancy web, herdada do OS (o mesmo endereço do Começar); null no ensaio. */
   baseDoWeb(): string | null;
   /** Abre um endereço no navegador do sistema (o PR, um link de fora). */

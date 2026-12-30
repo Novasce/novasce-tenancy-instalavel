@@ -17,6 +17,7 @@
     "@novasce/listas": "*",
     "@novasce/pastas": "*",
     "@novasce/quadro": "*",
+    "@novasce/relatorio": "*",
     "@novasce/sessoes": "*",
     "@novasce/tenancy": "*",
     "@tauri-apps/api": "^2.6.0",
