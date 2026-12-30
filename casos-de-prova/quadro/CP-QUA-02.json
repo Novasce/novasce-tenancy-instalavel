@@ -1,0 +1,41 @@
+{
+  "id": "CP-QUA-02",
+  "contrato": "quadro",
+  "familia": "api",
+  "regra": "A vista que abre sempre decide o recorte; a guardada ganha da pronta com o mesmo recorte; a ordem das chaves não conta",
+  "relogio": "2026-11-12T09:00:00-03:00",
+  "fuso": "America/Maceio",
+  "entrada": {
+    "resposta": "{\"data\": {\"prontas\": [{\"chave\": \"tudo\", \"nome\": \"Tudo\", \"filtros\": {}}, {\"chave\": \"meus\", \"nome\": \"Meus cartões\", \"filtros\": {\"pessoa\": \"eu\"}}, {\"chave\": \"atrasados\", \"nome\": \"Atrasados\", \"filtros\": {\"prazo\": \"atrasados\"}}, {\"chave\": \"sem-responsavel\", \"nome\": \"Sem responsável\", \"filtros\": {\"pessoa\": \"ninguem\"}}], \"guardadas\": [{\"id\": \"v-1\", \"nome\": \"Bugs atrasados\", \"filtros\": {\"tipo\": \"BUG\", \"prazo\": \"atrasados\"}, \"abreSempre\": true}, {\"id\": \"v-2\", \"nome\": \"O que é meu\", \"filtros\": {\"pessoa\": \"eu\"}, \"abreSempre\": false}], \"abreSempre\": \"v-1\"}, \"message\": \"ok\"}",
+    "recortes": [
+      {
+        "prazo": "atrasados",
+        "tipo": "BUG"
+      },
+      {
+        "prazo": "atrasados"
+      },
+      {},
+      {
+        "pessoa": "eu"
+      },
+      {
+        "tipo": "BUG"
+      }
+    ]
+  },
+  "esperado": {
+    "abre": {
+      "tipo": "BUG",
+      "prazo": "atrasados"
+    },
+    "nomes": [
+      "Bugs atrasados",
+      "Atrasados",
+      "Tudo",
+      "O que é meu",
+      null
+    ]
+  },
+  "mac": "pendente: o teste do Mac ainda não lê os casos CP-QUA; a mesma regra passa em QuadroTests"
+}

@@ -3,6 +3,7 @@
 import { ArquivosNaMemoria, type RespostaDaAjuda } from "@novasce/pastas";
 import type { Processo, Sinal } from "@novasce/sessoes";
 import type { Pedido, Resposta } from "@novasce/tenancy";
+import { quadroDeEnsaio, type QuadroDeEnsaio } from "./quadro-de-ensaio";
 import type { MaoDoHost, PedidoDeTerminal, SaidaDoGit, TerminalAberto, TrocaDoLogin } from "./tipos";
 
 const telas = import.meta.glob<string>("../../../../casos-de-prova/tela/*.txt", { eager: true, import: "default", query: "?raw" });
@@ -170,7 +171,10 @@ export function agoraDeEnsaio(agora: number): Record<string, unknown> {
         },
       ],
     },
-    "/tasks": [cartao("t-1", "Página de contato", "LOJA", "REVIEW"), cartao("t-2", "Fotos da vitrine", "LOJA", "REVIEW")],
+    "/tasks": [
+      { ...cartao("t-1", "Página de contato", "LOJA", "REVIEW"), assigneeId: "p-rui", reviewProof: "https://codigo.exemplo.invalid/loja/site/pull/8", reviewSentOrigem: "IA" },
+      { ...cartao("t-2", "Fotos da vitrine", "LOJA", "REVIEW"), assigneeId: "p-rui" },
+    ],
     "/tasks/review/blocos": {
       devolvidos: [{ task: cartao("t-3", "Etiqueta da peça B", "ATELIE", "FAZENDO", { id: PESSOA_DE_ENSAIO.id, name: PESSOA_DE_ENSAIO.name }), quando: as("08:20"), quem: { id: "p-ana", name: "Ana Luz" }, orientacao: "Troque o tamanho da letra e mande de novo." }],
       aceitas: [],
@@ -183,8 +187,11 @@ export function agoraDeEnsaio(agora: number): Record<string, unknown> {
   };
 }
 
-/** A API de mentira: as rotas da conta e as que o Agora lê. */
-export function servidorDeEnsaio(p: Pedido, agora = Date.now()): Resposta {
+/** Um quadro que lembra o que gravaram nele, para passar ao `servidorDeEnsaio`. */
+export const novoQuadroDeEnsaio = (agora = Date.now()): QuadroDeEnsaio => quadroDeEnsaio(agora, agoraDeEnsaio(agora)["/tasks"] as unknown[]);
+
+/** A API de mentira: as rotas da conta, as que o Agora lê e o Quadro. Sem `quadro`, cada pedido vê um novo. */
+export function servidorDeEnsaio(p: Pedido, agora = Date.now(), quadro?: QuadroDeEnsaio): Resposta {
   const ok = (data: unknown): Resposta => ({ status: 200, corpo: JSON.stringify({ data, message: "ok" }) });
   switch (`${p.metodo} ${p.url.slice(API_DE_ENSAIO.length)}`) {
     case "POST /auth/login":
@@ -194,6 +201,8 @@ export function servidorDeEnsaio(p: Pedido, agora = Date.now()): Resposta {
     case "GET /lines/minhas":
       return ok(PESSOA_DE_ENSAIO.linhas);
     default: {
+      const doQuadro = (quadro ?? novoQuadroDeEnsaio(agora))(p, p.url.slice(API_DE_ENSAIO.length));
+      if (doQuadro) return doQuadro;
       const doAgora = agoraDeEnsaio(agora);
       const rota = p.url.slice(API_DE_ENSAIO.length).split("?")[0];
       return p.metodo === "GET" && Object.hasOwn(doAgora, rota) ? ok(doAgora[rota]) : { status: 404, corpo: '{"message":"Not Found"}' };
@@ -283,6 +292,7 @@ export function maoDeEnsaio(o: OpcoesDoEnsaio = {}): MaoDeEnsaio {
   const terminais = new Map<string, TerminalDeEnsaio>();
   let proximoPid = 1000;
   let proximoId = 1;
+  let quadro: QuadroDeEnsaio | undefined;
   const reposIniciais = o.repos ?? [repoNovo("atelie-api"), repoNovo("atelie-site"), repoNovo("cadernos", { remoto: null })];
   const ensaio: Ensaio = {
     sinais: [],
@@ -318,7 +328,7 @@ export function maoDeEnsaio(o: OpcoesDoEnsaio = {}): MaoDeEnsaio {
     repos: Object.fromEntries(reposIniciais.map((r) => [r.pasta, r])),
     clis: { ...CLIS_DE_ENSAIO, ...o.clis },
     telaInicial: { claude: telaDeEnsaio("CP-TEL-01.txt") },
-    conta: { guardada: o.semConta ? null : chaveDeEnsaio(), responder: (p) => servidorDeEnsaio(p), pedidos: [] },
+    conta: { guardada: o.semConta ? null : chaveDeEnsaio(), responder: (p) => servidorDeEnsaio(p, undefined, (quadro ??= novoQuadroDeEnsaio())), pedidos: [] },
     login: { tem: true, troca: { codigo: "codigo-de-ensaio", validoAte: "2026-10-28T12:01:00Z" } },
     gits: [],
     arquivos: new ArquivosNaMemoria(o.soEstesArquivos ? { ...o.arquivos } : { ...brainDeEnsaio(), ...o.arquivos }, o.links ?? {}),

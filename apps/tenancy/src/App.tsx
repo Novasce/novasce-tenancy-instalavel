@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { LeituraDoAgora } from "@novasce/agora";
+import { CartoesAbertos, LeituraDoQuadro } from "@novasce/quadro";
 import { Conta } from "@novasce/tenancy";
 import { Bancada } from "./bancada/bancada";
 import { FolhaNova } from "./bancada/folha-nova";
@@ -22,6 +23,7 @@ import { PaginaDosAgentes } from "./agentes/pagina";
 import { PaginaDoAgora } from "./agora/pagina";
 import type { Passada } from "./agora/uma";
 import { abrirAgentes } from "./ponte";
+import { PaginaDoQuadro, type LugarNoQuadro } from "./quadro/pagina";
 import { FaixaDeAtualizar, impactoDaAtualizacao, type Impacto } from "./casca/atualizar";
 import { EstadoDaTela } from "./casca/estado";
 import { FaixaDaSessaoVencida, PaginaDaConta } from "./conta/pagina";
@@ -54,6 +56,9 @@ export function App(p: {
   const daConta = useConta(conta);
   // A leitura e a passada moram aqui: sair da página e voltar não perde nenhuma das duas.
   const leitura = useMemo(() => new LeituraDoAgora((rota, linha) => conta.pedir("GET", rota, undefined, linha), () => bancada.agora()), [conta, bancada]);
+  const quadro = useMemo(() => new LeituraDoQuadro((rota, linha) => conta.pedir("GET", rota, undefined, linha), () => bancada.agora()), [conta, bancada]);
+  const abertos = useMemo(() => new CartoesAbertos((...a) => conta.pedir(...a), () => bancada.agora(), () => void quadro.reler()), [conta, bancada, quadro]);
+  const [noQuadro, setNoQuadro] = useState<LugarNoQuadro>({ aba: "cartoes", cartao: null });
   const [passada, setPassada] = useState<Passada | null>(null);
   const [vencidaDepois, setVencidaDepois] = useState(false);
   const [escolhas, setEscolhas] = useState<Escolhas>(() => p.preferencias.ler());
@@ -135,6 +140,12 @@ export function App(p: {
     if (quem === null) leitura.limpar();
     setPassada(null);
   }, [quem, daConta.escolha, leitura]);
+  // O Quadro também: outra pessoa não herda cartão, filtro nem rascunho.
+  useEffect(() => {
+    quadro.so(quem);
+    abertos.limpar();
+    setNoQuadro({ aba: "cartoes", cartao: null });
+  }, [quem, quadro, abertos]);
 
   useEffect(() => {
     const versaoNova = (e: Event) => {
@@ -263,7 +274,7 @@ export function App(p: {
   }, [escolhas.modoAvancado]);
 
   const sessoesVisiveis = escolhas.modoAvancado;
-  const atual: Pagina = !sessoesVisiveis && !["agora", "agentes", "ajustes", "conta"].includes(pagina) ? "agora" : pagina;
+  const atual: Pagina = !sessoesVisiveis && !["agora", "quadro", "agentes", "ajustes", "conta"].includes(pagina) ? "agora" : pagina;
 
   return (
     <div className="janela">
@@ -295,6 +306,8 @@ export function App(p: {
             entrar={() => setPagina("conta")}
             semRelogio={p.semRelogio}
           />
+        ) : atual === "quadro" ? (
+          <PaginaDoQuadro conta={conta} leitura={quadro} abertos={abertos} bancada={bancada} lugar={noQuadro} ir={setNoQuadro} entrar={() => setPagina("conta")} semRelogio={p.semRelogio} />
         ) : atual === "agentes" ? (
           <PaginaDosAgentes estado={agentes} trazer={() => void abrirJanela("")} tentar={() => void entrarNosAgentes()} />
         ) : atual === "nova-sessao" ? (

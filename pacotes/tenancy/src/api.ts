@@ -60,8 +60,8 @@ export function classificar(r: Resposta, autenticada: boolean): Resultado {
 /** As rotas que dependem da linha escolhida levam o cabeçalho X-Linha; as outras, nunca. */
 export function rotaPorLinha(metodo: Metodo, rota: string): boolean {
   const caminho = rota.split("?")[0];
-  const porLinha = ["/tasks", "/products", "/dashboard/meu-dia/veredito"];
-  if (metodo === "GET" && (porLinha.includes(caminho) || /^\/tasks\/[^/]+$/.test(caminho))) return true;
+  const porLinha = ["/tasks", "/tasks/review/blocos", "/products", "/dashboard/meu-dia/veredito"];
+  if (metodo === "GET" && (porLinha.includes(caminho) || /^\/tasks\/[^/]+(\/movimentos)?$/.test(caminho))) return true;
   return (metodo === "GET" || metodo === "POST") && /^\/tasks\/[^/]+\/comments$/.test(caminho);
 }
 

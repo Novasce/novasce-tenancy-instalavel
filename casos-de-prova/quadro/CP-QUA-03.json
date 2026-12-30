@@ -1,0 +1,56 @@
+{
+  "id": "CP-QUA-03",
+  "contrato": "quadro",
+  "familia": "api",
+  "regra": "A lista e a Review: do time é o que outra pessoa levou; anexo é prova; o prazo é o dia do texto, e o de hoje não está atrasado",
+  "relogio": "2026-11-12T09:00:00-03:00",
+  "fuso": "America/Maceio",
+  "entrada": {
+    "euId": "p-lia",
+    "hoje": "2026-11-12",
+    "resposta": "{\"data\": [{\"id\": \"a1\", \"title\": \"Peça a1\", \"kind\": \"TAREFA\", \"status\": \"REVIEW\", \"archived\": false, \"assigneeId\": \"p-rui\", \"assignee\": {\"id\": \"p-rui\", \"name\": \"Rui Prado\"}, \"labels\": [], \"dueAt\": null, \"reviewProof\": \"https://codigo.exemplo.invalid/casa/peca/pull/8\", \"_count\": {\"attachments\": 0}, \"reviewSentOrigem\": \"IA\"}, {\"id\": \"a2\", \"title\": \"Peça a2\", \"kind\": \"BUG\", \"status\": \"REVIEW\", \"archived\": false, \"assigneeId\": null, \"assignee\": null, \"labels\": [], \"dueAt\": null, \"reviewProof\": null, \"_count\": {\"attachments\": 0}}, {\"id\": \"a3\", \"title\": \"Peça a3\", \"kind\": \"TAREFA\", \"status\": \"REVIEW\", \"archived\": false, \"assigneeId\": \"p-lia\", \"assignee\": {\"id\": \"p-lia\", \"name\": \"Lia Pereira\"}, \"labels\": [], \"dueAt\": null, \"reviewProof\": null, \"_count\": {\"attachments\": 2}}, {\"id\": \"a4\", \"title\": \"Peça a4\", \"kind\": \"TICKET\", \"status\": \"REVIEW\", \"archived\": false, \"assigneeId\": \"p-rui\", \"assignee\": {\"id\": \"p-rui\", \"name\": \"Rui Prado\"}, \"labels\": [], \"dueAt\": null, \"reviewProof\": null, \"_count\": {\"attachments\": 0}}, {\"id\": \"a5\", \"title\": \"Peça a5\", \"kind\": \"TAREFA\", \"status\": \"FAZENDO\", \"archived\": false, \"assigneeId\": \"p-rui\", \"assignee\": {\"id\": \"p-rui\", \"name\": \"Rui Prado\"}, \"labels\": [], \"dueAt\": \"2026-11-11T12:00:00.000Z\", \"reviewProof\": null, \"_count\": {\"attachments\": 0}}, {\"id\": \"a6\", \"title\": \"Peça a6\", \"kind\": \"TAREFA\", \"status\": \"BACKLOG\", \"archived\": false, \"assigneeId\": null, \"assignee\": null, \"labels\": [], \"dueAt\": \"2026-11-12T12:00:00.000Z\", \"reviewProof\": null, \"_count\": {\"attachments\": 0}}, {\"id\": \"a7\", \"title\": \"Peça a7\", \"kind\": \"TAREFA\", \"status\": \"REVIEW\", \"archived\": false, \"assigneeId\": \"p-rui\", \"assignee\": {\"id\": \"p-rui\", \"name\": \"Rui Prado\"}, \"labels\": [], \"dueAt\": \"2027-01-05T12:00:00.000Z\", \"reviewProof\": \"Conferi na loja\\n com a Ana\", \"_count\": {\"attachments\": 0}}], \"total\": 252, \"page\": 2, \"pageSize\": 50, \"message\": \"ok\"}"
+  },
+  "esperado": {
+    "faixa": "51 a 57 de 252",
+    "paginas": 6,
+    "doTime": [
+      "a1",
+      "a7"
+    ],
+    "suas": [
+      "a2",
+      "a3"
+    ],
+    "semProva": [
+      "a2",
+      "a4"
+    ],
+    "atrasados": [
+      "a5"
+    ],
+    "provas": [
+      "codigo.exemplo.invalid/…/pull/8",
+      "sem prova",
+      "2 anexos",
+      "sem prova",
+      "sem prova",
+      "sem prova",
+      "Conferi na loja com a Ana"
+    ],
+    "prazos": [
+      "sem prazo",
+      "sem prazo",
+      "sem prazo",
+      "sem prazo",
+      "11/11",
+      "12/11",
+      "05/01/2027"
+    ],
+    "levou": [
+      "levada pela IA de Rui",
+      "sem responsável",
+      "levada por Lia"
+    ]
+  },
+  "mac": "pendente: o teste do Mac ainda não lê os casos CP-QUA; a mesma regra passa em QuadroTests"
+}
