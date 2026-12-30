@@ -1355,3 +1355,325 @@ button:disabled {
   gap: 12px;
   height: 30px;
 }
+
+/* O Agora: alturas fixas em tudo o que troca de conteúdo. */
+.agora {
+  display: grid;
+  grid-template-rows: 46px 40px 76px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 860px);
+  padding-bottom: 0;
+  overflow: hidden;
+}
+
+.agora h1 {
+  margin: 0;
+}
+
+.agora-topo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 16px;
+}
+
+.agora-textos {
+  display: grid;
+  min-width: 0;
+}
+
+.agora-acoes {
+  display: flex;
+  gap: 8px;
+}
+
+.agora-seletor {
+  width: 160px;
+  height: 28px;
+  padding: 0 8px;
+}
+
+.agora-aviso {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 16px;
+  height: 20px;
+  margin: 6px 0;
+  line-height: 20px;
+}
+
+.ligacao {
+  padding: 0 2px;
+  height: 20px;
+  line-height: 18px;
+  color: var(--nv-acento);
+}
+
+.ligacao:hover:not(:disabled) {
+  color: var(--nv-acento-forte);
+}
+
+.agora-dia {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.agora-caixa {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 0 14px;
+  border-radius: var(--nv-raio-cartao);
+  background: var(--nv-cartao);
+  box-shadow: inset 0 0 0 1px var(--nv-linha);
+  line-height: 18px;
+}
+
+.agora-caixa .agora-textos {
+  grid-template-rows: 18px 20px 18px;
+}
+
+/* A lista rola sozinha: o alto da página fica no lugar com qualquer tamanho de lista. */
+.agora-lista {
+  margin-right: -14px;
+  padding: 8px 14px 16px 0;
+  overflow-y: auto;
+}
+
+.agora-lista ul {
+  padding: 0;
+  list-style: none;
+}
+
+.agora-etapa {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 32px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--nv-cinza);
+}
+
+.agora-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 110px 170px;
+  align-items: center;
+  gap: 12px;
+  height: 58px;
+  padding: 0 14px;
+  background: var(--nv-cartao);
+  border: 1px solid var(--nv-linha);
+  border-bottom-width: 0;
+  line-height: 18px;
+}
+
+.agora-item:first-child {
+  border-radius: var(--nv-raio-cartao) var(--nv-raio-cartao) 0 0;
+}
+
+.agora-item:last-child {
+  border-bottom-width: 1px;
+  border-radius: 0 0 var(--nv-raio-cartao) var(--nv-raio-cartao);
+}
+
+.agora-item:only-child {
+  border-radius: var(--nv-raio-cartao);
+}
+
+.agora-linha-do-item {
+  text-align: right;
+}
+
+.agora-fora {
+  min-height: 20px;
+  margin-top: 12px;
+}
+
+.agora-esqueleto {
+  display: grid;
+  gap: 8px;
+  padding-top: 32px;
+}
+
+.agora-esqueleto span {
+  height: 58px;
+  border-radius: var(--nv-raio-cartao);
+  background: var(--nv-linha);
+  opacity: 0.6;
+}
+
+.agora-lista .estado-da-tela {
+  height: 288px;
+}
+
+.agora-fundo {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  padding: 20px 24px;
+}
+
+.uma,
+.fecho {
+  display: grid;
+  width: 640px;
+  max-width: 100%;
+  border-radius: 12px;
+  background: var(--nv-folha);
+  box-shadow: inset 0 0 0 1px var(--nv-linha), 0 8px 28px rgb(0 0 0 / 8%);
+}
+
+.uma {
+  grid-template-rows: 52px minmax(0, 1fr) 44px 36px;
+  height: 430px;
+}
+
+.uma-barra {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--nv-linha);
+}
+
+.uma-passos {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--nv-sutil);
+}
+
+.uma-passos li {
+  width: 20px;
+  text-align: center;
+}
+
+.uma-passos li[data-forma="vez"],
+.uma-passos li[data-forma="feito"] {
+  color: var(--nv-acento);
+}
+
+.uma-corpo {
+  display: grid;
+  grid-template-rows: 20px 60px 40px 80px 36px;
+  align-content: center;
+  gap: 6px;
+  padding: 0 28px;
+  overflow: hidden;
+}
+
+.uma-fim {
+  grid-template-rows: 60px 40px;
+}
+
+.uma-titulo,
+.uma-apoio {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.uma-titulo {
+  margin: 0;
+  font-size: 22px;
+  line-height: 30px;
+  align-self: end;
+}
+
+.uma-apoio {
+  line-height: 20px;
+}
+
+.uma-miolo {
+  align-content: center;
+  display: grid;
+  gap: 4px;
+  padding: 0 14px;
+  border-radius: var(--nv-raio-cartao);
+  background: var(--nv-fundo);
+}
+
+.uma-trava {
+  line-height: 18px;
+  overflow: hidden;
+}
+
+.uma-botoes {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr) 190px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 28px;
+}
+
+.uma-botoes button:nth-child(2) {
+  justify-self: end;
+}
+
+.uma-nota {
+  padding: 6px 28px 0;
+  text-align: center;
+}
+
+.fecho {
+  grid-template-rows: 52px minmax(0, 1fr) 36px 20px 28px;
+  gap: 12px;
+  height: 560px;
+  padding: 20px 24px;
+}
+
+.fecho h1 {
+  margin: 0;
+  font-size: 18px;
+  line-height: 28px;
+}
+
+.fecho-lista {
+  overflow: auto;
+  scrollbar-gutter: stable;
+  border-top: 1px solid var(--nv-linha);
+  border-bottom: 1px solid var(--nv-linha);
+}
+
+.fecho-lista > .explica {
+  padding-top: 14px;
+}
+
+.fecho-lista h2 {
+  height: 32px;
+  font-size: 12px;
+  line-height: 40px;
+  color: var(--nv-cinza);
+}
+
+.fecho-linha {
+  display: grid;
+  grid-template: 20px 18px / 20px minmax(0, 1fr);
+  column-gap: 10px;
+  align-items: center;
+  padding: 6px 0;
+}
+
+.fecho-linha > :first-child {
+  grid-row: 1 / 3;
+  margin: 0;
+}
+
+.fecho-frase {
+  line-height: 18px;
+  overflow: hidden;
+}
+
+.fecho-botoes {
+  display: flex;
+  gap: 8px;
+}
+
+.fecho-botoes button:first-child {
+  margin-right: auto;
+}

@@ -1,0 +1,50 @@
+{
+  "id": "CP-AGO-02",
+  "contrato": "agora",
+  "familia": "api",
+  "regra": "Campo torto cai no padrão sem derrubar o resto; item sem id cai sozinho; item que o app não conhece não vira linha",
+  "relogio": "2026-11-20T08:10:00-03:00",
+  "fuso": "America/Maceio",
+  "entrada": {
+    "resposta": "{\"data\": {\"dia\": 5, \"fechadoEm\": \"2026-11-20T22:30:00Z\", \"itens\": [{\"titulo\": \"sem id\", \"texto\": \"fica: 1\"}, \"lixo\", {\"id\": \"fila\", \"titulo\": 7, \"fechado\": \"sim\", \"texto\": \"  FICA:  1 sem dono.  \"}, {\"id\": \"cartoes\", \"titulo\": \"Meus cartões\", \"texto\": \"fica: 2 vencem hoje\"}, {\"id\": \"missao\", \"titulo\": \"A missão\", \"texto\": \"fica: 1 de 3\"}, {\"id\": \"novidade-do-futuro\", \"titulo\": \"Outra coisa\", \"texto\": \"fica: 9\"}]}, \"message\": \"ok\"}"
+  },
+  "esperado": {
+    "fechadoHoje": true,
+    "linhas": [
+      {
+        "id": "hoje-fila",
+        "tipo": "chamado",
+        "daCasa": false,
+        "titulo": "fila",
+        "apoio": "1 sem dono.",
+        "verbo": "Abrir o Suporte",
+        "endereco": "/support"
+      },
+      {
+        "id": "hoje-cartoes",
+        "tipo": "cartao",
+        "daCasa": false,
+        "titulo": "Meus cartões",
+        "apoio": "2 vencem hoje.",
+        "verbo": "Ver os cartões",
+        "endereco": "/tarefas?pessoa=eu&de=hoje"
+      },
+      {
+        "id": "hoje-missao",
+        "tipo": "cartao",
+        "daCasa": false,
+        "titulo": "A missão",
+        "apoio": "1 de 3.",
+        "verbo": "Abrir o Quadro",
+        "endereco": "/tarefas"
+      }
+    ],
+    "ficam": [
+      "fila",
+      "cartoes",
+      "missao",
+      "novidade-do-futuro"
+    ]
+  },
+  "mac": "pendente: o teste do Mac ainda não lê os casos CP-AGO; a mesma regra passa em AgoraTests e AgendaTests"
+}

@@ -49,6 +49,7 @@ export const FAMILIAS_COMUNS: readonly Familia[] = ["api", "brain", "cli"];
 export const FAMILIA_DO_CONTRATO: Record<string, Familia> = {
   api: "api",
   papel: "api",
+  agora: "api",
   versao: "api",
   vault: "brain",
   espacos: "brain",
@@ -73,6 +74,7 @@ export const FAMILIA_DO_CONTRATO: Record<string, Familia> = {
 export const CONTRATO_DO_PREFIXO: Record<string, string> = {
   "CP-API": "api",
   "CP-PAP": "papel",
+  "CP-AGO": "agora",
   "CP-DIA": "dia",
   "CP-VLT": "vault",
   "CP-ESP": "espacos",

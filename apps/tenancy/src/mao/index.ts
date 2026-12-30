@@ -48,6 +48,7 @@ export async function maoDoApp(): Promise<MaoAberta> {
 async function redeDoApp(): Promise<RedeDoApp> {
   return {
     baseDaApi: await chamar<string | null>("api_base"),
+    baseDoWeb: await chamar<string | null>("web_base"),
     // O Rust que recusa o pedido vale como falta de resposta: a tela nunca fica esperando.
     http: { pedir: (pedido) => chamar<Resposta>("api_pedir", { pedido }).catch(() => ({ falhaDeRede: "o pedido não saiu" })) },
   };

@@ -15,6 +15,7 @@
     "allow-mao-ligar",
     "allow-mao-pedir",
     "allow-api-base",
+    "allow-web-base",
     "allow-api-pedir",
     "allow-banco-ler",
     "allow-banco-gravar"

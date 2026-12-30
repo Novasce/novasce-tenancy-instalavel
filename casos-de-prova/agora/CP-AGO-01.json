@@ -1,0 +1,41 @@
+{
+  "id": "CP-AGO-01",
+  "contrato": "agora",
+  "familia": "api",
+  "regra": "Os itens do GET /hoje/fecho que pedem a pessoa viram as mesmas linhas do Agora, com o verbo e a tela do web; o fechado, o vazio e a espera ficam fora",
+  "relogio": "2026-11-20T08:10:00-03:00",
+  "fuso": "America/Maceio",
+  "entrada": {
+    "resposta": "{\"data\": {\"dia\": \"2026-11-20\", \"fechadoEm\": null, \"passouDoExpediente\": false, \"itens\": [{\"id\": \"espera\", \"titulo\": \"O que espera você\", \"fechado\": false, \"texto\": \"fica: 3 na Review\"}, {\"id\": \"dinheiro\", \"titulo\": \"A fila da semana\", \"fechado\": false, \"texto\": \"fica: 2 vencem hoje\"}, {\"id\": \"chamados\", \"titulo\": \"Os chamados do produto\", \"fechado\": true, \"texto\": \"fechado\"}, {\"id\": \"cartoes\", \"titulo\": \"Meus cartões\", \"fechado\": false, \"texto\": \"fica:\"}, {\"id\": \"funil\", \"titulo\": \"O funil e a régua\", \"fechado\": false, \"texto\": \"fica: 4 leads\"}], \"feito\": [], \"campoNovo\": 1}, \"message\": \"ok\"}"
+  },
+  "esperado": {
+    "fechadoHoje": false,
+    "linhas": [
+      {
+        "id": "hoje-dinheiro",
+        "tipo": "dinheiro",
+        "daCasa": true,
+        "titulo": "A fila da semana",
+        "apoio": "2 vencem hoje.",
+        "verbo": "Abrir a Semana",
+        "endereco": "/financeiro/semana"
+      },
+      {
+        "id": "hoje-funil",
+        "tipo": "chamado",
+        "daCasa": true,
+        "titulo": "O funil e a régua",
+        "apoio": "4 leads.",
+        "verbo": "Abrir o Funil",
+        "endereco": "/comercial/funil"
+      }
+    ],
+    "ficam": [
+      "espera",
+      "dinheiro",
+      "cartoes",
+      "funil"
+    ]
+  },
+  "mac": "pendente: o teste do Mac ainda não lê os casos CP-AGO; a mesma regra passa em AgoraTests e AgendaTests"
+}

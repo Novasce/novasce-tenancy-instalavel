@@ -98,6 +98,7 @@ pub fn run() {
             mao::mao_ligar,
             mao::mao_pedir,
             api::api_base,
+            api::web_base,
             api::api_pedir,
             banco::banco_ler,
             banco::banco_gravar,

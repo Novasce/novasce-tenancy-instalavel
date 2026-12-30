@@ -12,6 +12,7 @@
     "tauri": "tauri"
   },
   "dependencies": {
+    "@novasce/agora": "*",
     "@novasce/listas": "*",
     "@novasce/pastas": "*",
     "@novasce/sessoes": "*",

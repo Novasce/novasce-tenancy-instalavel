@@ -11,8 +11,8 @@ import { Bancada, type EstadoDaSessao } from "../bancada/bancada";
 import type { CriarTerminal } from "../bancada/terminal";
 import { EstadoDaTela, ESTADOS_DA_TELA } from "../casca/estado";
 import { preferenciasNaMemoria, type Tema } from "../casca/preferencias";
-import { Conta, type Resposta } from "@novasce/tenancy";
-import { maoDeEnsaio } from "../mao/ensaio";
+import { Conta, type Pedido, type Resposta } from "@novasce/tenancy";
+import { maoDeEnsaio, servidorDeEnsaio } from "../mao/ensaio";
 
 export function roteiroDoAutoteste() {
   return {
@@ -22,7 +22,7 @@ export function roteiroDoAutoteste() {
     ],
     escalas: [1, 1.25],
     temas: ["claro", "escuro"] as Tema[],
-    paginas: ["agentes", "conta", "ajustes", "bancada", "nova-sessao", "para-continuar", "fora-da-main"],
+    paginas: ["agora", "agentes", "conta", "ajustes", "bancada", "nova-sessao", "para-continuar", "fora-da-main"],
     estados: ["abrindo", "trabalhando", "livre", "pediu-permissao", "terminou", "parada", "sem-resposta", "encerrada"] as EstadoDaSessao[],
     estadosDaTela: [...ESTADOS_DA_TELA],
     sessoesNaLista: 300,
@@ -104,6 +104,7 @@ export async function rodarAutoteste(o: Opcoes): Promise<SaidaDoAutoteste> {
   const lateral = () => app.raiz.querySelector("[data-regiao=lateral]") ?? app.raiz;
   const conteudo = () => app.raiz.querySelector(".conteudo") ?? app.raiz;
   const rotulos: Record<string, string> = {
+    agora: "Agora",
     agentes: "Agentes",
     conta: "Lia Pereira",
     ajustes: "Ajustes",
@@ -113,7 +114,7 @@ export async function rodarAutoteste(o: Opcoes): Promise<SaidaDoAutoteste> {
     "fora-da-main": "Trabalho fora da main",
   };
   for (const p of r.paginas) await medir(lateral, `pagina: ${p}`, () => flushSync(() => botao(app.raiz, rotulos[p])?.click()));
-  for (const nome of ["Agentes", "Sessões", "Ajustes", "Para continuar", "Trabalho fora da main", "Nova sessão"]) {
+  for (const nome of ["Agora", "Agentes", "Sessões", "Ajustes", "Para continuar", "Trabalho fora da main", "Nova sessão"]) {
     await medir(lateral, `foco: ${nome}`, () => botao(app.raiz, nome)?.focus());
   }
 
@@ -174,6 +175,74 @@ export async function rodarAutoteste(o: Opcoes): Promise<SaidaDoAutoteste> {
   await esperar();
   await medir(() => vencida.raiz, "sessão vencida: senha errada", () => outra.entrar("lia@exemplo.invalid", "senha de ensaio"));
   vencida.desmontar();
+
+  // 4. O Agora: de carregando a cheio, sem rede e de volta; os estados sem lista; Uma por vez e Fechar o dia.
+  const as14 = Date.parse("2026-10-28T14:05:00-03:00");
+  const doAgora = async () => {
+    const m = maoDeEnsaio();
+    const b = new Bancada(m, () => as14, undefined, async () => {});
+    const daConta = new Conta(m.conta);
+    let soltar = () => {};
+    const espera = new Promise<void>((f) => (soltar = f));
+    let responde = (p: Pedido): Resposta => servidorDeEnsaio(p, as14);
+    m.ensaio.conta.responder = async (p) => {
+      if (!p.url.endsWith("/auth/me")) await espera;
+      return responde(p);
+    };
+    const tela = await montarApp(b, o, daConta);
+    await daConta.abrir();
+    await esperar();
+    const ler = async (r?: (p: Pedido) => Resposta) => {
+      if (r) responde = r;
+      window.dispatchEvent(new Event("online"));
+      soltar();
+      await assentar();
+    };
+    return { b, tela, ler, daTela: () => tela.raiz.querySelector(".conteudo") ?? tela.raiz };
+  };
+  /** As respostas de ensaio chegam em promessas encadeadas: algumas voltas bastam. */
+  const assentar = async () => {
+    for (let i = 0; i < 5; i++) await new Promise((f) => setTimeout(f, 0));
+  };
+  const cheio = await doAgora();
+  const noAgora = (nome: string, fazer: () => void | Promise<void>) => medir(cheio.daTela, `agora: ${nome}`, fazer);
+  const clicar = (nome: string) => async () => {
+    const b = botao(cheio.tela.raiz, nome);
+    if (!b) throw new Error(`o Agora não tem o botão ${nome}`);
+    flushSync(() => b.click());
+    await assentar();
+  };
+  const trabalhando = await cheio.b.abrir({ programa: "claude", pasta: "/home/lia/Brain", nome: "Peça A" });
+  await esperar();
+  await noAgora("a lista chega", () => cheio.ler());
+  if (!cheio.daTela().querySelector("[data-item=review-LOJA]")) throw new Error("a lista do Agora não chegou");
+  await noAgora("uma sessão pergunta", () => flushSync(() => cheio.b.mudarEstado(trabalhando.id, "pediu-permissao")));
+  await noAgora("sem rede, com o que já leu", () => cheio.ler(() => ({ falhaDeRede: "ensaio" })));
+  await noAgora("a rede volta", () => cheio.ler((p) => servidorDeEnsaio(p, as14)));
+  await noAgora("foco: Fechar o dia", () => botao(cheio.tela.raiz, "Fechar o dia")?.focus());
+  await clicar("Uma por vez")();
+  await esperar();
+  for (const nome of ["Deixar para depois", "Abrir a Semana", "Continuar", "Descartar de hoje", "Deixar para depois"]) await noAgora(`uma por vez: ${nome}`, clicar(nome));
+  await clicar("Sair")();
+  await clicar("Fechar o dia")();
+  await esperar();
+  await noAgora("fechar o dia: o plano", assentar);
+  cheio.tela.desmontar();
+
+  const vazio = await doAgora();
+  const nada = (p: Pedido): Resposta => {
+    const rota = p.url.split("/api/v1")[1].split("?")[0];
+    const dados: Record<string, unknown> = { "/hoje/fecho": { dia: "2026-10-28", itens: [] }, "/tasks": [], "/tasks/review/blocos": { devolvidos: [] } };
+    return rota in dados ? { status: 200, corpo: JSON.stringify({ data: dados[rota], message: "ok" }) } : servidorDeEnsaio(p, as14);
+  };
+  const so = (r: Resposta) => (p: Pedido): Resposta => (p.url.endsWith("/auth/me") ? servidorDeEnsaio(p, as14) : r);
+  for (const [nome, r] of [
+    ["vazio", nada],
+    ["sem rede", so({ falhaDeRede: "ensaio" })],
+    ["erro", so({ status: 500, corpo: "{}" })],
+    ["sem permissão", so({ status: 403, corpo: "{}" })],
+  ] as const) await medir(vazio.daTela, `agora sem lista: ${nome}`, () => vazio.ler(r));
+  vazio.tela.desmontar();
 
   const area = document.createElement("div");
   area.style.cssText = "position:fixed;left:0;top:0;width:600px;height:300px";

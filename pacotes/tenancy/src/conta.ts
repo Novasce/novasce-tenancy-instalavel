@@ -23,6 +23,8 @@ export interface LembrancaDaLinha {
 export interface Pessoa extends Eu {
   nome: string;
   email: string;
+  /** Onde a pessoa aceita entregas, como a API manda: "todas", "nenhuma" ou outro valor. */
+  fechaEmFeito?: string;
 }
 
 export interface EstadoDaConta {
@@ -86,7 +88,7 @@ export function lerLinhas(bruto: unknown): Linha[] {
 export function lerPessoa(bruto: unknown): Pessoa | null {
   const e = objeto(bruto);
   if (!e || typeof e.id !== "string" || typeof e.name !== "string" || typeof e.email !== "string") return null;
-  return { id: e.id, nome: e.name, email: e.email, casaAccess: e.casaAccess === true, linhas: lerLinhas(e.linhas) };
+  return { id: e.id, nome: e.name, email: e.email, casaAccess: e.casaAccess === true, linhas: lerLinhas(e.linhas), ...(typeof e.fechaEmFeito === "string" ? { fechaEmFeito: e.fechaEmFeito } : {}) };
 }
 
 function dados(corpo: string): unknown {
@@ -216,13 +218,14 @@ export class Conta {
 
   /**
    * Um pedido com a conta. Fora do prazo, nada sai; 401 vence a sessão; 403 não
-   * desloga. A linha escolhida vai no X-Linha só nas rotas que dependem dela.
+   * desloga. A linha escolhida vai no X-Linha só nas rotas que dependem dela;
+   * `linha` troca a escolhida por outra só neste pedido.
    */
-  async pedir(metodo: Metodo, rota: string, corpo?: unknown): Promise<Resultado> {
+  async pedir(metodo: Metodo, rota: string, corpo?: unknown, linha: Escolha = this.estado.escolha): Promise<Resultado> {
     await this.conferir();
     const token = this.token;
     if (!token || !this.cliente) return { tipo: this.estado.venceu ? "sessao-vencida" : "sem-sessao" };
-    const r = await this.cliente.pedir(metodo, rota, { linha: this.estado.escolha, corpo });
+    const r = await this.cliente.pedir(metodo, rota, { linha, corpo });
     // A resposta de uma sessão que já saiu não mexe na de agora.
     if (this.token !== token) return { tipo: "sem-sessao" };
     if (r.tipo === "sessao-vencida") await this.vencer();

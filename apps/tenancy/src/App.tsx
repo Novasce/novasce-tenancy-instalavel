@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { LeituraDoAgora } from "@novasce/agora";
 import { Conta } from "@novasce/tenancy";
 import { Bancada } from "./bancada/bancada";
 import { FolhaNova } from "./bancada/folha-nova";
@@ -18,6 +19,8 @@ import { criarTerminalXterm, type CriarTerminal } from "./bancada/terminal";
 import { Ajustes } from "./casca/Ajustes";
 import { enderecoDosAgentes, estadoPelaUrl, type EstadoDosAgentes } from "./agentes/agentes";
 import { PaginaDosAgentes } from "./agentes/pagina";
+import { PaginaDoAgora } from "./agora/pagina";
+import type { Passada } from "./agora/uma";
 import { abrirAgentes } from "./ponte";
 import { FaixaDeAtualizar, impactoDaAtualizacao, type Impacto } from "./casca/atualizar";
 import { EstadoDaTela } from "./casca/estado";
@@ -49,9 +52,12 @@ export function App(p: {
   const bancada = useMemo(() => p.bancada ?? new Bancada(p.mao), [p.bancada, p.mao]);
   const conta = useMemo(() => p.conta ?? new Conta(p.mao.conta), [p.conta, p.mao]);
   const daConta = useConta(conta);
+  // A leitura e a passada moram aqui: sair da página e voltar não perde nenhuma das duas.
+  const leitura = useMemo(() => new LeituraDoAgora((rota, linha) => conta.pedir("GET", rota, undefined, linha), () => bancada.agora()), [conta, bancada]);
+  const [passada, setPassada] = useState<Passada | null>(null);
   const [vencidaDepois, setVencidaDepois] = useState(false);
   const [escolhas, setEscolhas] = useState<Escolhas>(() => p.preferencias.ler());
-  const [pagina, setPagina] = useState<Pagina>("agentes");
+  const [pagina, setPagina] = useState<Pagina>("agora");
   const [ativa, setAtiva] = useState<string | null>(null);
   const escuro = escuroAgora(escolhas.tema);
   bancada.escuro = escuro;
@@ -97,7 +103,7 @@ export function App(p: {
   useEffect(() => {
     void conta.abrir().then(() => {
       const e = conta.ver();
-      if (e.fase === "fora" && !e.venceu && conta.temEndereco) setPagina((atual) => (atual === "agentes" ? "conta" : atual));
+      if (e.fase === "fora" && !e.venceu && conta.temEndereco) setPagina((atual) => (atual === "agora" ? "conta" : atual));
     });
     const voltou = () => {
       if (conta.ver().semRede && conta.ver().fase === "dentro") void conta.atualizar();
@@ -117,6 +123,18 @@ export function App(p: {
   useEffect(() => {
     if (!daConta.venceu) setVencidaDepois(false);
   }, [daConta.venceu]);
+
+  // Quem entra pela tela vai para o Agora. Quem sai não deixa nada do que leu, nem a passada.
+  const faseDeAntes = useRef(daConta.fase);
+  useEffect(() => {
+    if ((faseDeAntes.current === "entrando" || faseDeAntes.current === "fora") && daConta.fase === "dentro") setPagina((atual) => (atual === "conta" ? "agora" : atual));
+    faseDeAntes.current = daConta.fase;
+  }, [daConta.fase]);
+  const quem = daConta.eu?.id ?? null;
+  useEffect(() => {
+    if (quem === null) leitura.limpar();
+    setPassada(null);
+  }, [quem, daConta.escolha, leitura]);
 
   useEffect(() => {
     const versaoNova = (e: Event) => {
@@ -245,7 +263,7 @@ export function App(p: {
   }, [escolhas.modoAvancado]);
 
   const sessoesVisiveis = escolhas.modoAvancado;
-  const atual: Pagina = !sessoesVisiveis && !["agentes", "ajustes", "conta"].includes(pagina) ? "agentes" : pagina;
+  const atual: Pagina = !sessoesVisiveis && !["agora", "agentes", "ajustes", "conta"].includes(pagina) ? "agora" : pagina;
 
   return (
     <div className="janela">
@@ -263,11 +281,24 @@ export function App(p: {
         {atual === "ajustes" ? (
           <Ajustes escolhas={escolhas} mudar={mudar} bancada={bancada} regras={escolhas.modoAvancado ? <RegrasSempre bancada={bancada} /> : null} />
         ) : atual === "conta" ? (
-          <PaginaDaConta conta={conta} agoraNao={() => setPagina("agentes")} />
+          <PaginaDaConta conta={conta} agoraNao={() => setPagina("agora")} />
+        ) : atual === "agora" ? (
+          <PaginaDoAgora
+            conta={conta}
+            leitura={leitura}
+            bancada={bancada}
+            telas={telas}
+            comSessoes={sessoesVisiveis}
+            passada={passada}
+            mudarPassada={setPassada}
+            irParaSessao={irPara}
+            entrar={() => setPagina("conta")}
+            semRelogio={p.semRelogio}
+          />
         ) : atual === "agentes" ? (
           <PaginaDosAgentes estado={agentes} trazer={() => void abrirJanela("")} tentar={() => void entrarNosAgentes()} />
         ) : atual === "nova-sessao" ? (
-          <FolhaNova bancada={bancada} escuro={escuro} contas={escolhas.contasDoClaude} aberta={irPara} cancelar={() => setPagina(ativa ? "bancada" : "agentes")} />
+          <FolhaNova bancada={bancada} escuro={escuro} contas={escolhas.contasDoClaude} aberta={irPara} cancelar={() => setPagina(ativa ? "bancada" : "agora")} />
         ) : atual === "para-continuar" ? (
           <ParaContinuar bancada={bancada} aberta={irPara} entregar={(...a) => telas.entregar(...a)} />
         ) : atual === "fora-da-main" ? (

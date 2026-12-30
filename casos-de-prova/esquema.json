@@ -17,6 +17,7 @@
       "enum": [
         "api",
         "papel",
+        "agora",
         "dia",
         "vault",
         "espacos",

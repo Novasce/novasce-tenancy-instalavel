@@ -4,7 +4,8 @@
 //!
 //! O endereço é configuração, nesta ordem: a variável `TENANCY_API`; o arquivo
 //! `tenancy.json` (`{"api": "https://…"}`) na pasta de configuração da pessoa; e o
-//! que o pacote trouxer, se foi montado com `TENANCY_API` no ambiente.
+//! que o pacote trouxer, se foi montado com `TENANCY_API` no ambiente. O do Tenancy
+//! web, que só se abre no navegador, segue a mesma ordem: `TENANCY_WEB` e `web`.
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -18,7 +19,6 @@ use ureq::http;
 const PRAZO: Duration = Duration::from_secs(20);
 /// Nenhuma resposta da API chega perto disto.
 const MAIOR_CORPO: u64 = 16 * 1024 * 1024;
-const VARIAVEL: &str = "TENANCY_API";
 
 /// Só o que a tela pode mandar.
 const METODOS: [&str; 5] = ["GET", "POST", "PATCH", "PUT", "DELETE"];
@@ -45,6 +45,8 @@ pub enum Resposta {
 
 pub struct Api {
     base: Option<String>,
+    /// O Tenancy web, para os botões que abrem o navegador. Nenhum pedido vai para ele.
+    web: Option<String>,
     agente: ureq::Agent,
 }
 
@@ -58,14 +60,14 @@ pub fn base_valida(texto: &str) -> Option<String> {
 }
 
 /// O primeiro lugar que diz um endereço vale; se ele está errado, não se passa ao próximo calado.
-pub fn achar_base(variavel: Option<String>, arquivo: Option<String>, do_pacote: Option<&str>) -> Option<String> {
+pub fn achar_base(variavel: Option<String>, arquivo: Option<&str>, campo: &str, do_pacote: Option<&str>) -> Option<String> {
     let cheio = |s: &String| !s.trim().is_empty();
     if let Some(v) = variavel.filter(cheio) {
         return base_valida(&v);
     }
-    if let Some(texto) = arquivo.filter(cheio) {
+    if let Some(texto) = arquivo.filter(|s| !s.trim().is_empty()) {
         let json: serde_json::Value = serde_json::from_str(texto.trim_start_matches('\u{feff}')).ok()?;
-        if let Some(v) = json.get("api") {
+        if let Some(v) = json.get(campo) {
             return base_valida(v.as_str()?);
         }
     }
@@ -85,7 +87,11 @@ fn arquivo_da_configuracao() -> Option<PathBuf> {
 impl Api {
     pub fn do_app(versao: &str) -> Self {
         let arquivo = arquivo_da_configuracao().and_then(|p| std::fs::read_to_string(p).ok());
-        Self::nova(achar_base(std::env::var(VARIAVEL).ok(), arquivo, option_env!("TENANCY_API")), versao, PRAZO)
+        let achar = |variavel: &str, campo: &str, do_pacote| achar_base(std::env::var(variavel).ok(), arquivo.as_deref(), campo, do_pacote);
+        Self {
+            web: achar("TENANCY_WEB", "web", option_env!("TENANCY_WEB")),
+            ..Self::nova(achar("TENANCY_API", "api", option_env!("TENANCY_API")), versao, PRAZO)
+        }
     }
 
     fn nova(base: Option<String>, versao: &str, prazo: Duration) -> Self {
@@ -97,7 +103,7 @@ impl Api {
             .timeout_global(Some(prazo))
             .user_agent(format!("novasce-tenancy-instalavel/{versao}"))
             .build();
-        Self { base, agente: config.into() }
+        Self { base, web: None, agente: config.into() }
     }
 
     /// Só sai o pedido para a base; o resto é erro de quem chamou.
@@ -150,6 +156,12 @@ fn motivo(e: &ureq::Error) -> &'static str {
 #[tauri::command]
 pub fn api_base(api: State<'_, Arc<Api>>) -> Option<String> {
     api.base.clone()
+}
+
+/// O endereço do Tenancy web, ou nada quando a configuração não traz um que valha.
+#[tauri::command]
+pub fn web_base(api: State<'_, Arc<Api>>) -> Option<String> {
+    api.web.clone()
 }
 
 /// Um pedido à API, fora da linha da janela.
@@ -211,14 +223,22 @@ mod testes {
     #[test]
     fn a_base_vem_da_configuracao() {
         let boa = "https://tenancy.exemplo.invalid/api/v1";
-        let arquivo = |v: &str| Some(format!("{{\"api\":\"{v}\"}}"));
-        assert_eq!(achar_base(Some(format!(" {boa}/ ")), arquivo("https://outro.exemplo.invalid"), None).as_deref(), Some(boa));
-        assert_eq!(achar_base(None, arquivo(boa), Some("https://pacote.exemplo.invalid")).as_deref(), Some(boa));
-        assert_eq!(achar_base(Some("".into()), Some("{}".into()), Some(boa)).as_deref(), Some(boa));
-        assert_eq!(achar_base(None, None, None), None);
+        let arquivo = |v: &str| format!("{{\"api\":\"{v}\"}}");
+        assert_eq!(achar_base(Some(format!(" {boa}/ ")), Some(&arquivo("https://outro.exemplo.invalid")), "api", None).as_deref(), Some(boa));
+        assert_eq!(achar_base(None, Some(&arquivo(boa)), "api", Some("https://pacote.exemplo.invalid")).as_deref(), Some(boa));
+        assert_eq!(achar_base(Some("".into()), Some("{}"), "api", Some(boa)).as_deref(), Some(boa));
+        assert_eq!(achar_base(None, None, "api", None), None);
         // Errado num lugar não cai calado no seguinte.
-        assert_eq!(achar_base(Some("tenancy".into()), arquivo(boa), Some(boa)), None);
-        assert_eq!(achar_base(None, Some("não é json".into()), Some(boa)), None);
+        assert_eq!(achar_base(Some("tenancy".into()), Some(&arquivo(boa)), "api", Some(boa)), None);
+        assert_eq!(achar_base(None, Some("não é json"), "api", Some(boa)), None);
+    }
+
+    #[test]
+    fn o_endereco_do_web_e_outro_campo_do_mesmo_arquivo() {
+        let os_dois = r#"{"api":"https://api.exemplo.invalid/api/v1","web":"https://web.exemplo.invalid/"}"#;
+        assert_eq!(achar_base(None, Some(os_dois), "web", None).as_deref(), Some("https://web.exemplo.invalid"));
+        assert_eq!(achar_base(None, Some(r#"{"api":"https://api.exemplo.invalid"}"#), "web", None), None);
+        assert_eq!(achar_base(None, Some(r#"{"web":"http://web.exemplo.invalid"}"#), "web", Some("https://pacote.exemplo.invalid")), None);
     }
 
     #[test]

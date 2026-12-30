@@ -31,7 +31,7 @@ async function preencher(senha: string, email = "lia@exemplo.invalid") {
 }
 
 describe("entrar com a conta (A2)", () => {
-  it("sem conta guardada abre na tela de entrar; entrar mostra quem é e as linhas", async () => {
+  it("sem conta guardada abre na tela de entrar; entrar leva ao Agora, e a conta mostra quem é e as linhas", async () => {
     const { conta } = await cena({ semConta: true });
     expect([pagina(), pe()]).toEqual(["conta", "Entrar"]);
     expect(m!.textos()).toContain("A mesma conta do Tenancy web.");
@@ -42,6 +42,8 @@ describe("entrar com a conta (A2)", () => {
     await act(async () => m!.raiz.querySelector("form")!.requestSubmit());
     await m!.esperar();
     expect(pe()).toBe("Lia Pereira");
+    expect(pagina()).toBe("agora");
+    await m!.clicar("Lia Pereira");
     expect(m!.textos()).toContain("lia@exemplo.invalid");
     expect(Array.from(m!.raiz.querySelectorAll("[data-regiao=linhas-da-conta] li")).map((l) => l.textContent)).toEqual(["AteliêAdministrador", "LojaSócio (só leitura)"]);
     expect(conta.guardada).not.toBeNull();
@@ -49,9 +51,9 @@ describe("entrar com a conta (A2)", () => {
     for (const segredo of ["senha-inventada", conta.guardada!]) expect(document.documentElement.outerHTML).not.toContain(segredo);
   });
 
-  it("com a chave guardada entra sozinho e abre nos Agentes", async () => {
+  it("com a chave guardada entra sozinho e abre no Agora", async () => {
     await cena();
-    expect([pagina(), pe()]).toEqual(["agentes", "Lia Pereira"]);
+    expect([pagina(), pe()]).toEqual(["agora", "Lia Pereira"]);
   });
 
   it("entrando, senha errada, sem rede: cada estado no mesmo lugar, e o digitado fica", async () => {
@@ -104,10 +106,10 @@ describe("entrar com a conta (A2)", () => {
     expect(m!.raiz.querySelector("[data-regiao=sessao-vencida]")).toBeNull();
   });
 
-  it("a chave já vencida ao abrir não chama a API e fica nos Agentes, com a faixa", async () => {
+  it("a chave já vencida ao abrir não chama a API e fica no Agora, com a faixa", async () => {
     const { conta } = await cena({}, (mao) => (mao.ensaio.conta.guardada = chaveDeEnsaio(Date.UTC(2020, 0, 1))));
     expect(conta.pedidos).toEqual([]);
-    expect(pagina()).toBe("agentes");
+    expect(pagina()).toBe("agora");
     expect(m!.temBotao("Entrar de novo")).toBe(true);
   });
 
@@ -128,9 +130,9 @@ describe("entrar com a conta (A2)", () => {
     expect(m!.temBotao("Entrar de novo")).toBe(false);
   });
 
-  it("sem o endereço da API não toma a frente dos Agentes, e a tela diz o que falta", async () => {
+  it("sem o endereço da API não toma a frente do Agora, e a tela diz o que falta", async () => {
     await cena({ semConta: true, semEndereco: true });
-    expect(pagina()).toBe("agentes");
+    expect(pagina()).toBe("agora");
     await m!.clicar("Entrar");
     expect(recado()).toBe(FRASES.semBase);
   });
@@ -168,7 +170,7 @@ describe("a conta na mão de verdade", () => {
       },
       { abrirNoNavegador: async () => {}, copiar: async () => {}, sair: async () => {} },
       undefined,
-      { baseDaApi: "https://tenancy.exemplo.invalid/api/v1", http },
+      { baseDaApi: "https://tenancy.exemplo.invalid/api/v1", baseDoWeb: null, http },
     );
     expect(mao.conta.baseDaApi).toBe("https://tenancy.exemplo.invalid/api/v1");
     expect(mao.conta.http).toBe(http);

@@ -1,0 +1,34 @@
+{
+  "id": "CP-AGO-05",
+  "contrato": "agora",
+  "familia": "api",
+  "regra": "O link de um compromisso só abre com https e sem usuário antes do host; na tela aparece só o host",
+  "relogio": "2026-11-23T14:05:00-03:00",
+  "fuso": "America/Maceio",
+  "entrada": {
+    "links": [
+      "https://sala.exemplo.invalid/j/1?pwd=SEGREDO#x",
+      "https://sala.exemplo.invalid@golpe.invalid/abc",
+      "https://lia:senha@sala.exemplo.invalid/",
+      "http://sala.exemplo.invalid/a",
+      "javascript:alert(1)",
+      "https://golpe.invalid\\@sala.exemplo.invalid/",
+      "https://exemplo.invalid/convite?de=ana@exemplo.invalid",
+      "https:///abc"
+    ]
+  },
+  "esperado": {
+    "hosts": [
+      "sala.exemplo.invalid",
+      null,
+      null,
+      null,
+      null,
+      null,
+      "exemplo.invalid",
+      null
+    ],
+    "semSegredo": "https://sala.exemplo.invalid/j/1"
+  },
+  "mac": "pendente: o teste do Mac ainda não lê os casos CP-AGO; a mesma regra passa em AgoraTests e AgendaTests"
+}

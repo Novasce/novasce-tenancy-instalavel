@@ -1,0 +1,49 @@
+{
+  "id": "CP-AGO-04",
+  "contrato": "agora",
+  "familia": "api",
+  "regra": "O próximo compromisso pelo relógio deste computador, sem fim conta meia hora, e a hora no fuso da resposta",
+  "relogio": "2026-11-23T14:05:00-03:00",
+  "fuso": "America/Maceio",
+  "entrada": {
+    "resposta": "{\"data\": {\"fuso\": \"America/Fortaleza\", \"agora\": \"2026-11-23T17:02:00.000Z\", \"de\": \"2026-11-23\", \"ate\": \"2026-11-23\", \"google\": {\"estado\": \"ligada\", \"falha\": null, \"lidoEm\": \"2026-11-23T17:00:00Z\"}, \"dias\": [{\"dia\": \"2026-11-23\", \"feriado\": null, \"itens\": [{\"id\": \"revisao\", \"fonte\": \"google\", \"titulo\": \"Revisão do site\", \"inicio\": \"2026-11-23T19:00:00.000Z\", \"fim\": \"2026-11-23T20:00:00.000Z\", \"conflito\": true}, {\"id\": \"cafe\", \"fonte\": \"tenancy\", \"titulo\": \"Café do time\", \"inicio\": \"2026-11-23T12:00:00Z\", \"fim\": \"2026-11-23T12:30:00Z\", \"taskId\": \"c1\", \"reuniao\": true}, {\"id\": \"viagem\", \"fonte\": \"google\", \"titulo\": \"Viagem\", \"inicio\": \"2026-11-23T03:00:00Z\", \"fim\": null, \"diaInteiro\": true}, {\"id\": \"conversa\", \"fonte\": \"tenancy\", \"titulo\": \"Conversa com a Oficina\", \"inicio\": \"2026-11-23T17:30:00Z\", \"fim\": null, \"lugar\": \"Sala 2\", \"link\": \"https://sala.exemplo.invalid/abc?pwd=1\", \"taskId\": \"9f1c\", \"reuniao\": true}, {\"id\": \"torto\", \"fonte\": \"tenancy\", \"titulo\": \"Sem começo\", \"inicio\": \"logo mais\"}]}]}, \"message\": \"ok\"}",
+    "relogios": [
+      "2026-11-23T14:05:00-03:00",
+      "2026-11-23T14:45:00-03:00",
+      "2026-11-23T15:00:00-03:00",
+      "2026-11-23T17:30:00-03:00",
+      "2026-11-24T08:00:00-03:00"
+    ]
+  },
+  "esperado": {
+    "proximos": [
+      {
+        "id": "conversa",
+        "quando": "em 25 min",
+        "hora": "14h30",
+        "resto": "Dia inteiro: Viagem, 16h00 Revisão do site"
+      },
+      {
+        "id": "conversa",
+        "quando": "agora",
+        "hora": "14h30",
+        "resto": "Dia inteiro: Viagem, 16h00 Revisão do site"
+      },
+      {
+        "id": "revisao",
+        "quando": "em 1h",
+        "hora": "16h00",
+        "resto": "Dia inteiro: Viagem"
+      },
+      {
+        "id": null,
+        "resto": "Dia inteiro: Viagem"
+      },
+      {
+        "id": null,
+        "foraDoDia": true
+      }
+    ]
+  },
+  "mac": "pendente: o teste do Mac ainda não lê os casos CP-AGO; a mesma regra passa em AgoraTests e AgendaTests"
+}

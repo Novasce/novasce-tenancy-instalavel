@@ -10,6 +10,7 @@ fn main() {
             "mao_ligar",
             "mao_pedir",
             "api_base",
+            "web_base",
             "api_pedir",
             "banco_ler",
             "banco_gravar",
