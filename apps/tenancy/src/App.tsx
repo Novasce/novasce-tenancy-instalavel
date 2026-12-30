@@ -5,6 +5,7 @@ import { CartoesAbertos, LeituraDoQuadro } from "@novasce/quadro";
 import { Conta } from "@novasce/tenancy";
 import { Bancada } from "./bancada/bancada";
 import { FolhaNova } from "./bancada/folha-nova";
+import { Grupos } from "./bancada/grupos";
 import { ParaContinuar } from "./pastas/ParaContinuar";
 import { ATUALIZAR_FORA_DA_MAIN_MS, TelaForaDaMain } from "./bancada/fora-da-main";
 import { listarForaDaMain, type ForaDaMain } from "./bancada/guardas";
@@ -56,6 +57,7 @@ export function App(p: {
   abrirJanelaDosAgentes?: (url: string) => Promise<void>;
 }) {
   const bancada = useMemo(() => p.bancada ?? new Bancada(p.mao), [p.bancada, p.mao]);
+  const grupos = useMemo(() => new Grupos(bancada), [bancada]);
   const conta = useMemo(() => p.conta ?? new Conta(p.mao.conta), [p.conta, p.mao]);
   const daConta = useConta(conta);
   const atualizacao = useMemo(() => p.atualizacao ?? new Atualizacao(p.mao.atualizacao, () => bancada.agora()), [p.atualizacao, p.mao, bancada]);
@@ -195,6 +197,14 @@ export function App(p: {
     await sairDoApp(pronta ? atualizacao.instalar : undefined);
   };
 
+  // Os grupos moram nas notas: outro programa pode ter mudado a lista enquanto a janela estava atrás.
+  useEffect(() => {
+    if (!escolhas.modoAvancado) return;
+    void grupos.ler();
+    window.addEventListener("focus", grupos.ler);
+    return () => window.removeEventListener("focus", grupos.ler);
+  }, [grupos, escolhas.modoAvancado]);
+
   const atualizarForaDaMain = async () => setForaDaMain(await listarForaDaMain(bancada));
 
   // Ao abrir: as sessões do banco voltam (só o shell sobe), os órfãos de uma
@@ -329,11 +339,21 @@ export function App(p: {
         espaco="Brain"
         conta={rotuloDaConta(daConta)}
         foraDaMain={foraDaMain.length}
-        sessoes={<ListaDeSessoes bancada={bancada} ativa={atual === "bancada" ? ativa : null} ir={irPara} />}
+        sessoes={
+          <ListaDeSessoes
+            bancada={bancada}
+            grupos={grupos}
+            ativa={atual === "bancada" ? ativa : null}
+            ir={irPara}
+            recolhidos={escolhas.gruposRecolhidos}
+            recolher={(gruposRecolhidos) => mudar({ ...escolhas, gruposRecolhidos })}
+            abrirAjustes={() => setPagina("ajustes")}
+          />
+        }
       />
       <main className="conteudo">
         {atual === "ajustes" ? (
-          <Ajustes escolhas={escolhas} mudar={mudar} bancada={bancada} versao={<BlocoDaVersao atualizacao={atualizacao} novidades={() => setPagina("novidades")} />} regras={escolhas.modoAvancado ? <RegrasSempre bancada={bancada} /> : null} />
+          <Ajustes escolhas={escolhas} mudar={mudar} bancada={bancada} grupos={grupos} versao={<BlocoDaVersao atualizacao={atualizacao} novidades={() => setPagina("novidades")} />} regras={escolhas.modoAvancado ? <RegrasSempre bancada={bancada} /> : null} />
         ) : atual === "novidades" ? (
           <PaginaDasNovidades conta={conta} sistema={p.mao.sistema} instalada={versao.instalada ?? ""} agora={bancada.agora()} entrar={() => setPagina("conta")} voltar={() => setPagina("ajustes")} />
         ) : atual === "conta" ? (
@@ -356,7 +376,7 @@ export function App(p: {
         ) : atual === "agentes" ? (
           <PaginaDosAgentes estado={agentes} trazer={() => void abrirJanela("")} tentar={() => void entrarNosAgentes()} />
         ) : atual === "nova-sessao" ? (
-          <FolhaNova bancada={bancada} escuro={escuro} contas={escolhas.contasDoClaude} aberta={irPara} cancelar={() => setPagina(ativa ? "bancada" : "agora")} />
+          <FolhaNova bancada={bancada} grupos={grupos} escuro={escuro} contas={escolhas.contasDoClaude} aberta={irPara} cancelar={() => setPagina(ativa ? "bancada" : "agora")} />
         ) : atual === "para-continuar" ? (
           <ParaContinuar bancada={bancada} aberta={irPara} entregar={(...a) => telas.entregar(...a)} />
         ) : atual === "fora-da-main" ? (

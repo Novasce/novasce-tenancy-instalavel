@@ -4,6 +4,8 @@ import { useState } from "react";
 import type { Bancada } from "../bancada/bancada";
 import type { Escolhas, Tema } from "./preferencias";
 import { contaNova } from "../bancada/contas";
+import type { Grupos } from "../bancada/grupos";
+import { SecaoDosGrupos } from "./Grupos";
 import { useBancada } from "./usar";
 
 const TEMAS: { id: Tema; rotulo: string }[] = [
@@ -70,7 +72,7 @@ function ContasDoClaude(p: { escolhas: Escolhas; mudar: (e: Escolhas) => void; h
   );
 }
 
-export function Ajustes(p: { escolhas: Escolhas; mudar: (e: Escolhas) => void; bancada: Bancada; versao?: React.ReactNode; regras?: React.ReactNode }) {
+export function Ajustes(p: { escolhas: Escolhas; mudar: (e: Escolhas) => void; bancada: Bancada; grupos: Grupos; versao?: React.ReactNode; regras?: React.ReactNode }) {
   useBancada(p.bancada);
   const [aviso, setAviso] = useState<string | null>(null);
   const alternar = () => {
@@ -133,6 +135,7 @@ export function Ajustes(p: { escolhas: Escolhas; mudar: (e: Escolhas) => void; b
         </div>
       </section>
       {p.versao}
+      {p.escolhas.modoAvancado ? <SecaoDosGrupos grupos={p.grupos} /> : null}
       {p.escolhas.modoAvancado ? <ContasDoClaude escolhas={p.escolhas} mudar={p.mudar} home={p.bancada.mao.arquivos.home()} /> : null}
       {p.regras}
     </div>

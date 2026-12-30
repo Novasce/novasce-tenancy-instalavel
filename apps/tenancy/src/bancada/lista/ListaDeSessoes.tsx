@@ -6,8 +6,10 @@ import { abrirLista, trocarBusca, visiveis, janelaVisivel, type Lista } from "@n
 import { duracao } from "@novasce/sessoes";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { esperaVoce, ROTULO_DO_ESTADO, viva, type Bancada, type SessaoDaBancada } from "../bancada";
+import { Aro } from "../Aro";
+import type { Grupos } from "../grupos";
 import { Ponto } from "../Ponto";
-import { useBancada } from "../../casca/usar";
+import { useBancada, useMudancas } from "../../casca/usar";
 import { quandoFechou } from "../guardas";
 
 /** 30 px de linha e 2 de vão, como o Mac. */
@@ -56,17 +58,39 @@ export function direitaDaLinha(s: SessaoDaBancada): string {
   return s.programa;
 }
 
-interface Menu {
-  id: string;
+/** O menu aberto: o de uma sessão, a escolha do grupo dela, ou o de um grupo. */
+type Menu = { id: string; escolhendo?: boolean } | { grupo: string };
+
+type Linha = { grupo: string; sessoes: SessaoDaBancada[]; recolhido: boolean } | { sessao: SessaoDaBancada };
+
+/** As linhas da lista: cada grupo com a faixa dele em cima; a busca abre os recolhidos. */
+export function linhasDaLista(sessoes: SessaoDaBancada[], recolhidos: string[], buscando: boolean): Linha[] {
+  const linhas: Linha[] = [];
+  for (const [i, s] of sessoes.entries()) {
+    const recolhido = !!s.grupo && !buscando && recolhidos.includes(s.grupo);
+    if (s.grupo && sessoes[i - 1]?.grupo !== s.grupo) linhas.push({ grupo: s.grupo, sessoes: sessoes.filter((x) => x.grupo === s.grupo), recolhido });
+    if (!recolhido) linhas.push({ sessao: s });
+  }
+  return linhas;
 }
 
-export function ListaDeSessoes(p: { bancada: Bancada; ativa: string | null; ir: (id: string) => void }) {
+export function ListaDeSessoes(p: {
+  bancada: Bancada;
+  grupos: Grupos;
+  ativa: string | null;
+  ir: (id: string) => void;
+  recolhidos: string[];
+  recolher: (nomes: string[]) => void;
+  abrirAjustes: () => void;
+}) {
   const bancada = useBancada(p.bancada);
+  const grupos = useMudancas(p.grupos);
   const sessoes = bancada.sessoes();
   const [busca, setBusca] = useState("");
   const [recolhida, setRecolhida] = useState(false);
   const [selecao, setSelecao] = useState<string[]>([]);
   const [menu, setMenu] = useState<Menu | null>(null);
+  const [novo, setNovo] = useState("");
   const [rolagem, setRolagem] = useState(0);
   const [altura, setAltura] = useState(ALTURA_PADRAO);
   const regiao = useRef<HTMLDivElement>(null);
@@ -96,8 +120,9 @@ export function ListaDeSessoes(p: { bancada: Bancada; ativa: string | null; ir: 
     return () => o.disconnect();
   }, [recolhida]);
 
-  const janela = janelaVisivel({ alturaLinha: ALTURA_DA_LINHA, alturaRegiao: altura, rolagem, grupos: [{ nome: "sessoes", quantos: achadas.length }] });
-  const aVista = achadas.slice(janela.inicio, janela.fim + 1);
+  const linhas = linhasDaLista(achadas, p.recolhidos, !!busca.trim());
+  const janela = janelaVisivel({ alturaLinha: ALTURA_DA_LINHA, alturaRegiao: altura, rolagem, grupos: [{ nome: "sessoes", quantos: linhas.length }] });
+  const aVista = linhas.slice(janela.inicio, janela.fim + 1);
   const contagem = busca.trim() ? `${achadas.length} de ${sessoes.length}` : plural(sessoes.length, "sessão", "sessões");
   const selecionadasAbertas = selecao.filter((id) => {
     const s = bancada.sessao(id);
@@ -126,8 +151,15 @@ export function ListaDeSessoes(p: { bancada: Bancada; ativa: string | null; ir: 
     await bancada.encerrar(ids);
   };
 
-  const s = menu ? bancada.sessao(menu.id) : undefined;
-  const posicao = s ? sessoes.findIndex((x) => x.id === s.id) : -1;
+  const alternar = (nome: string) => p.recolher(p.recolhidos.includes(nome) ? p.recolhidos.filter((x) => x !== nome) : [...p.recolhidos, nome]);
+  const s = menu && "id" in menu ? bancada.sessao(menu.id) : undefined;
+  const escolhendo = menu && "id" in menu && menu.escolhendo;
+  const fechar = () => (setMenu(null), setNovo(""));
+  const noGrupo = (id: string, nome: string | null) => (fechar(), bancada.porNoGrupo(id, nome));
+  const criarGrupo = async (id: string) => {
+    const nome = novo.trim();
+    if (nome && (grupos.nomes().includes(nome) || (await grupos.criar(nome)))) noGrupo(id, nome);
+  };
 
   return (
     <div className="lista-sessoes">
@@ -163,9 +195,35 @@ export function ListaDeSessoes(p: { bancada: Bancada; ativa: string | null; ir: 
         {recolhida ? null : achadas.length === 0 ? (
           <p className="lista-vazia">{sessoes.length ? "Nenhuma sessão com esse nome." : "Nenhuma sessão aberta."}</p>
         ) : (
-          <div className="trilho-da-lista" style={{ height: `${achadas.length * ALTURA_DA_LINHA}px` }}>
-            {aVista.map((x, i) => {
-              const classes = ["linha-da-sessao", x.id === p.ativa ? "ativa" : "", selecao.includes(x.id) ? "selecionada" : ""].join(" ").trim();
+          <div className="trilho-da-lista" style={{ height: `${linhas.length * ALTURA_DA_LINHA}px` }}>
+            {aVista.map((linha, i) => {
+              const top = `${(janela.inicio + i) * ALTURA_DA_LINHA}px`;
+              if ("grupo" in linha) {
+                const espera = linha.recolhido && linha.sessoes.some(esperaVoce);
+                return (
+                  <button
+                    key={`grupo ${linha.grupo}`}
+                    type="button"
+                    data-grupo={linha.grupo}
+                    className="linha-da-sessao faixa-do-grupo"
+                    aria-expanded={!linha.recolhido}
+                    title={linha.recolhido ? "Abrir o grupo" : "Recolher o grupo"}
+                    style={{ top }}
+                    onClick={() => alternar(linha.grupo)}
+                    onContextMenu={(e) => {
+                      e.preventDefault();
+                      setMenu({ grupo: linha.grupo });
+                    }}
+                  >
+                    <span aria-hidden="true">{linha.recolhido ? "▸" : "▾"}</span>
+                    <Aro cor={grupos.cor(linha.grupo)} />
+                    <span className="nome-da-sessao">{linha.grupo}</span>
+                    <span className={espera ? "direita ambar" : "direita"}>{espera ? "espera você" : linha.sessoes.length}</span>
+                  </button>
+                );
+              }
+              const x = linha.sessao;
+              const classes = ["linha-da-sessao", x.id === p.ativa ? "ativa" : "", selecao.includes(x.id) ? "selecionada" : "", x.grupo ? "no-grupo" : ""].filter(Boolean).join(" ");
               return (
                 <div
                   key={x.id}
@@ -175,7 +233,7 @@ export function ListaDeSessoes(p: { bancada: Bancada; ativa: string | null; ir: 
                   aria-selected={selecao.includes(x.id)}
                   tabIndex={0}
                   title={detalheDaSessao(x, bancada.agora())}
-                  style={{ top: `${(janela.inicio + i) * ALTURA_DA_LINHA}px` }}
+                  style={{ top }}
                   onClick={(e) => clicar(e, x)}
                   onKeyDown={(e) => teclas(e, x)}
                   onContextMenu={(e) => {
@@ -207,8 +265,57 @@ export function ListaDeSessoes(p: { bancada: Bancada; ativa: string | null; ir: 
           </>
         ) : null}
       </div>
-      {menu && s ? (
-        <div className="menu" role="menu" onKeyDown={(e) => e.key === "Escape" && setMenu(null)}>
+      {menu && "grupo" in menu ? (
+        <div className="menu" role="menu" aria-label={`Grupo ${menu.grupo}`} onKeyDown={(e) => e.key === "Escape" && fechar()}>
+          <button type="button" role="menuitem" disabled={!bancada.podeMover(menu, -1)} onClick={() => (fechar(), bancada.moverGrupo(menu.grupo, -1))}>
+            Subir o grupo
+          </button>
+          <button type="button" role="menuitem" disabled={!bancada.podeMover(menu, 1)} onClick={() => (fechar(), bancada.moverGrupo(menu.grupo, 1))}>
+            Descer o grupo
+          </button>
+          <button type="button" role="menuitem" onClick={() => (fechar(), p.abrirAjustes())}>
+            Mudar o nome ou a cor
+          </button>
+          <button type="button" role="menuitem" title="As sessões ficam soltas; o grupo continua na lista." onClick={() => (fechar(), void bancada.trocarGrupo(menu.grupo, null))}>
+            Soltar as sessões
+          </button>
+          <button type="button" role="menuitem" onClick={fechar}>
+            Cancelar
+          </button>
+        </div>
+      ) : menu && s && escolhendo ? (
+        <div className="menu" role="menu" aria-label={`Grupo de ${s.nome}`} onKeyDown={(e) => e.key === "Escape" && fechar()}>
+          {grupos.lista ? (
+            <>
+              <div className="grupos-do-menu">
+                {grupos.nomes().map((nome) => (
+                  <button key={nome} type="button" role="menuitemradio" aria-checked={s.grupo === nome} className="com-aro" onClick={() => noGrupo(s.id, nome)}>
+                    <Aro cor={grupos.cor(nome)} />
+                    <span className="nome-da-sessao">{nome}</span>
+                  </button>
+                ))}
+              </div>
+              <input className="campo" aria-label="grupo novo" placeholder="grupo novo" value={novo} onChange={(e) => setNovo(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void criarGrupo(s.id)} />
+              <button type="button" role="menuitem" disabled={!novo.trim()} onClick={() => void criarGrupo(s.id)}>
+                Criar e pôr
+              </button>
+            </>
+          ) : (
+            <button type="button" role="menuitem" onClick={() => (fechar(), p.abrirAjustes())}>
+              Criar a lista de grupos
+            </button>
+          )}
+          {s.grupo ? (
+            <button type="button" role="menuitem" onClick={() => noGrupo(s.id, null)}>
+              Tirar do grupo
+            </button>
+          ) : null}
+          <button type="button" role="menuitem" onClick={fechar}>
+            Cancelar
+          </button>
+        </div>
+      ) : menu && s ? (
+        <div className="menu" role="menu" onKeyDown={(e) => e.key === "Escape" && fechar()}>
           <button type="button" role="menuitem" onClick={() => (setMenu(null), p.ir(s.id))}>
             Ir para a sessão
           </button>
@@ -217,11 +324,14 @@ export function ListaDeSessoes(p: { bancada: Bancada; ativa: string | null; ir: 
               Abrir de novo
             </button>
           ) : null}
-          <button type="button" role="menuitem" disabled={posicao <= 0} onClick={() => (setMenu(null), bancada.mover(s.id, -1))}>
+          <button type="button" role="menuitem" disabled={!bancada.podeMover({ sessao: s.id }, -1)} onClick={() => (setMenu(null), bancada.mover(s.id, -1))}>
             Subir a sessão
           </button>
-          <button type="button" role="menuitem" disabled={posicao >= sessoes.length - 1} onClick={() => (setMenu(null), bancada.mover(s.id, 1))}>
+          <button type="button" role="menuitem" disabled={!bancada.podeMover({ sessao: s.id }, 1)} onClick={() => (setMenu(null), bancada.mover(s.id, 1))}>
             Descer a sessão
+          </button>
+          <button type="button" role="menuitem" onClick={() => setMenu({ id: s.id, escolhendo: true })}>
+            Pôr num grupo
           </button>
           {viva(s) ? (
             <button type="button" role="menuitem" className="perigo" disabled={s.estado === "encerrando"} onClick={() => (setMenu(null), void bancada.fechar(s.id))}>

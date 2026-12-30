@@ -1,0 +1,46 @@
+{
+  "id": "CP-GRP-05",
+  "contrato": "grupos",
+  "familia": "brain",
+  "regra": "Renomear troca só o título da seção; nome já tomado, vazio ou de grupo que não existe não muda nada; criar o que existe também não",
+  "relogio": "2026-12-30T09:00:00-03:00",
+  "fuso": "America/Maceio",
+  "entrada": {
+    "texto": "## Ateliê\ncor: food\n\n## Cadernos\ncor: legal\n",
+    "mudar": [
+      {
+        "acao": "renomear",
+        "grupo": "Ateliê",
+        "valor": "Cadernos"
+      },
+      {
+        "acao": "renomear",
+        "grupo": "Ateliê",
+        "valor": "  "
+      },
+      {
+        "acao": "renomear",
+        "grupo": "Nada",
+        "valor": "Outro"
+      },
+      {
+        "acao": "criar",
+        "grupo": "Cadernos",
+        "valor": "food"
+      },
+      {
+        "acao": "renomear",
+        "grupo": "Ateliê",
+        "valor": " Ateliê novo "
+      }
+    ]
+  },
+  "esperado": {
+    "nomes": [
+      "Ateliê novo",
+      "Cadernos"
+    ],
+    "texto": "## Ateliê novo\ncor: food\n\n## Cadernos\ncor: legal\n"
+  },
+  "mac": "pendente: caso novo das Sessões do instalável; o código da 1.5.3 passou nele à parte, e falta puxar a cópia e ligar o teste no Mac"
+}

@@ -1,0 +1,46 @@
+{
+  "id": "CP-GRP-04",
+  "contrato": "grupos",
+  "familia": "brain",
+  "regra": "Trocar cor ou produto deixa uma linha de cada; sem valor, a linha sai; a que falta entra no topo, antes das regras",
+  "relogio": "2026-12-30T09:00:00-03:00",
+  "fuso": "America/Maceio",
+  "entrada": {
+    "texto": "## Ateliê\ncor: food\nnota no meio\ncor: legal\npalavras: ateliê\n\n## Cadernos\ncor: food\nregra Papel: título `papel`\n",
+    "mudar": [
+      {
+        "acao": "cor",
+        "grupo": "Ateliê",
+        "valor": "#112233"
+      },
+      {
+        "acao": "produto",
+        "grupo": "Ateliê",
+        "valor": "Loja"
+      },
+      {
+        "acao": "cor",
+        "grupo": "Cadernos",
+        "valor": null
+      },
+      {
+        "acao": "produto",
+        "grupo": "Cadernos",
+        "valor": "Papelaria"
+      },
+      {
+        "acao": "cor",
+        "grupo": "Não existe",
+        "valor": "food"
+      }
+    ]
+  },
+  "esperado": {
+    "nomes": [
+      "Ateliê",
+      "Cadernos"
+    ],
+    "texto": "## Ateliê\ncor: #112233\nproduto: Loja\nnota no meio\npalavras: ateliê\n\n## Cadernos\nproduto: Papelaria\nregra Papel: título `papel`\n"
+  },
+  "mac": "pendente: caso novo das Sessões do instalável; o código da 1.5.3 passou nele à parte, e falta puxar a cópia e ligar o teste no Mac"
+}

@@ -1,0 +1,35 @@
+{
+  "id": "CP-GRP-07",
+  "contrato": "grupos",
+  "familia": "brain",
+  "regra": "O grupo de um repositório: a correção ganha, depois a primeira regra que casa, sem acento nem caixa; padrão que não compila fica de fora e vira aviso",
+  "relogio": "2026-12-30T09:00:00-03:00",
+  "fuso": "America/Maceio",
+  "entrada": {
+    "texto": "## Ateliê\nrepos: atelie\n\n## Cadernos\nregra Papel: título `papel` · repos `(quebrado`\nregra Cadernos: repos `^cadernos|atelie-site`\ncorrige repo: atelie-api\n",
+    "repos": [
+      "Ateliê-site",
+      "atelie-api",
+      "CADERNOS",
+      "meus-cadernos",
+      ""
+    ]
+  },
+  "esperado": {
+    "nomes": [
+      "Ateliê",
+      "Cadernos"
+    ],
+    "grupoDoRepo": {
+      "Ateliê-site": "Ateliê",
+      "atelie-api": "Cadernos",
+      "CADERNOS": "Cadernos",
+      "meus-cadernos": null,
+      "": null
+    },
+    "avisos": [
+      "Cadernos, regra Papel: o padrão de repos não vale"
+    ]
+  },
+  "mac": "pendente: caso novo das Sessões do instalável; o código da 1.5.3 passou nele à parte, e falta puxar a cópia e ligar o teste no Mac"
+}

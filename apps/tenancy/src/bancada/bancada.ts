@@ -89,6 +89,8 @@ export interface SessaoDaBancada {
   escolha?: EscolhaDoModelo;
   /** O que já existia em continuar/ quando a sessão abriu, para a passagem ao fechar. */
   paraContinuarAntes?: string[];
+  /** O grupo dela, pelo nome em `_meta/grupos.md`; sem ele, a sessão fica solta. */
+  grupo?: string;
   /** O segundo painel, um shell na mesma pasta (UC21). */
   extra?: TerminalAberto | null;
   /** Processos da sessão que não saíram nem à força: ela não os larga, e encerrar tenta de novo. */
@@ -116,6 +118,7 @@ export interface PedidoDeSessao {
   worktree?: Worktree;
   conta?: ContaDoClaude;
   escolha?: EscolhaDoModelo;
+  grupo?: string;
 }
 
 /** O que sai do ambiente antes da CLI subir: uma sessão do Claude dentro de outra se confunde. */
@@ -252,8 +255,24 @@ export class Bancada {
     return this.relogio();
   }
 
+  /** Na ordem da pessoa; as de um grupo ficam juntas, no lugar da primeira delas. */
   sessoes(): SessaoDaBancada[] {
-    return [...this.lista].sort((a, b) => a.ordem - b.ordem);
+    return this.blocos().flat();
+  }
+
+  /** Cada grupo é um bloco, e cada sessão solta é outro. */
+  private blocos(): SessaoDaBancada[][] {
+    const blocos = new Map<string, SessaoDaBancada[]>();
+    for (const s of [...this.lista].sort((a, b) => a.ordem - b.ordem)) {
+      const chave = s.grupo ? `g:${s.grupo}` : `s:${s.id}`;
+      blocos.set(chave, [...(blocos.get(chave) ?? []), s]);
+    }
+    return [...blocos.values()];
+  }
+
+  private reordenar(ordem: SessaoDaBancada[]): void {
+    ordem.forEach((s, n) => (s.ordem = n));
+    this.avisar();
   }
 
   /** As que têm algo rodando, também quando só o painel do lado ficou. */
@@ -411,6 +430,7 @@ export class Bancada {
       worktree: p.worktree,
       conta: p.programa === "claude" ? p.conta : undefined,
       escolha: p.escolha,
+      grupo: p.grupo,
     };
     this.lista.push(sessao);
     // Enquanto sobe, a tela a mostra sem terminal: "Abrir de novo" espera a vez e acha a sessão aberta.
@@ -518,27 +538,74 @@ export class Bancada {
     });
   }
 
-  /** Sobe ou desce uma posição na ordem livre. Devolve se andou. */
-  mover(id: string, passo: -1 | 1): boolean {
-    const ordem = this.sessoes();
-    const i = ordem.findIndex((s) => s.id === id);
-    const j = i + passo;
-    if (i < 0 || j < 0 || j >= ordem.length) return false;
-    [ordem[i], ordem[j]] = [ordem[j], ordem[i]];
-    ordem.forEach((s, n) => (s.ordem = n));
-    this.avisar();
-    return true;
+  /**
+   * Para onde a sessão (ou o grupo) iria: dentro do grupo ela troca com a vizinha e
+   * para nas pontas; solta, pula o grupo inteiro. Null quando não há para onde.
+   */
+  private movida(alvo: { sessao: string } | { grupo: string }, passo: -1 | 1): SessaoDaBancada[] | null {
+    const blocos = this.blocos();
+    const i = blocos.findIndex((b) => ("grupo" in alvo ? b[0].grupo === alvo.grupo : b.some((s) => s.id === alvo.sessao)));
+    if (i < 0) return null;
+    const dentro = "sessao" in alvo && blocos[i][0].grupo ? blocos[i] : null;
+    const onde: unknown[] = dentro ?? blocos;
+    const de = dentro ? dentro.findIndex((s) => s.id === (alvo as { sessao: string }).sessao) : i;
+    const para = de + passo;
+    if (para < 0 || para >= onde.length) return null;
+    [onde[de], onde[para]] = [onde[para], onde[de]];
+    return blocos.flat();
   }
 
-  /** Arrastar: põe a sessão antes de outra (ou no fim com null). */
-  moverPara(id: string, antesDe: string | null): void {
-    const ordem = this.sessoes().filter((s) => s.id !== id);
+  podeMover(alvo: { sessao: string } | { grupo: string }, passo: -1 | 1): boolean {
+    return this.movida(alvo, passo) !== null;
+  }
+
+  /** Sobe ou desce uma posição na ordem livre. Devolve se andou. */
+  mover(id: string, passo: -1 | 1): boolean {
+    return this.andar({ sessao: id }, passo);
+  }
+
+  /** O grupo sobe ou desce inteiro. */
+  moverGrupo(grupo: string, passo: -1 | 1): boolean {
+    return this.andar({ grupo }, passo);
+  }
+
+  private andar(alvo: { sessao: string } | { grupo: string }, passo: -1 | 1): boolean {
+    const ordem = this.movida(alvo, passo);
+    if (ordem) this.reordenar(ordem);
+    return !!ordem;
+  }
+
+  /** Põe a sessão no fim do grupo, ou a tira dele: solta, ela fica logo depois. */
+  porNoGrupo(id: string, grupo: string | null): void {
     const s = this.sessao(id);
-    if (!s) return;
-    const i = antesDe === null ? ordem.length : ordem.findIndex((x) => x.id === antesDe);
-    ordem.splice(i < 0 ? ordem.length : i, 0, s);
-    ordem.forEach((x, n) => (x.ordem = n));
-    this.avisar();
+    if (!s || (s.grupo ?? null) === grupo) return;
+    const outras = this.sessoes().filter((x) => x !== s);
+    const fimDo = (g: string | null | undefined) => (g ? outras.map((x) => x.grupo).lastIndexOf(g) : -1);
+    const depoisDe = fimDo(grupo) >= 0 ? fimDo(grupo) : fimDo(s.grupo);
+    const lugar = depoisDe >= 0 ? depoisDe + 1 : this.sessoes().indexOf(s);
+    s.grupo = grupo ?? undefined;
+    outras.splice(lugar, 0, s);
+    this.reordenar(outras);
+  }
+
+  /** O grupo mudou de nome, se juntou a outro ou se desfez (null). Devolve as sessões que foram. */
+  trocarGrupo(de: string, para: string | null): string[] {
+    const vao = this.sessoes().filter((s) => s.grupo === de);
+    if (!vao.length) return [];
+    // As de quem recebe ficam; as que chegam vão para o fim delas.
+    const ordem = this.sessoes().filter((s) => s.grupo !== de);
+    const fim = para ? ordem.map((s) => s.grupo).lastIndexOf(para) + 1 : 0;
+    const lugar = fim || this.sessoes().indexOf(vao[0]);
+    for (const s of vao) s.grupo = para ?? undefined;
+    ordem.splice(lugar, 0, ...vao);
+    this.reordenar(ordem);
+    return vao.map((s) => s.id);
+  }
+
+  /** Volta uma troca de nome ou uma junção: só as que foram, se ainda estão lá. */
+  voltarAoGrupo(ids: string[], de: string, para: string): void {
+    for (const s of this.lista) if (ids.includes(s.id) && s.grupo === para) s.grupo = de;
+    this.reordenar(this.sessoes());
   }
 
   /** Tira da lista uma sessão fechada, sem nada rodando e sem nada no meio. */

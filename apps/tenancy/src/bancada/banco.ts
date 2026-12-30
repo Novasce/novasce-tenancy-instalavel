@@ -19,6 +19,7 @@ export interface LinhaDoBanco {
   escolha?: EscolhaDoModelo;
   origem?: string;
   paraContinuarAntes?: string[];
+  grupo?: string;
 }
 
 export interface BancoDeSessoes {
@@ -33,8 +34,8 @@ export interface BancoDeSessoes {
  * escrito uma chave nele, e o banco é texto puro.
  */
 export function linhaDe(s: SessaoDaBancada): LinhaDoBanco {
-  const { id, nome, nomeManual, pasta, programa, criadaEm, ultimaVez, ordem, worktree, conta, escolha, origem, paraContinuarAntes } = s;
-  return { id, nome, nomeManual, pasta, programa, criadaEm, ultimaVez, ordem, worktree, conta, escolha, origem, paraContinuarAntes };
+  const { id, nome, nomeManual, pasta, programa, criadaEm, ultimaVez, ordem, worktree, conta, escolha, origem, paraContinuarAntes, grupo } = s;
+  return { id, nome, nomeManual, pasta, programa, criadaEm, ultimaVez, ordem, worktree, conta, escolha, origem, paraContinuarAntes, grupo };
 }
 
 export function bancoNaMemoria(inicial: LinhaDoBanco[] = []): BancoDeSessoes & { linhas: LinhaDoBanco[] } {

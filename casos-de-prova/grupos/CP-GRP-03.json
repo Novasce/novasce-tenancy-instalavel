@@ -1,0 +1,19 @@
+{
+  "id": "CP-GRP-03",
+  "contrato": "grupos",
+  "familia": "brain",
+  "regra": "Seção repetida se junta na primeira; a branca logo depois do título e as do fim do grupo não contam; \\r\\n vale como uma quebra e se grava com \\n",
+  "relogio": "2026-12-30T09:00:00-03:00",
+  "fuso": "America/Maceio",
+  "entrada": {
+    "texto": "# Grupos\r\n\r\n## Ateliê\r\n\r\ncor: food\r\n\r\n\r\n## Cadernos\r\ncor: legal\r\n\r\n## Ateliê\r\nrepos: atelie-site\r\n"
+  },
+  "esperado": {
+    "nomes": [
+      "Ateliê",
+      "Cadernos"
+    ],
+    "texto": "# Grupos\n\n## Ateliê\ncor: food\n\n\nrepos: atelie-site\n\n## Cadernos\ncor: legal\n"
+  },
+  "mac": "pendente: caso novo das Sessões do instalável; o código da 1.5.3 passou nele à parte, e falta puxar a cópia e ligar o teste no Mac"
+}
