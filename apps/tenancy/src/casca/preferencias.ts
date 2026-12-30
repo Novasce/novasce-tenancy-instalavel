@@ -1,6 +1,7 @@
 // As escolhas da pessoa neste computador: modo avançado e tema. Guardadas na
 // janela local; leitura que falha volta ao de fábrica.
 import { contasValidas, type ContaDoClaude } from "../bancada/contas";
+import type { EscolhaDoTema } from "../bancada/tema-das-ferramentas";
 
 export type Tema = "claro" | "escuro" | "sistema";
 
@@ -10,9 +11,13 @@ export interface Escolhas {
   tema: Tema;
   /** As contas do Claude além da de sempre: o nome e a pasta de cada uma. */
   contasDoClaude: ContaDoClaude[];
+  /** Os grupos de sessões recolhidos na lateral, pelo nome. */
+  gruposRecolhidos: string[];
+  /** O tema da Novasce no Claude e no ChatGPT. De fábrica desligado: ligar grava arquivos fora do app. */
+  temaDasFerramentas: EscolhaDoTema;
 }
 
-export const DE_FABRICA: Escolhas = { modoAvancado: false, tema: "claro", contasDoClaude: [] };
+export const DE_FABRICA: Escolhas = { modoAvancado: false, tema: "claro", contasDoClaude: [], gruposRecolhidos: [], temaDasFerramentas: "desligado" };
 
 export interface Preferencias {
   ler(): Escolhas;
@@ -27,6 +32,8 @@ function validas(bruto: unknown): Escolhas {
     modoAvancado: e.modoAvancado === true,
     tema: e.tema === "escuro" || e.tema === "sistema" ? e.tema : "claro",
     contasDoClaude: contasValidas(e.contasDoClaude),
+    gruposRecolhidos: Array.isArray(e.gruposRecolhidos) ? e.gruposRecolhidos.filter((n) => typeof n === "string") : [],
+    temaDasFerramentas: e.temaDasFerramentas === "ligado" || e.temaDasFerramentas === "saindo" ? e.temaDasFerramentas : "desligado",
   };
 }
 

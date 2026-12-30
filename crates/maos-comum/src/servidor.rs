@@ -17,7 +17,7 @@ use serde_json::{json, Value};
 use crate::protocolo::{Aberto, Alvo, DoApp, Encerramento, Evento, Lugar, Pedido, PedidoDeTerminal, Processo, Recusa, Sinal};
 use crate::terminal::{tamanho, Credito, Pseudoterminal};
 use crate::texto::Decodificador;
-use crate::{arquivos, comandos, dentro};
+use crate::{arquivos, comandos, conta, dentro};
 
 /// O que muda de um sistema para o outro.
 pub trait Sistema: Send + Sync + 'static {
@@ -132,6 +132,7 @@ impl<S: Sistema> Servidor<S> {
             Pedido::TrocarDentro { raiz, caminho, antes, depois } => ok(dentro::trocar(&raiz, &caminho, antes.as_deref(), &depois)?),
             Pedido::ApagarDentro { raiz, caminho } => ok(dentro::apagar(&raiz, &caminho)?),
             Pedido::MoverDentro { raiz, origem, destino } => ok(dentro::mover(&raiz, &origem, &destino)?),
+            Pedido::PrepararConta { pasta } => ok(conta::preparar(&arquivos::do_sistema(&self.sistema.lugar().home), &pasta)?),
             Pedido::CofreLer => ok(self.sistema.cofre_ler()?),
             Pedido::CofreGravar { valor } => ok(self.sistema.cofre_gravar(&valor.0)?),
             Pedido::CofreApagar => ok(self.sistema.cofre_apagar()?),

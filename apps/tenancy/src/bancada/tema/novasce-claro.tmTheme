@@ -1,0 +1,180 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>name</key>
+	<string>Novasce (claro)</string>
+	<key>settings</key>
+	<array>
+		<dict>
+			<key>settings</key>
+			<dict>
+				<key>background</key>
+				<string>#FFFFFF</string>
+				<key>foreground</key>
+				<string>#1D1D1F</string>
+				<key>caret</key>
+				<string>#00666C</string>
+				<key>selection</key>
+				<string>#E2EFEC</string>
+				<key>lineHighlight</key>
+				<string>#F1F4F3</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>name</key>
+			<string>Comentario</string>
+			<key>scope</key>
+			<string>comment, punctuation.definition.comment</string>
+			<key>settings</key>
+			<dict>
+				<key>foreground</key>
+				<string>#647073</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>name</key>
+			<string>Texto entre aspas</string>
+			<key>scope</key>
+			<string>string, constant.other.symbol</string>
+			<key>settings</key>
+			<dict>
+				<key>foreground</key>
+				<string>#1E6B45</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>name</key>
+			<string>Palavra da linguagem</string>
+			<key>scope</key>
+			<string>keyword, storage</string>
+			<key>settings</key>
+			<dict>
+				<key>foreground</key>
+				<string>#8A3FA6</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>name</key>
+			<string>Numero e constante</string>
+			<key>scope</key>
+			<string>constant.numeric, constant.language, constant.character</string>
+			<key>settings</key>
+			<dict>
+				<key>foreground</key>
+				<string>#8A4513</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>name</key>
+			<string>Funcao</string>
+			<key>scope</key>
+			<string>entity.name.function, support.function, meta.function-call</string>
+			<key>settings</key>
+			<dict>
+				<key>foreground</key>
+				<string>#2A5BD7</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>name</key>
+			<string>Tipo</string>
+			<key>scope</key>
+			<string>entity.name.type, entity.name.class, support.type, support.class, entity.other.inherited-class</string>
+			<key>settings</key>
+			<dict>
+				<key>foreground</key>
+				<string>#00666C</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>name</key>
+			<string>Etiqueta</string>
+			<key>scope</key>
+			<string>entity.name.tag</string>
+			<key>settings</key>
+			<dict>
+				<key>foreground</key>
+				<string>#8A3FA6</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>name</key>
+			<string>Atributo</string>
+			<key>scope</key>
+			<string>entity.other.attribute-name</string>
+			<key>settings</key>
+			<dict>
+				<key>foreground</key>
+				<string>#2A5BD7</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>name</key>
+			<string>Parametro</string>
+			<key>scope</key>
+			<string>variable.parameter</string>
+			<key>settings</key>
+			<dict>
+				<key>foreground</key>
+				<string>#1D1D1F</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>name</key>
+			<string>Linha que entra</string>
+			<key>scope</key>
+			<string>markup.inserted</string>
+			<key>settings</key>
+			<dict>
+				<key>foreground</key>
+				<string>#1E6B45</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>name</key>
+			<string>Linha que sai</string>
+			<key>scope</key>
+			<string>markup.deleted</string>
+			<key>settings</key>
+			<dict>
+				<key>foreground</key>
+				<string>#B42318</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>name</key>
+			<string>Linha que muda</string>
+			<key>scope</key>
+			<string>markup.changed</string>
+			<key>settings</key>
+			<dict>
+				<key>foreground</key>
+				<string>#8A4513</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>name</key>
+			<string>Titulo</string>
+			<key>scope</key>
+			<string>markup.heading, meta.diff.header, meta.diff.range</string>
+			<key>settings</key>
+			<dict>
+				<key>foreground</key>
+				<string>#00666C</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>name</key>
+			<string>Pontuacao</string>
+			<key>scope</key>
+			<string>punctuation</string>
+			<key>settings</key>
+			<dict>
+				<key>foreground</key>
+				<string>#647073</string>
+			</dict>
+		</dict>
+	</array>
+</dict>
+</plist>

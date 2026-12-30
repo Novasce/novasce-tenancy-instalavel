@@ -169,7 +169,10 @@ describe("banco do app", () => {
 describe("contas do Claude", () => {
   it("uma pasta por conta, sem repetir; do disco só volta o que vale", () => {
     const r = contaNova(" Conta do Ateliê ", [], "/home/lia");
-    expect(r).toEqual({ conta: { nome: "Conta do Ateliê", pasta: "/home/lia/.claude-conta-do-atelie" } });
+    expect(r).toEqual({ conta: { nome: "Conta do Ateliê", pasta: "/home/lia/.claude-contas/conta-do-atelie" } });
+    // A de uma versão de antes mora em outra pasta, e o nome dela continua tomado.
+    expect(contaNova("Loja!", [{ nome: "A da loja", pasta: "/home/lia/.claude-loja" }], "/home/lia")).toEqual({ recusa: "Já existe uma conta com esse nome." });
+    expect(contaNova("Principal", [], "/home/lia")).toEqual({ recusa: "Já existe uma conta com esse nome." });
     expect(contaNova("conta do atelie", [(r as any).conta], "/home/lia")).toEqual({ recusa: "Já existe uma conta com esse nome." });
     expect(contaNova("…", [], "/home/lia")).toEqual({ recusa: "Dê um nome com letra ou número." });
     expect(contasValidas([{ nome: "a", pasta: "/x", extra: 1 }, { nome: "b" }, null])).toEqual([{ nome: "a", pasta: "/x" }]);

@@ -112,10 +112,10 @@
   },
   "esperado": {
     "linhas": [
-      "claude · há 3 h · 200 MB",
-      "node · servidor-exemplo/dist/index.js · há 1 h · 80 MB",
-      "npm exec · pacote-exemplo · há 30 min · 100 MB",
-      "shell · há 4 h · 5 MB"
+      "claude, há 3 h, 200 MB",
+      "node: servidor-exemplo/dist/index.js, há 1 h, 80 MB",
+      "npm exec: pacote-exemplo, há 30 min, 100 MB",
+      "shell, há 4 h, 5 MB"
     ],
     "naoTem": [
       "valor-de-exemplo",

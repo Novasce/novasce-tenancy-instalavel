@@ -10,7 +10,7 @@ import { App } from "../App";
 import { Bancada, type EstadoDaSessao } from "../bancada/bancada";
 import type { CriarTerminal } from "../bancada/terminal";
 import { EstadoDaTela, ESTADOS_DA_TELA } from "../casca/estado";
-import { preferenciasNaMemoria, type Tema } from "../casca/preferencias";
+import { preferenciasNaMemoria, type Escolhas, type Tema } from "../casca/preferencias";
 import { Atualizacao, type Conferida, type MaoDaAtualizacao } from "@novasce/atualizar";
 import { Conta, type Pedido, type Resposta } from "@novasce/tenancy";
 import { maoDeEnsaio, novoQuadroDeEnsaio, servidorDeEnsaio } from "../mao/ensaio";
@@ -57,7 +57,7 @@ function botao(raiz: ParentNode, nome: string): HTMLButtonElement | null {
   );
 }
 
-async function montarApp(bancada: Bancada, o: Opcoes, conta?: Conta, atualizacao?: Atualizacao) {
+async function montarApp(bancada: Bancada, o: Opcoes, conta?: Conta, atualizacao?: Atualizacao, escolhas: Partial<Escolhas> = {}) {
   const raiz = document.createElement("div");
   raiz.className = "autoteste-raiz";
   document.body.appendChild(raiz);
@@ -66,7 +66,7 @@ async function montarApp(bancada: Bancada, o: Opcoes, conta?: Conta, atualizacao
     root.render(
       createElement(App, {
         mao: bancada.mao,
-        preferencias: preferenciasNaMemoria({ modoAvancado: true, tema: o.tema }),
+        preferencias: preferenciasNaMemoria({ modoAvancado: true, tema: o.tema, ...escolhas }),
         bancada,
         conta,
         atualizacao,
@@ -368,6 +368,62 @@ export async function rodarAutoteste(o: Opcoes): Promise<SaidaDoAutoteste> {
     }
     tela.desmontar();
   }
+
+  // Os grupos, as contas e o tema das ferramentas: nos Ajustes, na lateral e na folha.
+  const comGrupos = maoDeEnsaio({
+    arquivos: {
+      "/home/lia/Brain/_meta/grupos.md": "# Grupos\n\n## Ateliê\ncor: food\nrepos: atelie\n\n## Cadernos\ncor: #2A5BD7\n",
+      "/home/lia/.claude/settings.json": "{}\n",
+      "/home/lia/.codex/config.toml": "",
+    },
+  });
+  const dosGrupos = new Bancada(comGrupos, () => as14, undefined, async () => {});
+  const doAtelie = await dosGrupos.abrir({ programa: "claude", pasta: "/home/lia/Brain/repos/atelie-site", nome: "Vitrine", grupo: "Ateliê" });
+  await dosGrupos.abrir({ programa: "claude", pasta: "/home/lia/Brain/repos/atelie-api", nome: "Pedidos", grupo: "Ateliê" });
+  await dosGrupos.abrir({ programa: "shell", pasta: "/home/lia/Brain", nome: "Terminal" });
+  const daConta = new Conta(comGrupos.conta);
+  const comEles = await montarApp(dosGrupos, o, daConta, undefined, { contasDoClaude: [{ nome: "Ateliê", pasta: "/home/lia/.claude-contas/atelie" }] });
+  await daConta.abrir();
+  await assentar();
+  const naTela = (nome: string, fazer: () => void | Promise<void>, escopo = () => comEles.raiz as ParentNode) =>
+    medir(escopo, `grupos: ${nome}`, async () => {
+      await fazer();
+      await assentar();
+    });
+  const achar = <T extends HTMLElement>(seletor: string) => {
+    const e = comEles.raiz.querySelector<T>(seletor);
+    if (!e) throw new Error(`falta ${seletor}`);
+    return e;
+  };
+  const apertar = (nome: string) => () => {
+    const b = botao(comEles.raiz, nome);
+    if (!b) throw new Error(`falta o botão ${nome}`);
+    flushSync(() => b.click());
+  };
+  const preencher = (rotulo: string, valor: string) => () => {
+    const campo = achar<HTMLInputElement | HTMLSelectElement>(`[aria-label="${rotulo}"]`);
+    const lista = campo instanceof HTMLSelectElement;
+    Object.getOwnPropertyDescriptor((lista ? HTMLSelectElement : HTMLInputElement).prototype, "value")!.set!.call(campo, valor);
+    flushSync(() => void campo.dispatchEvent(new Event(lista ? "change" : "input", { bubbles: true })));
+  };
+  apertar("Ajustes")();
+  await assentar();
+  await esperar();
+  await naTela("trocar a cor", preencher("cor do grupo", "legal"));
+  await naTela("desfazer a cor", () => apertar("Desfazer")());
+  await naTela("escolher o outro grupo", () => flushSync(() => achar<HTMLButtonElement>(".lista-de-grupos li:nth-child(2) button").click()));
+  preencher("nome do grupo", "Papelaria")();
+  await naTela("renomear", apertar("Renomear"));
+  await naTela("ligar o tema das ferramentas", apertar("Tema da Novasce no Claude e no ChatGPT"));
+  await naTela("desligar com sessão aberta", apertar("Tema da Novasce no Claude e no ChatGPT"));
+  preencher("nome da conta", "ateliê")();
+  await naTela("conta repetida", apertar("Criar conta"));
+  await naTela("estado de uma sessão do grupo", () => flushSync(() => dosGrupos.mudarEstado(doAtelie.id, "pediu-permissao")), () => achar("[data-regiao=lateral]"));
+  apertar("Nova sessão")();
+  await assentar();
+  await esperar();
+  await naTela("a folha com um grupo", preencher("grupo", "Ateliê"));
+  comEles.desmontar();
 
   const area = document.createElement("div");
   area.style.cssText = "position:fixed;left:0;top:0;width:600px;height:300px";

@@ -64,7 +64,7 @@ describe("worktree ao abrir (CP-GIT-01, CP-GIT-02)", () => {
     const nova = c.bancada.sessoes()[1];
     expect(nova.pasta).toBe(`${REPO}/.worktrees/sessao-1-2026-10-28`);
     expect(nova.worktree).toEqual({ repo: REPO, caminho: `${REPO}/.worktrees/sessao-1-2026-10-28`, branch: "sessao-1-2026-10-28" });
-    expect(nova.nome).toBe("repos/atelie-site · sessao-1-2026-10-28");
+    expect(nova.nome).toBe("repos/atelie-site, sessao-1-2026-10-28");
     expect(c.mao.ensaio.arquivos.ler(`${REPO}/.git/info/exclude`)).toContain(".worktrees/");
     expect(c.m.raiz.querySelector("[data-regiao=cabeca-da-sessao] .pilula")?.textContent).toBe("worktree");
   });
@@ -135,7 +135,7 @@ describe("fechar o worktree (CP-GIT-03, 04, 05, 08)", () => {
   it("com commit: FORA DA MAIN com abrir PR, mesclar, deixar e ficar; deixar nunca apaga a branch", async () => {
     const { c } = await cenaComWorktree(2);
     await c.m.clicar("Fechar a sessão");
-    expect(faixa(c, "faixa")).toBe("fora da main2 commits fora da main · o Claude sai junto · sessao-1-2026-10-28abrir PRmesclardeixarficar");
+    expect(faixa(c, "faixa")).toBe("fora da main2 commits fora da main, o Claude sai junto, sessao-1-2026-10-28abrir PRmesclardeixarficar");
     await c.m.clicar("ficar");
     expect(faixa(c, "faixa")).toBeNull();
     expect(c.bancada.sessoes()[0].terminal).not.toBeNull();
@@ -253,7 +253,7 @@ describe("encerrar, sair e órfãos (CP-PRC-01 a 04)", () => {
     await c.m.esperar();
     const pe = faixa(c, "orfaos")!;
     expect(pe).toContain("seguem rodando sem aba, de uma abertura anterior do app");
-    expect(pe).toContain("claude · há 3 h · 200 MB");
+    expect(pe).toContain("claude, há 3 h, 200 MB");
     expect(pe).not.toContain("valor-de-exemplo");
     expect(pe).not.toContain("--chave");
     await c.m.clicar("Deixar todos");
@@ -284,7 +284,7 @@ describe("retomar (decisão 11)", () => {
     expect(s1.terminal).not.toBeNull();
     expect([s2, s3, s4, s5].every((s) => s.terminal === null)).toBe(true);
     await clicarSessao(c, "Peça s2");
-    expect(faixa(c, "faixa")).toContain("Claude · fechada há 4 min, quando o app fechou. Retomar devolve a conversa onde estava.");
+    expect(faixa(c, "faixa")).toContain("Claude, fechada há 4 min, quando o app fechou. Retomar devolve a conversa onde estava.");
     await clicarSessao(c, "Peça s4");
     expect(faixa(c, "faixa")).toContain("Gemini em Brain veio de volta. Abrir de novo?");
     await clicarSessao(c, "Peça s5");

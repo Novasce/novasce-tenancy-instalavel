@@ -51,7 +51,7 @@ export function FaixasDaSessao({ bancada, s }: { bancada: Bancada; s: SessaoDaBa
   const home = bancada.mao.arquivos.home();
   const nomeDoAgente = NOME_DO_PROGRAMA[s.programa];
   const abrirDiff = () =>
-    void bancada.abrir({ programa: "comando", pasta: s.pasta, nome: `diff · ${s.pasta.split("/").pop()}`, comando: `git status; git --no-pager diff --stat; ${seguirNoShell(bancada.mao.sistema)}` });
+    void bancada.abrir({ programa: "comando", pasta: s.pasta, nome: `diff de ${s.pasta.split("/").pop()}`, comando: `git status; git --no-pager diff --stat; ${seguirNoShell(bancada.mao.sistema)}` });
 
   if (p.tipo === "fora-da-main" && s.worktree) {
     const w = s.worktree;
@@ -62,7 +62,7 @@ export function FaixasDaSessao({ bancada, s }: { bancada: Bancada; s: SessaoDaBa
     return (
       <Faixa
         rotulo="fora da main"
-        texto={partes.join(" · ")}
+        texto={partes.join(", ")}
         botoes={[
           { rotulo: "abrir PR", primario: true, fazer: async () => void ((await abrirPR(bancada, w.repo, w.branch)) && (await bancada.encerrarDeixando(s.id))) },
           { rotulo: "mesclar", fazer: async () => void ((await mesclar(bancada, w.repo, w.branch)) && (await bancada.encerrar([s.id]))) },
@@ -114,7 +114,7 @@ export function FaixasDaSessao({ bancada, s }: { bancada: Bancada; s: SessaoDaBa
     return (
       <Faixa
         rotulo="retomar"
-        texto={`${nomeDoAgente ?? s.programa} · ${quandoFechou(bancada.agora() - p.fechadaEm)}, quando o app fechou. ${
+        texto={`${nomeDoAgente ?? s.programa}, ${quandoFechou(bancada.agora() - p.fechadaEm)}, quando o app fechou. ${
           divideAConversa(bancada, s) ? `Há outra conversa do ${nomeDoAgente ?? s.programa} nesta pasta: escolha na lista que abre.` : "Retomar devolve a conversa onde estava."
         }`}
         botoes={[

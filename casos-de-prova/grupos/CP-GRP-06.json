@@ -1,0 +1,36 @@
+{
+  "id": "CP-GRP-06",
+  "contrato": "grupos",
+  "familia": "brain",
+  "regra": "Juntar: o que sai leva regras, correções e linhas livres para o fim do outro; as listas simples viram regra com o nome dele; a cor é a de quem fica, e o produto só vai se faltava",
+  "relogio": "2026-12-30T09:00:00-03:00",
+  "fuso": "America/Maceio",
+  "entrada": {
+    "texto": "## Ateliê\ncor: food\npalavras: ateliê\n\n## Vitrine\ncor: legal\nproduto: Loja\npalavras: vitrine\nrepos: vitrine.site\nnota da vitrine\nregra Fachada: título `fachada` · larga\ncorrige repo: letreiro\n\n## Cadernos\ncor: novasce\n",
+    "mudar": [
+      {
+        "acao": "juntar",
+        "grupo": "Vitrine",
+        "valor": "Ateliê"
+      },
+      {
+        "acao": "juntar",
+        "grupo": "Cadernos",
+        "valor": "Cadernos"
+      },
+      {
+        "acao": "juntar",
+        "grupo": "Cadernos",
+        "valor": "Não existe"
+      }
+    ]
+  },
+  "esperado": {
+    "nomes": [
+      "Ateliê",
+      "Cadernos"
+    ],
+    "texto": "## Ateliê\ncor: food\nproduto: Loja\npalavras: ateliê\nregra Vitrine: título `\\b(?:vitrine)` · repos `(?:vitrine\\.site)`\nnota da vitrine\nregra Fachada: título `fachada` · larga\ncorrige repo: letreiro\n\n## Cadernos\ncor: novasce\n"
+  },
+  "mac": "pendente: caso novo das Sessões do instalável; o código da 1.5.3 passou nele à parte, e falta puxar a cópia e ligar o teste no Mac"
+}

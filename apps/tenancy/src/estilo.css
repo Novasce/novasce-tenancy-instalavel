@@ -18,6 +18,9 @@
   --nv-alerta: #a85408;
   --nv-perigo: #b42318;
   --nv-ok: #1f7a3a;
+  --nv-grupo-food: #a72d31;
+  --nv-grupo-vermelho: #e52f1d;
+  --nv-grupo-legal: #16304a;
   --nv-curva: cubic-bezier(0.2, 0.7, 0.2, 1);
   --nv-troca: 160ms;
   --nv-raio: 6px;
@@ -45,6 +48,8 @@
   --nv-alerta: #f0a35c;
   --nv-perigo: #ff6f66;
   --nv-ok: #5fd28a;
+  --nv-grupo-food: #e07a70;
+  --nv-grupo-legal: #8fb4e3;
   color-scheme: dark;
 }
 
@@ -67,6 +72,8 @@
     --nv-alerta: #f0a35c;
     --nv-perigo: #ff6f66;
     --nv-ok: #5fd28a;
+    --nv-grupo-food: #e07a70;
+    --nv-grupo-legal: #8fb4e3;
     color-scheme: dark;
   }
 }
@@ -505,6 +512,45 @@ button:disabled {
   color: var(--nv-alerta);
 }
 
+/* O grupo: a faixa na mesma altura da sessão, e as dele um passo para dentro. */
+.faixa-do-grupo {
+  width: 100%;
+  grid-template-columns: 12px 8px minmax(0, 1fr) auto;
+  gap: 6px;
+  text-align: left;
+  color: var(--nv-cinza);
+  font-size: 11px;
+}
+
+.linha-da-sessao.no-grupo {
+  padding-left: 26px;
+}
+
+.aro {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1.5px solid transparent;
+}
+
+.grupos-do-menu {
+  display: grid;
+  max-height: 168px;
+  overflow-y: auto;
+}
+
+.menu .com-aro {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+
+.menu .com-aro[aria-checked="true"] {
+  color: var(--nv-acento-forte);
+  font-weight: 600;
+}
+
 .lista-vazia {
   padding: 6px 8px;
   color: var(--nv-cinza);
@@ -555,6 +601,7 @@ button:disabled {
 
 /* O ponto: 12 × 12 sempre; muda cor e traço. */
 .ponto {
+  flex: none;
   width: 12px;
   height: 12px;
   border-radius: 50%;
@@ -970,6 +1017,66 @@ button:disabled {
   max-width: 420px;
 }
 
+/* Os grupos nos Ajustes: a lista rola sozinha e o editor tem lugar fixo embaixo dela. */
+.lista-de-grupos {
+  list-style: none;
+  padding: 0;
+  max-height: 172px;
+  overflow-y: auto;
+}
+
+.lista-de-grupos button {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 28px;
+  padding: 0 8px;
+  text-align: left;
+}
+
+.lista-de-grupos button:hover {
+  background: var(--nv-fundo);
+}
+
+.lista-de-grupos button[aria-pressed="true"] {
+  background: var(--nv-selecao);
+}
+
+.editor-de-grupo {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) 96px;
+  align-items: center;
+  gap: 8px;
+}
+
+.proposta-de-grupos {
+  height: 220px;
+  padding: 8px;
+  resize: none;
+  font-family: var(--nv-mono);
+  font-size: 11px;
+}
+
+.aviso-dos-grupos {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  height: 36px;
+  line-height: 18px;
+  overflow: hidden;
+}
+
+.aviso-dos-grupos .link {
+  height: 18px;
+  line-height: 18px;
+}
+
+.aviso-dos-grupos.erro {
+  color: var(--nv-perigo);
+}
+
 .estado-das-clis {
   height: 28px;
   overflow: hidden;
@@ -977,7 +1084,7 @@ button:disabled {
 
 .nome-da-folha {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) 180px;
   align-items: center;
   gap: 8px;
 }
@@ -1023,6 +1130,18 @@ button:disabled {
 }
 
 .perigo-texto {
+  color: var(--nv-perigo);
+}
+
+/* Cabe em duas linhas: aparecer não empurra nada. */
+.resultado-reservado {
+  height: 40px;
+  line-height: 20px;
+  overflow: auto;
+  color: var(--nv-cinza);
+}
+
+.resultado-reservado.perigo-texto {
   color: var(--nv-perigo);
 }
 

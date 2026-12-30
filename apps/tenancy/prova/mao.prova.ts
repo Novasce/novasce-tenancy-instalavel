@@ -1,7 +1,7 @@
 // A Bancada sobre o ajudante de verdade (`maos-host servir`), numa casa
 // temporária: bash, git, sinais, arquivos e CLIs de mentira no PATH.
 import { spawn, execFileSync, type ChildProcess } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, realpathSync, statSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { createInterface } from "node:readline";
@@ -10,6 +10,8 @@ import { orfaos } from "@novasce/sessoes";
 import { abrirPasta, copiarPrompt, listarParaContinuar } from "@novasce/pastas";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { Bancada, MARCA } from "../src/bancada/bancada";
+import { contaNova, prepararConta } from "../src/bancada/contas";
+import { gravarTema, pastasDoTema, tirarTema } from "../src/bancada/tema-das-ferramentas";
 import { abrirEmWorktree, abrirPR, listarForaDaMain, mesclar, perguntaDeWorktree, verCommits } from "../src/bancada/guardas";
 import { protegidosDoHost } from "../src/bancada/processos";
 import { revogar } from "../src/bancada/regras";
@@ -249,6 +251,61 @@ describe("a Bancada sobre o ajudante de verdade", () => {
     await arquivos.trocarDentro(join(casa, "Brain"), join(casa, "Brain/continuar/a-continuar/2026-10-29 Ateliê - peça B/prompt.txt"), null, "Siga.\n");
     await b.fechar(s.id);
     expect(s.pendencia).toEqual({ tipo: "encerrar", passagem: ["2026-10-29 Ateliê - peça B"] });
+  });
+
+  it("a conta nova usa o que é da pessoa por atalho, e o login de cada uma não sai do lugar", async () => {
+    const principal = join(casa, ".claude");
+    mkdirSync(join(principal, "projects"), { recursive: true });
+    for (const [nome, texto] of [["settings.json", "{}"], ["CLAUDE.md", "regras"], [".credentials.json", "segredo-de-exemplo"]]) writeFileSync(join(principal, nome), texto);
+    const nova = contaNova("Ateliê", [], mao.arquivos.home());
+    if ("recusa" in nova) throw new Error(nova.recusa);
+    expect((await prepararConta(mao, nova.conta)).map((i) => [i.nome, i.estado])).toEqual([["projects", "criado"], ["settings.json", "criado"], ["CLAUDE.md", "criado"]]);
+    expect(readdirSync(nova.conta.pasta).sort()).toEqual(["CLAUDE.md", "projects", "settings.json"]);
+    expect(readlinkSync(join(nova.conta.pasta, "projects"))).toBe(join(principal, "projects"));
+    expect(statSync(nova.conta.pasta).mode & 0o777).toBe(0o700);
+    // A CLI entra na conta: o login nasce na pasta dela, e o da principal fica igual.
+    cli("claude", 'echo novo > "$CLAUDE_CONFIG_DIR/.credentials.json"; echo ENTROU; read x');
+    const s = await b.abrir({ programa: "claude", pasta: join(casa, "Brain"), conta: nova.conta });
+    await ate("a CLI", () => telaDe(s.terminal!.id).includes("ENTROU"));
+    expect(lstatSync(join(nova.conta.pasta, ".credentials.json")).isSymbolicLink()).toBe(false);
+    expect(readFileSync(join(principal, ".credentials.json"), "utf8")).toBe("segredo-de-exemplo");
+    await expect(mao.prepararConta(".claude")).rejects.toThrow("não vale");
+    await expect(mao.prepararConta("../fora")).rejects.toThrow("não vale");
+  });
+
+  it("o tema das ferramentas: com o arquivo onde a CLI lê a opção vai, sem ele a linha é a de sempre, e desligar tira", async () => {
+    const mentira = 'if [ "$1" = --help ]; then echo "--model --settings -c, --config"; exit; fi\nprintf "<%s>" "$@"; echo " PRONTO"; read x';
+    for (const c of ["claude", "codex"]) cli(c, mentira);
+    for (const c of [".claude", ".codex", "outra"]) mkdirSync(join(casa, c));
+    b.comTema = true;
+    const abrir = async (programa: "claude" | "codex", opcoes: string[], escuro = false) => {
+      const s = await b.abrir({ programa, pasta: join(casa, "Brain"), opcoes, escuro });
+      await ate("a CLI", () => telaDe(s.terminal!.id).includes("PRONTO"));
+      // O processo da sessão é a ferramenta: a conferência se troca por ela.
+      expect((await mao.processos.tabela()).find((p) => p.pid === s.terminal!.pid)!.argv.join(" ")).toContain(join(casa, ".local/bin", programa));
+      return telaDe(s.terminal!.id).replace(/\n/g, "");
+    };
+    expect(await abrir("claude", ["Siga d'água $HOME"])).toContain('<--settings><{"theme":"custom:novasce-claro"}><Siga d\'água $HOME> PRONTO');
+    expect(await abrir("codex", ["resume", "--last"], true)).toContain('<-c><tui.theme="novasce-escuro"><resume><--last> PRONTO');
+    // O perfil da pessoa aponta para outra pasta, que não tem o tema.
+    const perfil = readFileSync(join(casa, ".profile"), "utf8");
+    writeFileSync(join(casa, ".profile"), `${perfil}export CLAUDE_CONFIG_DIR="$HOME/outra"\nexport CODEX_HOME="$HOME/outra"\n`);
+    expect(await abrir("claude", ["Siga"])).toContain("<Siga> PRONTO");
+    expect(await abrir("claude", ["Siga"])).not.toContain("settings");
+    expect(await abrir("codex", ["Siga"])).not.toContain("tui.theme");
+    writeFileSync(join(casa, ".profile"), `${perfil}export CLAUDE_CODE_SAFE_MODE=1\n`);
+    expect(await abrir("claude", ["Siga"])).not.toContain("settings");
+    expect(readdirSync(join(casa, "outra"))).toEqual([]);
+    const pastas = pastasDoTema(casa, []);
+    writeFileSync(join(casa, ".claude/themes/novasce-claro.json"), "o meu");
+    expect(await tirarTema(mao.arquivos.arquivos(), pastas)).toEqual([]);
+    expect(readdirSync(join(casa, ".claude/themes"))).toEqual(["novasce-claro.json"]);
+    expect(readdirSync(join(casa, ".codex/themes"))).toEqual([]);
+    // Uma pasta de temas que é atalho para fora da pasta da ferramenta não se toca.
+    rmSync(join(casa, ".codex/themes"), { recursive: true });
+    symlinkSync(join(casa, "outra"), join(casa, ".codex/themes"));
+    expect(await gravarTema(mao.arquivos.arquivos(), pastas[1])).toBe("falhou");
+    expect(readdirSync(join(casa, "outra"))).toEqual([]);
   });
 
   it("Ver os commits com uma branch de nome hostil mostra os commits e não roda o nome", async () => {

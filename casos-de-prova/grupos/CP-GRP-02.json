@@ -1,0 +1,37 @@
+{
+  "id": "CP-GRP-02",
+  "contrato": "grupos",
+  "familia": "brain",
+  "regra": "Linha que o app não conhece fica como está e no mesmo lugar, também depois de uma mudança; um grupo novo entra no fim",
+  "relogio": "2026-12-30T09:00:00-03:00",
+  "fuso": "America/Maceio",
+  "entrada": {
+    "texto": "# Grupos\nUma nota de quem usa, com  dois espaços.\n\n## Ateliê\ncor: food\nprioridade: alta\n> uma citação\n\nUm parágrafo no meio: com dois-pontos.\n### Um título menor\npalavras: ateliê\n\n## Cadernos\n- [ ] rever as regras\n",
+    "mudar": [
+      {
+        "acao": "cor",
+        "grupo": "Ateliê",
+        "valor": "legal"
+      },
+      {
+        "acao": "produto",
+        "grupo": "Cadernos",
+        "valor": "Papelaria"
+      },
+      {
+        "acao": "criar",
+        "grupo": "Oficina",
+        "valor": "novasce"
+      }
+    ]
+  },
+  "esperado": {
+    "nomes": [
+      "Ateliê",
+      "Cadernos",
+      "Oficina"
+    ],
+    "texto": "# Grupos\nUma nota de quem usa, com  dois espaços.\n\n## Ateliê\ncor: legal\nprioridade: alta\n> uma citação\n\nUm parágrafo no meio: com dois-pontos.\n### Um título menor\npalavras: ateliê\n\n## Cadernos\nproduto: Papelaria\n- [ ] rever as regras\n\n## Oficina\ncor: novasce\n"
+  },
+  "mac": "pendente: caso novo das Sessões do instalável; o código da 1.5.3 passou nele à parte, e falta puxar a cópia e ligar o teste no Mac"
+}

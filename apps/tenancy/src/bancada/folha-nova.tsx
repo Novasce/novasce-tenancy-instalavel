@@ -3,6 +3,8 @@ import { useEffect, useMemo, useState } from "react";
 import { linhaDaCli, nomeDaPasta, type Bancada, type Programa } from "./bancada";
 import type { ContaDoClaude } from "./contas";
 import { abrirEmWorktree, perguntaDeWorktree } from "./guardas";
+import type { Grupos } from "./grupos";
+import { useMudancas } from "../casca/usar";
 import { ehMotor, ESFORCOS, modeloVale, NOME_DA_IA, opcoesDoModelo, type EscolhaDoModelo } from "./modelo";
 import type { Esforco } from "@novasce/pastas";
 
@@ -46,7 +48,7 @@ export function comandoPorTras(o: { pasta: string; home: string; shell: string; 
 /** Os nomes que o Claude Code entende em qualquer versão; os outros a pessoa escreve. */
 const MODELOS_DO_CLAUDE = ["opus", "sonnet", "haiku"];
 
-export function FolhaNova(p: { bancada: Bancada; escuro: boolean; contas?: ContaDoClaude[]; aberta: (id: string) => void; cancelar: () => void }) {
+export function FolhaNova(p: { bancada: Bancada; grupos: Grupos; escuro: boolean; contas?: ContaDoClaude[]; aberta: (id: string) => void; cancelar: () => void }) {
   const mao = p.bancada.mao;
   const home = mao.arquivos.home();
   const brain = mao.arquivos.brain();
@@ -60,6 +62,8 @@ export function FolhaNova(p: { bancada: Bancada; escuro: boolean; contas?: Conta
   const [conta, setConta] = useState("");
   const [opcoes, setOpcoes] = useState<string[]>([]);
   const [nome, setNome] = useState("");
+  /** O grupo que a pessoa escolheu; null enquanto ela não escolhe, e vale o que a pasta sugere. */
+  const [escolhido, setEscolhido] = useState<string | null>(null);
   const [filtro, setFiltro] = useState("");
   const [repos, setRepos] = useState<string[]>([]);
   const [recentes, setRecentes] = useState<string[]>([]);
@@ -88,6 +92,8 @@ export function FolhaNova(p: { bancada: Bancada; escuro: boolean; contas?: Conta
   }, [brain, repos, filtro]);
 
   const onde = aba === "outra" ? outra.trim().replace(/^~(?=\/|$)/, home) || brain : pasta;
+  const grupos = useMudancas(p.grupos);
+  const grupo = escolhido ?? grupos.sugerido(onde, repos) ?? "";
   const ehAgente = ehMotor(ia);
   const contas = p.contas ?? [];
   const contaDaSessao = ia === "claude" ? contas.find((c) => c.pasta === conta) : undefined;
@@ -113,7 +119,7 @@ export function FolhaNova(p: { bancada: Bancada; escuro: boolean; contas?: Conta
       : null;
   const podeAbrir = !abrindo && !ausente && !modeloRuim && !(ia === "comando" && !comando.trim());
 
-  const pedido = { programa: ia, nome, comando: ia === "comando" ? comando : undefined, escuro: p.escuro, conta: contaDaSessao, escolha };
+  const pedido = { programa: ia, nome, comando: ia === "comando" ? comando : undefined, escuro: p.escuro, conta: contaDaSessao, escolha, grupo: grupo || undefined };
   // Quem não subiu já virou recado na Bancada; a folha volta a abrir.
   const abrir = async () => {
     if (!podeAbrir) return;
@@ -160,7 +166,7 @@ export function FolhaNova(p: { bancada: Bancada; escuro: boolean; contas?: Conta
         <h1>Nova sessão</h1>
         <p className="explica">Uma sessão é uma IA trabalhando numa pasta. Você conversa com ela direto, na CLI.</p>
 
-        <span className="rotulo-de-campo">1 · onde</span>
+        <span className="rotulo-de-campo">1. onde</span>
         <div className="segmentado" role="tablist" aria-label="Onde">
           {ABAS.map((a) => (
             <button key={a.id} type="button" role="tab" aria-selected={aba === a.id} className={aba === a.id ? "seg ativo" : "seg"} onClick={() => setAba(a.id)}>
@@ -204,7 +210,7 @@ export function FolhaNova(p: { bancada: Bancada; escuro: boolean; contas?: Conta
           <span className="rotulo-de-campo">vai abrir em</span> <span className="mono acento">{nomeDaPasta(onde, home)}</span>
         </p>
 
-        <span className="rotulo-de-campo">2 · qual ia</span>
+        <span className="rotulo-de-campo">2. qual ia</span>
         <div className="segmentado" role="radiogroup" aria-label="Qual IA">
           {IAS.map((x) => (
             <button key={x.id} type="button" role="radio" aria-checked={ia === x.id} className={ia === x.id ? "seg ativo" : "seg"} onClick={() => setIa(x.id)}>
@@ -244,10 +250,17 @@ export function FolhaNova(p: { bancada: Bancada; escuro: boolean; contas?: Conta
           {CLIS.map((c) => `${NOME_DA_IA[c]}: ${clis[c]}`).join(", ")}. A assinatura é sua.
         </p>
 
-        <span className="rotulo-de-campo">nome</span>
+        <span className="rotulo-de-campo">nome e grupo</span>
         <div className="nome-da-folha">
           <input className="campo" aria-label="nome" placeholder={nomeDaPasta(onde, home)} value={nome} onChange={(e) => setNome(e.target.value)} />
-          <span className="mono explica">= pasta</span>
+          <select className="campo" aria-label="grupo" value={grupo} disabled={!grupos.nomes().length} title={grupos.nomes().length ? undefined : "A lista de grupos nasce nos Ajustes."} onChange={(e) => setEscolhido(e.target.value)}>
+            <option value="">sem grupo</option>
+            {grupos.nomes().map((g) => (
+              <option key={g} value={g}>
+                {g}
+              </option>
+            ))}
+          </select>
         </div>
 
         <span className="rotulo-de-campo">o comando por trás</span>

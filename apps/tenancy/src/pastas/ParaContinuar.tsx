@@ -152,7 +152,7 @@ function Cartao(p: { bancada: Bancada; pasta: ComLeia; aberta: (id: string) => v
       ) : null}
       {p.pasta.estado === "a-continuar" ? (
         <p className="mono" data-regiao="modelo">
-          {modelo ? `${NOME_DA_IA[motor]}: ${modelo.rotulo}${modelo.esforco ? ` · esforço ${modelo.esforco}` : ""}` : `${NOME_DA_IA[motor]}: padrão da CLI`}
+          {modelo ? `${NOME_DA_IA[motor]}: ${modelo.rotulo}${modelo.esforco ? `, esforço ${modelo.esforco}` : ""}` : `${NOME_DA_IA[motor]}: padrão da CLI`}
         </p>
       ) : null}
       <div className="linha botoes">

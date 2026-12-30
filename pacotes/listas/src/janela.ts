@@ -43,5 +43,5 @@ export function grupoDaLinha(grupos: Grupo[], linha: number): string | null {
 }
 
 function rotulo(total: number, aVista: number): string {
-  return `${total === 1 ? "1 item" : `${total} itens`} · ${aVista} à vista`;
+  return `${total === 1 ? "1 item" : `${total} itens`}, ${aVista} à vista`;
 }

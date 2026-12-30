@@ -80,7 +80,7 @@ describe("Para continuar (E7)", () => {
       soEstesArquivos: true,
     });
     const c = cartao(m.raiz, "2026-10-28 Peça - quatro");
-    expect(c.querySelector("[data-regiao=modelo]")?.textContent).toBe("Claude: Opus 5.5 · esforço alto");
+    expect(c.querySelector("[data-regiao=modelo]")?.textContent).toBe("Claude: Opus 5.5, esforço alto");
     await clicarEm(c, "Abrir…");
     await clicarEm(c, "Abrir");
     expect(mao.ensaio.terminais()[0].pedido.args[2]).toBe("exec claude --model claude-opus-5-5 --effort high");

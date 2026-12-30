@@ -3,11 +3,12 @@
 import { aoFechar, encerrar, type DestinoAoFechar } from "@novasce/sessoes";
 import type { MaoDoHost, PedidoDeTerminal, TerminalAberto } from "../mao/tipos";
 import { bancoNaMemoria, type BancoDeSessoes } from "./banco";
-import type { ContaDoClaude } from "./contas";
+import { falhaDoPreparo, prepararConta, type ContaDoClaude } from "./contas";
 import { ehMotor, opcoesDoModelo, type EscolhaDoModelo } from "./modelo";
 import { fraseDaPassagem, paraContinuarDe, passagemDe } from "./passagem";
 import { maoDeProcessosDe, protegidosDoHost } from "./processos";
 import { principalDe, retratoAoFechar } from "./repos";
+import { prepararTema, temTema, type TemaDaSessao } from "./tema-das-ferramentas";
 
 export type Programa = "shell" | "claude" | "codex" | "agy" | "comando";
 
@@ -89,6 +90,8 @@ export interface SessaoDaBancada {
   escolha?: EscolhaDoModelo;
   /** O que já existia em continuar/ quando a sessão abriu, para a passagem ao fechar. */
   paraContinuarAntes?: string[];
+  /** O grupo dela, pelo nome em `_meta/grupos.md`; sem ele, a sessão fica solta. */
+  grupo?: string;
   /** O segundo painel, um shell na mesma pasta (UC21). */
   extra?: TerminalAberto | null;
   /** Processos da sessão que não saíram nem à força: ela não os larga, e encerrar tenta de novo. */
@@ -116,6 +119,7 @@ export interface PedidoDeSessao {
   worktree?: Worktree;
   conta?: ContaDoClaude;
   escolha?: EscolhaDoModelo;
+  grupo?: string;
 }
 
 /** O que sai do ambiente antes da CLI subir: uma sessão do Claude dentro de outra se confunde. */
@@ -140,20 +144,21 @@ export function seguirNoShell(sistema: MaoDoHost["sistema"]): string {
 }
 
 /** O programa e os argumentos: no Linux pelo shell de login; no Windows a CLI direto. */
-function programaDaSessao(s: { programa: Programa; comando?: string; opcoes?: string[] }, o: { shell: string; sistema?: "linux" | "windows" }): { programa: string; args: string[] } {
-  const cli = linhaDaCli(s);
+function programaDaSessao(s: { programa: Programa; comando?: string; opcoes?: string[]; tema?: TemaDaSessao | null }, o: { shell: string; sistema?: "linux" | "windows" }): { programa: string; args: string[] } {
+  const cli = linhaDaCli(s.tema ? { ...s, opcoes: [...s.tema.opcoes, ...(s.opcoes ?? [])] } : s);
   if (o.sistema === "windows") {
     if (!cli) return { programa: o.shell, args: ["-NoLogo"] };
     // Sem shell no meio: o PowerShell mudaria as aspas do pedido, e a política dele barra o .ps1 do npm.
     return s.programa === "comando" ? { programa: o.shell, args: ["-NoLogo", "-Command", cli] } : { programa: s.programa, args: s.opcoes ?? [] };
   }
   // A CLI troca o shell (exec): fechar o agente fecha a aba. O comando livre roda inteiro no shell.
-  return { programa: o.shell, args: cli ? ["-l", "-c", s.programa === "comando" ? cli : `exec ${cli}`] : ["-l"] };
+  const conferida = s.tema ? `/bin/sh -c ${aspas(s.tema.conferencia)} sh ${cli}` : cli;
+  return { programa: o.shell, args: cli ? ["-l", "-c", s.programa === "comando" ? cli : `exec ${conferida}`] : ["-l"] };
 }
 
 /** `$SHELL -l -c "exec <cli>"` na pasta, com a marca da sessão e o terminal de cores. */
 export function pedidoDeTerminal(
-  s: { id: string; programa: Programa; pasta: string; comando?: string; opcoes?: string[]; conta?: ContaDoClaude },
+  s: { id: string; programa: Programa; pasta: string; comando?: string; opcoes?: string[]; conta?: ContaDoClaude; tema?: TemaDaSessao | null },
   o: { shell: string; escuro: boolean; colunas: number; linhas: number; sistema?: "linux" | "windows" },
 ): PedidoDeTerminal {
   return {
@@ -252,8 +257,24 @@ export class Bancada {
     return this.relogio();
   }
 
+  /** Na ordem da pessoa; as de um grupo ficam juntas, no lugar da primeira delas. */
   sessoes(): SessaoDaBancada[] {
-    return [...this.lista].sort((a, b) => a.ordem - b.ordem);
+    return this.blocos().flat();
+  }
+
+  /** Cada grupo é um bloco, e cada sessão solta é outro. */
+  private blocos(): SessaoDaBancada[][] {
+    const blocos = new Map<string, SessaoDaBancada[]>();
+    for (const s of [...this.lista].sort((a, b) => a.ordem - b.ordem)) {
+      const chave = s.grupo ? `g:${s.grupo}` : `s:${s.id}`;
+      blocos.set(chave, [...(blocos.get(chave) ?? []), s]);
+    }
+    return [...blocos.values()];
+  }
+
+  private reordenar(ordem: SessaoDaBancada[]): void {
+    ordem.forEach((s, n) => (s.ordem = n));
+    this.avisar();
   }
 
   /** As que têm algo rodando, também quando só o painel do lado ficou. */
@@ -411,6 +432,7 @@ export class Bancada {
       worktree: p.worktree,
       conta: p.programa === "claude" ? p.conta : undefined,
       escolha: p.escolha,
+      grupo: p.grupo,
     };
     this.lista.push(sessao);
     // Enquanto sobe, a tela a mostra sem terminal: "Abrir de novo" espera a vez e acha a sessão aberta.
@@ -445,6 +467,18 @@ export class Bancada {
 
   /** O tema da janela, para a sessão que reabre sem passar pela folha. */
   escuro = false;
+  /** O sim da pessoa ao tema da Novasce no Claude e no ChatGPT. */
+  comTema = false;
+  /** As contas que já disseram o que não ligou: uma vez por abertura do app basta. */
+  private avisadas = new Set<string>();
+
+  /** O preparo que falha não impede a sessão: a conta abre sem os atalhos, como antes. */
+  private async preparar(conta: ContaDoClaude): Promise<void> {
+    const falha = await prepararConta(this.mao, conta).then(falhaDoPreparo, (e) => `A pasta da conta ${conta.nome} não foi preparada: ${e instanceof Error ? e.message : String(e)}.`);
+    if (!falha || this.avisadas.has(conta.pasta)) return;
+    this.avisadas.add(conta.pasta);
+    this.recado(falha, true);
+  }
 
   private opcoesDoTerminal(escuro: boolean) {
     return { shell: this.mao.cli.shell(), sistema: this.mao.sistema, escuro, colunas: 80, linhas: 24 };
@@ -458,8 +492,10 @@ export class Bancada {
       opcoes.unshift(...m.opcoes);
       sessao.paraContinuarAntes = await paraContinuarDe(this.mao, sessao.pasta).catch(() => undefined);
     }
+    if (sessao.programa === "claude" && sessao.conta) await this.preparar(sessao.conta);
+    const tema = this.comTema && temTema(this.mao.sistema, sessao.programa) ? await prepararTema(this.mao, sessao.programa, !!p.escuro, sessao.conta) : null;
     if (this.saindo) throw new Error("o app está saindo");
-    sessao.terminal = await this.mao.terminal.abrir(pedidoDeTerminal({ ...sessao, opcoes }, this.opcoesDoTerminal(!!p.escuro)));
+    sessao.terminal = await this.mao.terminal.abrir(pedidoDeTerminal({ ...sessao, opcoes, tema }, this.opcoesDoTerminal(!!p.escuro)));
     sessao.ultimaVez = this.relogio();
     const este = sessao.terminal.id;
     const desligar = this.mao.terminal.aoSair(este, (codigo) => {
@@ -518,27 +554,74 @@ export class Bancada {
     });
   }
 
-  /** Sobe ou desce uma posição na ordem livre. Devolve se andou. */
-  mover(id: string, passo: -1 | 1): boolean {
-    const ordem = this.sessoes();
-    const i = ordem.findIndex((s) => s.id === id);
-    const j = i + passo;
-    if (i < 0 || j < 0 || j >= ordem.length) return false;
-    [ordem[i], ordem[j]] = [ordem[j], ordem[i]];
-    ordem.forEach((s, n) => (s.ordem = n));
-    this.avisar();
-    return true;
+  /**
+   * Para onde a sessão (ou o grupo) iria: dentro do grupo ela troca com a vizinha e
+   * para nas pontas; solta, pula o grupo inteiro. Null quando não há para onde.
+   */
+  private movida(alvo: { sessao: string } | { grupo: string }, passo: -1 | 1): SessaoDaBancada[] | null {
+    const blocos = this.blocos();
+    const i = blocos.findIndex((b) => ("grupo" in alvo ? b[0].grupo === alvo.grupo : b.some((s) => s.id === alvo.sessao)));
+    if (i < 0) return null;
+    const dentro = "sessao" in alvo && blocos[i][0].grupo ? blocos[i] : null;
+    const onde: unknown[] = dentro ?? blocos;
+    const de = dentro ? dentro.findIndex((s) => s.id === (alvo as { sessao: string }).sessao) : i;
+    const para = de + passo;
+    if (para < 0 || para >= onde.length) return null;
+    [onde[de], onde[para]] = [onde[para], onde[de]];
+    return blocos.flat();
   }
 
-  /** Arrastar: põe a sessão antes de outra (ou no fim com null). */
-  moverPara(id: string, antesDe: string | null): void {
-    const ordem = this.sessoes().filter((s) => s.id !== id);
+  podeMover(alvo: { sessao: string } | { grupo: string }, passo: -1 | 1): boolean {
+    return this.movida(alvo, passo) !== null;
+  }
+
+  /** Sobe ou desce uma posição na ordem livre. Devolve se andou. */
+  mover(id: string, passo: -1 | 1): boolean {
+    return this.andar({ sessao: id }, passo);
+  }
+
+  /** O grupo sobe ou desce inteiro. */
+  moverGrupo(grupo: string, passo: -1 | 1): boolean {
+    return this.andar({ grupo }, passo);
+  }
+
+  private andar(alvo: { sessao: string } | { grupo: string }, passo: -1 | 1): boolean {
+    const ordem = this.movida(alvo, passo);
+    if (ordem) this.reordenar(ordem);
+    return !!ordem;
+  }
+
+  /** Põe a sessão no fim do grupo, ou a tira dele: solta, ela fica logo depois. */
+  porNoGrupo(id: string, grupo: string | null): void {
     const s = this.sessao(id);
-    if (!s) return;
-    const i = antesDe === null ? ordem.length : ordem.findIndex((x) => x.id === antesDe);
-    ordem.splice(i < 0 ? ordem.length : i, 0, s);
-    ordem.forEach((x, n) => (x.ordem = n));
-    this.avisar();
+    if (!s || (s.grupo ?? null) === grupo) return;
+    const outras = this.sessoes().filter((x) => x !== s);
+    const fimDo = (g: string | null | undefined) => (g ? outras.map((x) => x.grupo).lastIndexOf(g) : -1);
+    const depoisDe = fimDo(grupo) >= 0 ? fimDo(grupo) : fimDo(s.grupo);
+    const lugar = depoisDe >= 0 ? depoisDe + 1 : this.sessoes().indexOf(s);
+    s.grupo = grupo ?? undefined;
+    outras.splice(lugar, 0, s);
+    this.reordenar(outras);
+  }
+
+  /** O grupo mudou de nome, se juntou a outro ou se desfez (null). Devolve as sessões que foram. */
+  trocarGrupo(de: string, para: string | null): string[] {
+    const vao = this.sessoes().filter((s) => s.grupo === de);
+    if (!vao.length) return [];
+    // As de quem recebe ficam; as que chegam vão para o fim delas.
+    const ordem = this.sessoes().filter((s) => s.grupo !== de);
+    const fim = para ? ordem.map((s) => s.grupo).lastIndexOf(para) + 1 : 0;
+    const lugar = fim || this.sessoes().indexOf(vao[0]);
+    for (const s of vao) s.grupo = para ?? undefined;
+    ordem.splice(lugar, 0, ...vao);
+    this.reordenar(ordem);
+    return vao.map((s) => s.id);
+  }
+
+  /** Volta uma troca de nome ou uma junção: só as que foram, se ainda estão lá. */
+  voltarAoGrupo(ids: string[], de: string, para: string): void {
+    for (const s of this.lista) if (ids.includes(s.id) && s.grupo === para) s.grupo = de;
+    this.reordenar(this.sessoes());
   }
 
   /** Tira da lista uma sessão fechada, sem nada rodando e sem nada no meio. */

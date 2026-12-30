@@ -131,11 +131,11 @@ export interface BranchDeSessao {
   assunto?: string;
 }
 
-/** "Trabalho fora da main · N": branches de sessão com commit, sem aba aberta, da mais nova para a mais antiga. */
+/** "Trabalho fora da main: N": branches de sessão com commit, sem aba aberta, da mais nova para a mais antiga. */
 export function trabalhoForaDaMain(branches: BranchDeSessao[], abertas: string[]): { lista: BranchDeSessao[]; rotulo: string } {
   const abertasSet = new Set(abertas);
   const lista = branches
     .filter((b) => b.nome.startsWith("sessao-") && !abertasSet.has(b.nome) && b.commitsForaDaMain > 0)
     .sort((a, b) => (b.data ?? 0) - (a.data ?? 0));
-  return { lista, rotulo: `Trabalho fora da main · ${lista.length}` };
+  return { lista, rotulo: `Trabalho fora da main: ${lista.length}` };
 }

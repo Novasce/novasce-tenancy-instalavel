@@ -1,0 +1,82 @@
+{
+  "id": "CP-GRP-01",
+  "contrato": "grupos",
+  "familia": "brain",
+  "regra": "O arquivo se lê por seções: nome, cor, produto, artigo, listas, regras e correções; Geral / brain não é grupo",
+  "relogio": "2026-12-30T09:00:00-03:00",
+  "fuso": "America/Maceio",
+  "entrada": {
+    "texto": "# Grupos\n\nDono: Lia\n\nBrains: empresa/brains/README.md\n\n## Ateliê\ncor: food\nproduto: Loja do Ateliê\nartigo: em\npalavras: ateliê, vitrine\nrepos: atelie-site, atelie-api\npastas: clientes/atelie\n\n## Cadernos\ncor: #2A5BD7\nregra Cadernos: título `\\bcadernos?\\b|papel` · repos `^cadernos` · pastas `produtos/cadernos` · larga · específica com `caderno`\ncorrige repo: papelaria\ncorrige título: Peça B\ncorrige sessão: claude:123\n\n## Geral / brain\ncorrige título: Conversa solta\n"
+  },
+  "esperado": {
+    "nomes": [
+      "Ateliê",
+      "Cadernos"
+    ],
+    "brains": "empresa/brains/README.md",
+    "grupos": [
+      {
+        "nome": "Ateliê",
+        "cor": "food",
+        "produto": "Loja do Ateliê",
+        "artigo": "em",
+        "regras": [
+          {
+            "nome": "Ateliê",
+            "titulo": "\\b(?:atelie|vitrine)",
+            "repos": "(?:atelie-site|atelie-api)",
+            "pastas": "(?:clientes\\/atelie)",
+            "larga": false,
+            "especificaCom": null
+          }
+        ],
+        "correcoes": []
+      },
+      {
+        "nome": "Cadernos",
+        "cor": "#2A5BD7",
+        "produto": null,
+        "artigo": null,
+        "regras": [
+          {
+            "nome": "Cadernos",
+            "titulo": "\\bcadernos?\\b|papel",
+            "repos": "^cadernos",
+            "pastas": "produtos/cadernos",
+            "larga": true,
+            "especificaCom": "caderno"
+          }
+        ],
+        "correcoes": [
+          {
+            "tipo": "repo",
+            "valor": "papelaria"
+          },
+          {
+            "tipo": "titulo",
+            "valor": "Peça B"
+          },
+          {
+            "tipo": "sessao",
+            "valor": "claude:123"
+          }
+        ]
+      },
+      {
+        "nome": "Geral / brain",
+        "cor": null,
+        "produto": null,
+        "artigo": null,
+        "regras": [],
+        "correcoes": [
+          {
+            "tipo": "titulo",
+            "valor": "Conversa solta"
+          }
+        ]
+      }
+    ],
+    "texto": "# Grupos\n\nDono: Lia\n\nBrains: empresa/brains/README.md\n\n## Ateliê\ncor: food\nproduto: Loja do Ateliê\nartigo: em\npalavras: ateliê, vitrine\nrepos: atelie-site, atelie-api\npastas: clientes/atelie\n\n## Cadernos\ncor: #2A5BD7\nregra Cadernos: título `\\bcadernos?\\b|papel` · repos `^cadernos` · pastas `produtos/cadernos` · larga · específica com `caderno`\ncorrige repo: papelaria\ncorrige título: Peça B\ncorrige sessão: claude:123\n\n## Geral / brain\ncorrige título: Conversa solta\n"
+  },
+  "mac": "pendente: caso novo das Sessões do instalável; o código da 1.5.3 passou nele à parte, e falta puxar a cópia e ligar o teste no Mac"
+}

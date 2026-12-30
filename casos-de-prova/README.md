@@ -44,6 +44,7 @@ O arquivo se chama `<id>.json` e fica na pasta do contrato. O formato está em [
 | `CP-EST` | `estrutura` | `estrutura/` |
 | `CP-PER` | `persona` | `persona/` |
 | `CP-BOA` | `boas-vindas` | `boas-vindas/` |
+| `CP-GRP` | `grupos` | `grupos/` |
 
 ## Famílias
 
@@ -52,7 +53,7 @@ Decisão de 28/11/2026 (spec do instalável v0.2, seção 4): só três família
 | Família | Contratos |
 |---|---|
 | `api` | `api`, `papel`, `agora`, `quadro`, `versao` |
-| `brain` | `vault`, `espacos`, `canvas`, `continuar`, `envios`, `links`, `estrutura`, `persona`, `boas-vindas` |
+| `brain` | `vault`, `espacos`, `canvas`, `continuar`, `envios`, `links`, `estrutura`, `persona`, `boas-vindas`, `grupos` |
 | `cli` | `tela` |
 | `instalavel` | `git`, `processos`, `registro`, `desfazer`, `lista`, `atualizacao`, `novidades` |
 
@@ -89,6 +90,12 @@ Os casos `CP-EST`, `CP-PER` e `CP-BOA` são da spec do onboarding conversado (br
 - Notas: `novas` é `- Suas notas: a pasta Pessoal foi criada agora e ainda não tem notas.`; `existentes` é `- Suas notas: a pasta Pessoal já existia, com as notas da pessoa.`
 - Com conta, `- Linhas: <lista>.` e `- Espaços: <lista>.`, com a lista vazia como `nenhuma` (linhas) e `nenhum` (espaços), um item sozinho e dois ou mais como `A, B e C`; sem conta, uma linha só: `- Linhas e espaços: nenhum, sem conta do Tenancy.`
 - `- Sistema: <sistema>.`
+
+## Os grupos (`CP-GRP`)
+
+O `_meta/grupos.md` do brain, a lista de grupos que o Tenancy para Mac e este app leem e gravam. A entrada é o texto do arquivo e, quando há, as mudanças em ordem (`mudar`: `cor`, `produto`, `criar`, `renomear` e `juntar`, com o grupo e o valor); a saída é o texto inteiro depois delas, os nomes na ordem e, no `CP-GRP-01` e no `CP-GRP-07`, o que se lê dele. Mudança que não vale não muda nada, sem erro. Linha que o app não conhece fica como está e no mesmo lugar.
+
+As regras saem em minúsculas e sem acento, com os caracteres especiais escapados como o Mac escapa (`/` vira `\/`). Os textos dos casos já estão na forma que o Mac escreve: onde a linha conhecida veio escrita de outro jeito (um espaço a mais, um `- ` na frente), o Mac a reescreve ao gravar, e este app a deixa como veio.
 
 ## O Agora (`CP-AGO`)
 

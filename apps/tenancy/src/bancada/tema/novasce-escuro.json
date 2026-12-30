@@ -1,0 +1,33 @@
+{
+  "name": "Novasce (escuro)",
+  "base": "dark",
+  "overrides": {
+    "claude": "#00C4CC",
+    "claudeShimmer": "#5FE0E6",
+    "permission": "#00C4CC",
+    "permissionShimmer": "#5FE0E6",
+    "suggestion": "#00C4CC",
+    "planMode": "#4DD6DC",
+    "briefLabelClaude": "#00C4CC",
+    "rate_limit_fill": "#00C4CC",
+    "rate_limit_empty": "#1F4549",
+    "text": "#D6D6DB",
+    "inactive": "#A0A0A6",
+    "subtle": "#68686E",
+    "inverseText": "#0A2528",
+    "success": "#5ECF8F",
+    "error": "#FF6F66",
+    "warning": "#FFA42E",
+    "diffAdded": "#1E4A31",
+    "diffRemoved": "#5A2422",
+    "diffAddedDimmed": "#12301F",
+    "diffRemovedDimmed": "#331110",
+    "diffAddedWord": "#345C47",
+    "diffRemovedWord": "#6D3A39",
+    "userMessageBackground": "#333337",
+    "selectionBg": "#3A3A40",
+    "composerSidebarBackground": "#232326",
+    "bashMessageBackgroundColor": "#29292C",
+    "memoryBackgroundColor": "#0C3437"
+  }
+}
