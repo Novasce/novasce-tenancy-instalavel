@@ -1,0 +1,33 @@
+{
+  "name": "Novasce (claro)",
+  "base": "light",
+  "overrides": {
+    "claude": "#00666C",
+    "claudeShimmer": "#3E8A8F",
+    "permission": "#00666C",
+    "permissionShimmer": "#3E8A8F",
+    "suggestion": "#00666C",
+    "planMode": "#004D52",
+    "briefLabelClaude": "#00666C",
+    "rate_limit_fill": "#00666C",
+    "rate_limit_empty": "#D6E8E6",
+    "text": "#1D1D1F",
+    "inactive": "#647073",
+    "subtle": "#98A2A4",
+    "inverseText": "#FFFFFF",
+    "success": "#1E6B45",
+    "error": "#B42318",
+    "warning": "#8A4513",
+    "diffAdded": "#CFE6D9",
+    "diffRemoved": "#EBCFC9",
+    "diffAddedDimmed": "#E7F3EC",
+    "diffRemovedDimmed": "#FDEEEC",
+    "diffAddedWord": "#B0CBBE",
+    "diffRemovedWord": "#E5B2AE",
+    "userMessageBackground": "#F1F4F3",
+    "selectionBg": "#E2EFEC",
+    "composerSidebarBackground": "#F7F8F7",
+    "bashMessageBackgroundColor": "#F7F8F8",
+    "memoryBackgroundColor": "#EDF5F4"
+  }
+}

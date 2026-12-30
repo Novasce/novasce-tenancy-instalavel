@@ -100,6 +100,12 @@ export interface MaoDasClis {
   ajuda(cli: string): Promise<RespostaDaAjuda>;
 }
 
+/** Um item da conta de sempre que a pasta de outra conta usa por atalho. `proprio`: ela tem o dela, e nada mudou. */
+export interface ItemDaConta {
+  nome: string;
+  estado: "certo" | "criado" | "proprio" | { falhou: string };
+}
+
 export interface MaoDoHost {
   /** Qual mão é: a de ensaio, a de dentro do app ou a do ajudante no sistema. */
   readonly tipo: "ensaio" | "ajudante" | "direta";
@@ -118,6 +124,8 @@ export interface MaoDoHost {
   atualizacao: MaoDaAtualizacao;
   arquivos: MaoDeArquivos;
   cli: MaoDasClis;
+  /** Cria a pasta de uma conta do Claude (relativa à casa) e liga o que falta. Nunca lê nem copia o login. */
+  prepararConta(pasta: string): Promise<ItemDaConta[]>;
   /** A base do Tenancy web, herdada do OS (o mesmo endereço do Começar); null no ensaio. */
   baseDoWeb(): string | null;
   /** Abre um endereço no navegador do sistema (o PR, um link de fora). */

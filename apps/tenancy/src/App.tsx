@@ -20,6 +20,7 @@ import { Telas } from "./bancada/telas";
 import { LER_A_CADA_MS } from "./bancada/tela";
 import { criarTerminalXterm, type CriarTerminal } from "./bancada/terminal";
 import { Ajustes } from "./casca/Ajustes";
+import { useTemaSaindo } from "./casca/TemaDasFerramentas";
 import { enderecoDosAgentes, estadoPelaUrl, type EstadoDosAgentes } from "./agentes/agentes";
 import { PaginaDosAgentes } from "./agentes/pagina";
 import { PaginaDoAgora } from "./agora/pagina";
@@ -74,6 +75,7 @@ export function App(p: {
   const [ativa, setAtiva] = useState<string | null>(null);
   const escuro = escuroAgora(escolhas.tema);
   bancada.escuro = escuro;
+  bancada.comTema = escolhas.temaDasFerramentas === "ligado";
   const telas = useMemo(() => new Telas(bancada, p.criarTerminal ?? criarTerminalXterm, () => escuro), [bancada, p.criarTerminal]);
   const [, redesenhar] = useReducer((n: number) => n + 1, 0);
   const [foraDaMain, setForaDaMain] = useState<ForaDaMain[]>([]);
@@ -304,6 +306,7 @@ export function App(p: {
     p.preferencias.gravar(e);
     setEscolhas(e);
   };
+  useTemaSaindo(bancada, escolhas, mudar);
 
   const irPara = (id: string) => {
     setAtiva(id);

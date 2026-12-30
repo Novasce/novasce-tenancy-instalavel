@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 /// Sobe quando um pedido ou um evento muda de forma, ou quando nasce um pedido.
 /// O app só usa um ajudante que responda o mesmo número (o da imagem do sistema
 /// pode estar atrás).
-pub const PROTOCOLO: u32 = 3;
+pub const PROTOCOLO: u32 = 4;
 
 /// A marca que o app põe em toda sessão. Do ambiente só ela é lida.
 pub const MARCA: &str = "TENANCY_SESSAO";
@@ -88,6 +88,8 @@ pub enum Pedido {
     TrocarDentro { raiz: String, caminho: String, antes: Option<String>, depois: String },
     ApagarDentro { raiz: String, caminho: String },
     MoverDentro { raiz: String, origem: String, destino: String },
+    /// A pasta de uma conta do Claude, relativa à casa: criar e ligar o que falta (ver `conta`).
+    PrepararConta { pasta: String },
     // A chave de acesso da conta, no cofre do sistema. Só a do app: não existe
     // pedido que leia outra conta do cofre (o login do Novasce OS fica fora).
     CofreLer,

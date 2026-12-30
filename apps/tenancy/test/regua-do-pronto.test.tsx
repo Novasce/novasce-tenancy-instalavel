@@ -58,19 +58,21 @@ describe("retomar com outra sessão da mesma IA na pasta", () => {
   it("no Codex também", async () => {
     expect((await retomar([linha("s1", { programa: "codex" }), linha("s2", { programa: "codex" })], ["s1", "s2"])).linhas).toEqual(["exec codex resume", "exec codex resume"]);
   });
-  it("quem não divide a conversa segue direto: outra IA, outra pasta, outra conta, ou a que fechou antes desta nascer", async () => {
-    const conta = { nome: "Ateliê", pasta: "/home/lia/.claude-atelie" };
+  it("quem não divide a conversa segue direto: outra IA, outra pasta, ou a que fechou antes desta nascer", async () => {
     const r = await retomar(
       [
         linha("s1"),
         linha("s2", { programa: "codex" }),
         linha("s3", { pasta: `${BRAIN}/repos/atelie-site` }),
-        linha("s4", { conta }),
-        linha("s5", { criadaEm: AGORA - 5 * HORA, ultimaVez: AGORA - 3 * HORA }),
+        linha("s4", { criadaEm: AGORA - 5 * HORA, ultimaVez: AGORA - 3 * HORA }),
       ],
-      ["s1", "s2", "s3", "s4", "s5"],
+      ["s1", "s2", "s3", "s4"],
     );
-    expect(r.linhas).toEqual(["exec claude --continue", "exec codex resume --last", "exec claude --continue", "exec claude --continue", "exec claude --resume"]);
+    expect(r.linhas).toEqual(["exec claude --continue", "exec codex resume --last", "exec claude --continue", "exec claude --resume"]);
+  });
+  it("outra conta do Claude divide a conversa: as conversas são as mesmas, por atalho", async () => {
+    const conta = { nome: "Ateliê", pasta: "/home/lia/.claude-contas/atelie" };
+    expect((await retomar([linha("s1"), linha("s2", { conta })], ["s1", "s2"])).linhas).toEqual(["exec claude --resume", "exec claude --resume"]);
   });
 });
 

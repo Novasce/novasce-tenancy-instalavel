@@ -1125,6 +1125,18 @@ button:disabled {
   color: var(--nv-perigo);
 }
 
+/* Cabe em duas linhas: aparecer não empurra nada. */
+.resultado-reservado {
+  height: 40px;
+  line-height: 20px;
+  overflow: auto;
+  color: var(--nv-cinza);
+}
+
+.resultado-reservado.perigo-texto {
+  color: var(--nv-perigo);
+}
+
 .aviso-reservado-curto {
   min-height: 20px;
   color: var(--nv-perigo);

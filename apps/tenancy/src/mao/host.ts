@@ -5,7 +5,7 @@ import type { MaoDaAtualizacao } from "@novasce/atualizar";
 import { ForaDaRaiz, type Arquivos, type Entrada, type RespostaDaAjuda } from "@novasce/pastas";
 import type { Processo } from "@novasce/sessoes";
 import type { Http } from "@novasce/tenancy";
-import type { MaoDoHost, SaidaDoGit, TerminalAberto } from "./tipos";
+import type { ItemDaConta, MaoDoHost, SaidaDoGit, TerminalAberto } from "./tipos";
 
 export type EventoDaMao =
   | { evento: "dados"; id: string; texto: string; bytes: number }
@@ -206,6 +206,7 @@ export async function maoDoHost(ponte: PonteDaMao, janela: JanelaDoApp, aoCair: 
       versao: (nome) => cli(nome, ["--version"]),
       ajuda: (nome) => cli(nome, ["--help"]),
     },
+    prepararConta: (pasta) => ponte.pedir<ItemDaConta[]>({ op: "preparar-conta", pasta }),
     atualizacao,
     baseDoWeb: () => null,
     ...janela,

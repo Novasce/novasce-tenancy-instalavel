@@ -5,7 +5,7 @@ import { ArquivosNaMemoria, type RespostaDaAjuda } from "@novasce/pastas";
 import type { Processo, Sinal } from "@novasce/sessoes";
 import type { Pedido, Resposta } from "@novasce/tenancy";
 import { quadroDeEnsaio, type QuadroDeEnsaio } from "./quadro-de-ensaio";
-import type { MaoDoHost, PedidoDeTerminal, SaidaDoGit, TerminalAberto, TrocaDoLogin } from "./tipos";
+import type { ItemDaConta, MaoDoHost, PedidoDeTerminal, SaidaDoGit, TerminalAberto, TrocaDoLogin } from "./tipos";
 
 const telas = import.meta.glob<string>("../../../../casos-de-prova/tela/*.txt", { eager: true, import: "default", query: "?raw" });
 
@@ -65,7 +65,7 @@ export const CLIS_DE_ENSAIO: ClisDeEnsaio = {
   bash: { versao: "GNU bash, version 5.2.0 (exemplo)", ajuda: "Usage: bash [option] ..." },
   claude: {
     versao: "9.9.9 (Claude Code, exemplo)",
-    ajuda: "Usage: claude [options]\n  --model <model>\n  --effort <level>\n  --resume <id>\n  --continue\n",
+    ajuda: "Usage: claude [options]\n  --model <model>\n  --effort <level>\n  --settings <file-or-json>\n  --resume <id>\n  --continue\n",
   },
   codex: {
     versao: "codex-cli 9.9.9 (exemplo)",
@@ -236,10 +236,10 @@ interface TerminalDeEnsaio extends TerminalAberto {
   saidas: Set<(codigo: number) => void>;
 }
 
-/** Qual CLI o pedido sobe: o que vem depois de `exec`, ou o próprio programa. */
+/** Qual CLI o pedido sobe: o que vem depois de `exec` (e da conferência do tema), ou o próprio programa. */
 export function cliDoPedido(p: PedidoDeTerminal): string {
   const linha = [p.programa, ...p.args].join(" ");
-  const m = /\bexec\s+([^\s"']+)/.exec(linha);
+  const m = /\bexec\s+(?:\/bin\/sh -c '[^']*' sh )?([^\s"']+)/.exec(linha);
   const nome = (m ? m[1] : p.programa).split("/").pop() ?? "";
   return nome;
 }
@@ -272,6 +272,8 @@ export interface Ensaio {
   gits: { pasta: string; args: string[] }[];
   /** A atualização de mentira: a montagem, o que o canal diz e o que cada passo devolve. */
   atualizacao: { modo: Modo | null; instalada: string; conferir: () => Conferida | Promise<Conferida>; baixar: MaoDaAtualizacao["baixar"]; instalar: () => Promise<void>; instalou: number };
+  /** As contas do Claude preparadas, na ordem, e o que a mão responde. */
+  contas: { preparadas: string[]; responder: (pasta: string) => ItemDaConta[] };
   arquivos: ArquivosNaMemoria;
   recentes: string[];
   /** Os endereços abertos no navegador. */
@@ -348,6 +350,7 @@ export function maoDeEnsaio(o: OpcoesDoEnsaio = {}): MaoDeEnsaio {
     gits: [],
     atualizacao: { modo: null, instalada: VERSAO_DE_ENSAIO, conferir: () => ({ nada: true }), baixar: async () => ({ ok: true }), instalar: async () => {}, instalou: 0 },
     arquivos: new ArquivosNaMemoria(o.soEstesArquivos ? { ...o.arquivos } : { ...brainDeEnsaio(), ...o.arquivos }, o.links ?? {}),
+    contas: { preparadas: [], responder: () => ["projects", "settings.json", "CLAUDE.md"].map((nome) => ({ nome, estado: "criado" })) },
     recentes: [`${BRAIN}`, REPOS[1]],
     abertos: [],
     saiu: false,
@@ -470,6 +473,10 @@ export function maoDeEnsaio(o: OpcoesDoEnsaio = {}): MaoDeEnsaio {
         await ensaio.atualizacao.instalar();
         ensaio.saiu = true;
       },
+    },
+    async prepararConta(pasta) {
+      ensaio.contas.preparadas.push(pasta);
+      return ensaio.contas.responder(pasta);
     },
     baseDoWeb: () => null,
     async abrirNoNavegador(url) {

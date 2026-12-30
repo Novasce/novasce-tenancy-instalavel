@@ -3,11 +3,12 @@
 import { aoFechar, encerrar, type DestinoAoFechar } from "@novasce/sessoes";
 import type { MaoDoHost, PedidoDeTerminal, TerminalAberto } from "../mao/tipos";
 import { bancoNaMemoria, type BancoDeSessoes } from "./banco";
-import type { ContaDoClaude } from "./contas";
+import { falhaDoPreparo, prepararConta, type ContaDoClaude } from "./contas";
 import { ehMotor, opcoesDoModelo, type EscolhaDoModelo } from "./modelo";
 import { fraseDaPassagem, paraContinuarDe, passagemDe } from "./passagem";
 import { maoDeProcessosDe, protegidosDoHost } from "./processos";
 import { principalDe, retratoAoFechar } from "./repos";
+import { prepararTema, temTema, type TemaDaSessao } from "./tema-das-ferramentas";
 
 export type Programa = "shell" | "claude" | "codex" | "agy" | "comando";
 
@@ -143,20 +144,21 @@ export function seguirNoShell(sistema: MaoDoHost["sistema"]): string {
 }
 
 /** O programa e os argumentos: no Linux pelo shell de login; no Windows a CLI direto. */
-function programaDaSessao(s: { programa: Programa; comando?: string; opcoes?: string[] }, o: { shell: string; sistema?: "linux" | "windows" }): { programa: string; args: string[] } {
-  const cli = linhaDaCli(s);
+function programaDaSessao(s: { programa: Programa; comando?: string; opcoes?: string[]; tema?: TemaDaSessao | null }, o: { shell: string; sistema?: "linux" | "windows" }): { programa: string; args: string[] } {
+  const cli = linhaDaCli(s.tema ? { ...s, opcoes: [...s.tema.opcoes, ...(s.opcoes ?? [])] } : s);
   if (o.sistema === "windows") {
     if (!cli) return { programa: o.shell, args: ["-NoLogo"] };
     // Sem shell no meio: o PowerShell mudaria as aspas do pedido, e a política dele barra o .ps1 do npm.
     return s.programa === "comando" ? { programa: o.shell, args: ["-NoLogo", "-Command", cli] } : { programa: s.programa, args: s.opcoes ?? [] };
   }
   // A CLI troca o shell (exec): fechar o agente fecha a aba. O comando livre roda inteiro no shell.
-  return { programa: o.shell, args: cli ? ["-l", "-c", s.programa === "comando" ? cli : `exec ${cli}`] : ["-l"] };
+  const conferida = s.tema ? `/bin/sh -c ${aspas(s.tema.conferencia)} sh ${cli}` : cli;
+  return { programa: o.shell, args: cli ? ["-l", "-c", s.programa === "comando" ? cli : `exec ${conferida}`] : ["-l"] };
 }
 
 /** `$SHELL -l -c "exec <cli>"` na pasta, com a marca da sessão e o terminal de cores. */
 export function pedidoDeTerminal(
-  s: { id: string; programa: Programa; pasta: string; comando?: string; opcoes?: string[]; conta?: ContaDoClaude },
+  s: { id: string; programa: Programa; pasta: string; comando?: string; opcoes?: string[]; conta?: ContaDoClaude; tema?: TemaDaSessao | null },
   o: { shell: string; escuro: boolean; colunas: number; linhas: number; sistema?: "linux" | "windows" },
 ): PedidoDeTerminal {
   return {
@@ -465,6 +467,18 @@ export class Bancada {
 
   /** O tema da janela, para a sessão que reabre sem passar pela folha. */
   escuro = false;
+  /** O sim da pessoa ao tema da Novasce no Claude e no ChatGPT. */
+  comTema = false;
+  /** As contas que já disseram o que não ligou: uma vez por abertura do app basta. */
+  private avisadas = new Set<string>();
+
+  /** O preparo que falha não impede a sessão: a conta abre sem os atalhos, como antes. */
+  private async preparar(conta: ContaDoClaude): Promise<void> {
+    const falha = await prepararConta(this.mao, conta).then(falhaDoPreparo, (e) => `A pasta da conta ${conta.nome} não foi preparada: ${e instanceof Error ? e.message : String(e)}.`);
+    if (!falha || this.avisadas.has(conta.pasta)) return;
+    this.avisadas.add(conta.pasta);
+    this.recado(falha, true);
+  }
 
   private opcoesDoTerminal(escuro: boolean) {
     return { shell: this.mao.cli.shell(), sistema: this.mao.sistema, escuro, colunas: 80, linhas: 24 };
@@ -478,8 +492,10 @@ export class Bancada {
       opcoes.unshift(...m.opcoes);
       sessao.paraContinuarAntes = await paraContinuarDe(this.mao, sessao.pasta).catch(() => undefined);
     }
+    if (sessao.programa === "claude" && sessao.conta) await this.preparar(sessao.conta);
+    const tema = this.comTema && temTema(this.mao.sistema, sessao.programa) ? await prepararTema(this.mao, sessao.programa, !!p.escuro, sessao.conta) : null;
     if (this.saindo) throw new Error("o app está saindo");
-    sessao.terminal = await this.mao.terminal.abrir(pedidoDeTerminal({ ...sessao, opcoes }, this.opcoesDoTerminal(!!p.escuro)));
+    sessao.terminal = await this.mao.terminal.abrir(pedidoDeTerminal({ ...sessao, opcoes, tema }, this.opcoesDoTerminal(!!p.escuro)));
     sessao.ultimaVez = this.relogio();
     const este = sessao.terminal.id;
     const desligar = this.mao.terminal.aoSair(este, (codigo) => {

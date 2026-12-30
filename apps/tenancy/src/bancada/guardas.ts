@@ -183,15 +183,15 @@ export function quandoFechou(ms: number): string {
 }
 
 /**
- * A última conversa da pasta pode ser de outra sessão: a mesma IA, na mesma conta
- * e pasta, aberta ao mesmo tempo que esta ou depois. A que fechou antes de esta
- * nascer não conta.
+ * A última conversa da pasta pode ser de outra sessão: a mesma IA, na mesma pasta,
+ * aberta ao mesmo tempo que esta ou depois. Outra conta do Claude também conta: as
+ * conversas são as mesmas (ver `conta.rs`). A que fechou antes de esta nascer, não.
  */
 export function divideAConversa(bancada: Bancada, s: SessaoDaBancada): boolean {
   const pasta = (x: SessaoDaBancada) => x.pasta.replace(/\/+$/, "");
   return bancada
     .sessoes()
-    .some((x) => x.id !== s.id && x.programa === s.programa && pasta(x) === pasta(s) && x.conta?.pasta === s.conta?.pasta && (viva(x) || x.ultimaVez >= s.criadaEm));
+    .some((x) => x.id !== s.id && x.programa === s.programa && pasta(x) === pasta(s) && (viva(x) || x.ultimaVez >= s.criadaEm));
 }
 
 /**
