@@ -80,6 +80,23 @@ fn chaveiro_que_guarda_a_antiga_ou_nao_responde_vira_erro() {
     assert!(comeco.elapsed() < Duration::from_secs(5));
 }
 
+#[test]
+fn chaveiro_ocupado_por_um_instante_nao_vira_falta_de_chaveiro() {
+    let d = tempfile::tempdir().unwrap();
+    let p = programa(d.path(), "echo a-guardada");
+    // Aberto para escrita, o Linux recusa rodar o programa (ETXTBSY).
+    let aberto = fs::OpenOptions::new().append(true).open(&p).unwrap();
+    let curto = CofreDaSessao::com(p.clone(), d.path().join("r"), Duration::from_millis(100));
+    assert!(curto.ler().unwrap_err().contains("não abriu"));
+    let solta = std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(200));
+        drop(aberto);
+    });
+    let (c, _) = cofre(d.path(), p);
+    assert_eq!(c.ler().unwrap().as_deref(), Some("a-guardada"));
+    solta.join().unwrap();
+}
+
 /// Só onde há um chaveiro de teste aberto: nunca no computador de alguém.
 #[test]
 fn no_secret_service_de_verdade() {

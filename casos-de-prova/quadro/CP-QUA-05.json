@@ -1,0 +1,96 @@
+{
+  "id": "CP-QUA-05",
+  "contrato": "quadro",
+  "familia": "api",
+  "regra": "Mover: lê antes, grava uma vez, nunca repete; resposta que não chega é dúvida, e só a leitura nova diz se gravou",
+  "relogio": "2026-11-12T09:00:00-03:00",
+  "fuso": "America/Maceio",
+  "entrada": {
+    "de": "BACKLOG",
+    "cenas": [
+      {
+        "nome": "gravou",
+        "antes": "BACKLOG",
+        "aoGravar": 200,
+        "depois": "FAZENDO"
+      },
+      {
+        "nome": "mudou de coluna antes",
+        "antes": "REVIEW",
+        "aoGravar": 200,
+        "depois": "REVIEW"
+      },
+      {
+        "nome": "a rede caiu e tinha gravado",
+        "antes": "BACKLOG",
+        "aoGravar": "rede",
+        "depois": "FAZENDO"
+      },
+      {
+        "nome": "a rede caiu e não gravou",
+        "antes": "BACKLOG",
+        "aoGravar": "rede",
+        "depois": "BACKLOG"
+      },
+      {
+        "nome": "o servidor falhou no meio",
+        "antes": "BACKLOG",
+        "aoGravar": 502,
+        "depois": "BACKLOG"
+      },
+      {
+        "nome": "o papel não deixa",
+        "antes": "BACKLOG",
+        "aoGravar": 403,
+        "depois": "BACKLOG"
+      }
+    ]
+  },
+  "esperado": {
+    "cenas": [
+      {
+        "gravacoes": 1,
+        "duvida": false,
+        "aviso": "Foi para Fazendo.",
+        "aoLer": "Foi para Fazendo.",
+        "desfaz": true
+      },
+      {
+        "gravacoes": 0,
+        "duvida": false,
+        "aviso": "O cartão mudou de coluna no Tenancy: está em Review. Nada foi alterado.",
+        "aoLer": "O cartão mudou de coluna no Tenancy: está em Review. Nada foi alterado.",
+        "desfaz": false
+      },
+      {
+        "gravacoes": 1,
+        "duvida": true,
+        "aviso": "Não dá para saber se o cartão foi para Fazendo: a resposta não chegou. Leia de novo antes de mover.",
+        "aoLer": "A mudança foi gravada: o cartão está em Fazendo.",
+        "desfaz": true
+      },
+      {
+        "gravacoes": 1,
+        "duvida": true,
+        "aviso": "Não dá para saber se o cartão foi para Fazendo: a resposta não chegou. Leia de novo antes de mover.",
+        "aoLer": "A mudança não foi gravada: o cartão continua em Backlog.",
+        "desfaz": false
+      },
+      {
+        "gravacoes": 1,
+        "duvida": true,
+        "aviso": "Não dá para saber se o cartão foi para Fazendo: a resposta não chegou. Leia de novo antes de mover.",
+        "aoLer": "A mudança não foi gravada: o cartão continua em Backlog.",
+        "desfaz": false
+      },
+      {
+        "gravacoes": 1,
+        "duvida": false,
+        "aviso": "O seu papel não alcança isso neste cartão. Nada foi alterado.",
+        "aoLer": "O seu papel não alcança isso neste cartão. Nada foi alterado.",
+        "desfaz": false
+      }
+    ]
+  },
+  "mac": "pendente: o Mac mostra o erro da rede sem dizer que pode ter gravado; a leitura antes de mover passa em EdicaoDoCartaoTests"
+}

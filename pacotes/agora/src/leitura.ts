@@ -93,7 +93,7 @@ export class LeituraDoAgora {
       fonte("hoje", true, "/hoje/fecho", lerHoje),
       fonte("agenda", true, "/agenda/compromissos", lerAgenda),
       fonte("entregas", aceitaEntregas(eu), "/tasks?status=REVIEW&kindNot=TICKET&origem=1", lerEntregas, TODAS),
-      fonte("devolvidas", true, "/tasks/review/blocos", (d) => lerDevolvidas(d, eu.id)),
+      fonte("devolvidas", true, "/tasks/review/blocos", (d) => lerDevolvidas(d, eu.id), TODAS),
       fonte("semana", veDinheiro(eu), "/finance/semanas?weeks=4", lerSemana),
     ]);
   }

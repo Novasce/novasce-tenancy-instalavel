@@ -25,6 +25,7 @@ O arquivo se chama `<id>.json` e fica na pasta do contrato. O formato está em [
 | `CP-API` | `api` | `api/` |
 | `CP-PAP` | `papel` | `papel/` |
 | `CP-AGO` | `agora` | `agora/` |
+| `CP-QUA` | `quadro` | `quadro/` |
 | `CP-VLT` | `vault` | `vault/` |
 | `CP-ESP` | `espacos` | `espacos/` |
 | `CP-CNV` | `canvas` | `canvas/` |
@@ -48,7 +49,7 @@ Decisão de 28/11/2026 (spec do instalável v0.2, seção 4): só três família
 
 | Família | Contratos |
 |---|---|
-| `api` | `api`, `papel`, `agora`, `versao` |
+| `api` | `api`, `papel`, `agora`, `quadro`, `versao` |
 | `brain` | `vault`, `espacos`, `canvas`, `continuar`, `envios`, `links`, `estrutura`, `persona`, `boas-vindas` |
 | `cli` | `tela` |
 | `instalavel` | `git`, `processos`, `registro`, `desfazer`, `lista` |
@@ -90,6 +91,10 @@ Os casos `CP-EST`, `CP-PER` e `CP-BOA` são da spec do onboarding conversado (br
 ## O Agora (`CP-AGO`)
 
 O que a API manda e o Agora mostra. A frente do Mac é, aqui, a linha da pessoa (o `slug` que a API devolve): `linha` nula é o que não é de nenhuma e aparece com qualquer escolha, no fim da etapa. Nas linhas do dia, `daCasa` diz o que é sempre da linha da Casa (o dinheiro e o funil); `endereco` é o caminho no Tenancy web. O item `espera` não vira linha: a Review vem do quadro.
+
+## O Quadro (`CP-QUA`)
+
+O recorte usa as chaves que o Tenancy web guarda numa vista (`pessoa`, `tipo`, `produto`, `cliente`, `etiqueta`, `prazo`, `prazoAte`, `repete`, `chamados`, `busca`); `pares` são os pares da query, em qualquer ordem. O dia do prazo é o do texto da API. No `CP-QUA-05`, `aoGravar` é a resposta ao pedido que grava e `depois` é como o cartão aparece na leitura seguinte: resposta que não chega nunca vira novo pedido, e só a leitura diz se gravou.
 
 ## Regras
 

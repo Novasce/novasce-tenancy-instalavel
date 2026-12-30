@@ -1,0 +1,59 @@
+{
+  "id": "CP-QUA-04",
+  "contrato": "quadro",
+  "familia": "api",
+  "regra": "O cartão aberto: quem fez (a pessoa ou a IA dela), os anteriores, o histórico e a lista de tarefas da descrição",
+  "relogio": "2026-11-12T09:00:00-03:00",
+  "fuso": "America/Maceio",
+  "entrada": {
+    "comentarios": "{\"data\": [{\"id\": \"c4\", \"taskId\": \"t\", \"content\": \"Levei a Review\", \"visibility\": \"INTERNAL\", \"userId\": \"p-lia\", \"user\": {\"id\": \"p-lia\", \"name\": \"Lia Pereira\"}, \"origem\": \"IA\", \"createdAt\": \"2026-11-11T10:00:00Z\"}, {\"id\": \"c5\", \"taskId\": \"t\", \"content\": \"Pode ir\", \"visibility\": \"CUSTOMER\", \"userId\": \"p-rui\", \"user\": {\"id\": \"p-rui\", \"name\": \"Rui Prado\"}, \"origem\": \"PESSOA\", \"createdAt\": \"2026-11-11T11:00:00Z\"}, {\"id\": \"c6\", \"taskId\": \"t\", \"content\": \"Resolveu\", \"visibility\": \"CUSTOMER\", \"userId\": null, \"user\": null, \"origem\": \"PRODUTO\", \"createdAt\": \"2026-11-11T12:00:00Z\"}, {\"id\": \"c7\", \"taskId\": \"t\", \"content\": \"Lembrete\", \"visibility\": \"INTERNAL\", \"userId\": null, \"user\": null, \"origem\": \"SISTEMA\", \"createdAt\": \"2026-11-11T13:00:00Z\"}], \"total\": 8, \"anteriores\": 4, \"message\": \"ok\"}",
+    "movimentos": "{\"data\": [{\"id\": \"m1\", \"de\": null, \"para\": \"BACKLOG\", \"quando\": \"2026-11-10T10:00:00Z\", \"origem\": \"PESSOA\", \"quem\": {\"id\": \"p-lia\", \"name\": \"Lia Pereira\"}}, {\"id\": \"m2\", \"de\": \"FAZENDO\", \"para\": \"REVIEW\", \"quando\": \"2026-11-11T10:00:00Z\", \"origem\": \"IA\", \"quem\": {\"id\": \"p-lia\", \"name\": \"Lia Pereira\"}}], \"message\": \"ok\"}",
+    "descricao": "Antes de abrir:\n- [x] Medir a vitrine\n  - [ ] A porta também\n- [ ] Pedir a tinta\n\nTinta azul - [ ] não é item"
+  },
+  "esperado": {
+    "quem": [
+      "pela IA de Lia",
+      "Rui Prado",
+      "de fora (cliente ou produto)",
+      "o sistema"
+    ],
+    "aoCliente": [
+      false,
+      true,
+      true,
+      false
+    ],
+    "anteriores": "Ver os 4 anteriores",
+    "historico": [
+      [
+        "Nasceu em Backlog",
+        "Lia Pereira"
+      ],
+      [
+        "Fazendo → Review",
+        "pela IA de Lia"
+      ]
+    ],
+    "conta": "1 de 3 feitos",
+    "trechos": [
+      "Antes de abrir:",
+      [
+        true,
+        "Medir a vitrine",
+        0
+      ],
+      [
+        false,
+        "A porta também",
+        1
+      ],
+      [
+        false,
+        "Pedir a tinta",
+        0
+      ],
+      "Tinta azul - [ ] não é item"
+    ]
+  },
+  "mac": "pendente: o teste do Mac ainda não lê os casos CP-QUA; a mesma regra passa em QuadroTests"
+}

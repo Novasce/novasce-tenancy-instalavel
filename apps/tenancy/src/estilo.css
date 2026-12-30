@@ -1677,3 +1677,331 @@ button:disabled {
 .fecho-botoes button:first-child {
   margin-right: auto;
 }
+
+/* O Quadro: linhas de altura fixa; só a lista e o corpo do cartão rolam. */
+.ok-texto {
+  color: var(--nv-ok);
+}
+
+.quadro {
+  display: grid;
+  grid-template-rows: 40px 76px 28px minmax(0, 1fr) 44px;
+  grid-template-columns: minmax(0, 1100px);
+  padding-bottom: 0;
+  overflow: hidden;
+}
+
+.quadro h1,
+.quadro-cartao h1 {
+  margin: 0;
+}
+
+.quadro-topo {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 160px;
+  align-items: center;
+  gap: 20px;
+}
+
+.quadro-topo .campo,
+.quadro-filtros .campo {
+  width: 100%;
+  min-width: 0;
+  height: 28px;
+  padding: 0 8px;
+}
+
+.quadro-aba {
+  width: 118px;
+}
+
+.quadro-conta {
+  display: inline-block;
+  width: 32px;
+  margin-left: 6px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.quadro-filtros {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  align-content: center;
+  gap: 8px;
+}
+
+.quadro-filtros .ligado {
+  border-color: var(--nv-acento);
+}
+
+.quadro-filtros .quadro-busca {
+  grid-column: span 3;
+}
+
+.quadro-marca {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 12px;
+}
+
+.quadro-marca input,
+.quadro-item input {
+  flex: none;
+  margin: 0;
+  accent-color: var(--nv-acento);
+}
+
+.quadro-da-review {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+
+.quadro-aviso {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 16px;
+  line-height: 20px;
+}
+
+.quadro-lista {
+  margin-right: -14px;
+  padding: 1px 14px 1px 0;
+  overflow-y: scroll;
+}
+
+.quadro-lista ul,
+.quadro-historico {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.quadro-linha {
+  display: grid;
+  grid-template-columns: 78px minmax(0, 1fr) 130px 64px 62px 74px 74px;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 0;
+  background: var(--nv-cartao);
+  box-shadow: inset 0 -1px 0 var(--nv-linha);
+  color: var(--nv-tinta);
+  font-size: 12.5px;
+  text-align: left;
+}
+
+.quadro-linha:hover {
+  background: var(--nv-selecao);
+}
+
+.quadro-linha:focus-visible {
+  outline-offset: -2px;
+}
+
+.quadro-entrega {
+  grid-template-columns: minmax(0, 1fr) 240px 80px;
+  height: 52px;
+  line-height: 18px;
+}
+
+.quadro-titulo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.quadro-titulo strong {
+  font-weight: 500;
+}
+
+.quadro-cadeado {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  color: var(--nv-cinza);
+}
+
+.quadro-prazo {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.quadro-bloco {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 36px;
+  margin: 0;
+  font-size: 13px;
+}
+
+.quadro-bloco .explica {
+  font-weight: 400;
+}
+
+.quadro-bloco .ligacao {
+  margin-left: auto;
+}
+
+.quadro-nada {
+  padding: 6px 0 14px;
+}
+
+.quadro-pe {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 92px 92px;
+  align-items: center;
+  gap: 8px;
+}
+
+.quadro-esqueleto {
+  display: grid;
+  gap: 1px;
+}
+
+.quadro-esqueleto span {
+  height: 39px;
+  background: var(--nv-cartao);
+}
+
+.quadro-cartao {
+  display: grid;
+  grid-template-rows: 36px 62px 92px 48px minmax(0, 1fr) 84px;
+  grid-template-columns: minmax(0, 860px);
+  padding-bottom: 12px;
+  overflow: hidden;
+}
+
+.quadro-cartao-topo {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+}
+
+.quadro-cartao .quadro-cartao-titulo {
+  display: -webkit-box;
+  align-self: center;
+  max-height: 52px;
+  overflow: hidden;
+  font-size: 20px;
+  line-height: 26px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.quadro-dados {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: 38px 38px;
+  align-content: center;
+  gap: 4px 16px;
+  margin: 0;
+}
+
+.quadro-dados dd {
+  height: 18px;
+  margin: 0;
+  line-height: 18px;
+}
+
+.quadro-acoes {
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr) 104px;
+  align-items: center;
+  gap: 14px;
+  border: solid var(--nv-linha);
+  border-width: 1px 0;
+}
+
+/* O resultado cabe em duas linhas, com ou sem texto. */
+.quadro-acoes [role="status"] {
+  max-height: 34px;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 17px;
+}
+
+.quadro-corpo {
+  margin-right: -14px;
+  padding: 0 14px 16px 0;
+  overflow-y: scroll;
+}
+
+.quadro-corpo .ligacao {
+  padding: 0;
+}
+
+.quadro-corpo h2 {
+  margin: 16px 0 6px;
+  font-size: 13px;
+}
+
+.quadro-corpo h2 .explica {
+  margin-left: 6px;
+  font-weight: 400;
+}
+
+.quadro-texto {
+  margin: 0 0 8px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.quadro-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-height: 24px;
+  overflow-wrap: anywhere;
+}
+
+.quadro-item input {
+  margin-top: 3px;
+}
+
+.quadro-item[data-nivel="1"] {
+  padding-left: 22px;
+}
+
+.quadro-item[data-nivel="2"],
+.quadro-item[data-nivel="3"] {
+  padding-left: 44px;
+}
+
+.quadro-comentario {
+  padding: 8px 0 2px;
+  border-top: 1px solid var(--nv-linha);
+}
+
+.quadro-historico li {
+  min-height: 24px;
+}
+
+.quadro-caixa {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 104px;
+  align-items: end;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--nv-linha);
+}
+
+.quadro-caixa textarea {
+  height: 60px;
+  padding: 8px 10px;
+  resize: none;
+}

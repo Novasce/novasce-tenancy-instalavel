@@ -74,9 +74,10 @@ describe("a leitura do Agora", () => {
     await c.leitura.ler(c.eu());
     expect(new Set(c.pedidos.map((p) => p.metodo))).toEqual(new Set(["GET"]));
     expect(c.rotas().sort()).toEqual(["/agenda/compromissos", "/finance/semanas?weeks=4", "/hoje/fecho", "/tasks/review/blocos", "/tasks?status=REVIEW&kindNot=TICKET&origem=1"]);
-    const daReview = c.pedidos.find((p) => p.url.includes("/tasks?"))!;
-    expect(daReview.cabecalhos["X-Linha"]).toBe(TODAS);
-    expect(c.pedidos.filter((p) => "X-Linha" in p.cabecalhos)).toHaveLength(1);
+    expect(c.pedidos.filter((p) => "X-Linha" in p.cabecalhos).map((p) => [p.url.slice(base.length).split("?")[0], p.cabecalhos["X-Linha"]])).toEqual([
+      ["/tasks", TODAS],
+      ["/tasks/review/blocos", TODAS],
+    ]);
     expect(c.conta.ver().escolha).toBe("LOJA");
   });
 

@@ -12,7 +12,7 @@ import type { CriarTerminal } from "../bancada/terminal";
 import { EstadoDaTela, ESTADOS_DA_TELA } from "../casca/estado";
 import { preferenciasNaMemoria, type Tema } from "../casca/preferencias";
 import { Conta, type Pedido, type Resposta } from "@novasce/tenancy";
-import { maoDeEnsaio, servidorDeEnsaio } from "../mao/ensaio";
+import { maoDeEnsaio, novoQuadroDeEnsaio, servidorDeEnsaio } from "../mao/ensaio";
 
 export function roteiroDoAutoteste() {
   return {
@@ -22,7 +22,7 @@ export function roteiroDoAutoteste() {
     ],
     escalas: [1, 1.25],
     temas: ["claro", "escuro"] as Tema[],
-    paginas: ["agora", "agentes", "conta", "ajustes", "bancada", "nova-sessao", "para-continuar", "fora-da-main"],
+    paginas: ["agora", "quadro", "agentes", "conta", "ajustes", "bancada", "nova-sessao", "para-continuar", "fora-da-main"],
     estados: ["abrindo", "trabalhando", "livre", "pediu-permissao", "terminou", "parada", "sem-resposta", "encerrada"] as EstadoDaSessao[],
     estadosDaTela: [...ESTADOS_DA_TELA],
     sessoesNaLista: 300,
@@ -105,6 +105,7 @@ export async function rodarAutoteste(o: Opcoes): Promise<SaidaDoAutoteste> {
   const conteudo = () => app.raiz.querySelector(".conteudo") ?? app.raiz;
   const rotulos: Record<string, string> = {
     agora: "Agora",
+    quadro: "Quadro",
     agentes: "Agentes",
     conta: "Lia Pereira",
     ajustes: "Ajustes",
@@ -114,7 +115,7 @@ export async function rodarAutoteste(o: Opcoes): Promise<SaidaDoAutoteste> {
     "fora-da-main": "Trabalho fora da main",
   };
   for (const p of r.paginas) await medir(lateral, `pagina: ${p}`, () => flushSync(() => botao(app.raiz, rotulos[p])?.click()));
-  for (const nome of ["Agora", "Agentes", "Sessões", "Ajustes", "Para continuar", "Trabalho fora da main", "Nova sessão"]) {
+  for (const nome of ["Agora", "Quadro", "Agentes", "Sessões", "Ajustes", "Para continuar", "Trabalho fora da main", "Nova sessão"]) {
     await medir(lateral, `foco: ${nome}`, () => botao(app.raiz, nome)?.focus());
   }
 
@@ -176,7 +177,7 @@ export async function rodarAutoteste(o: Opcoes): Promise<SaidaDoAutoteste> {
   await medir(() => vencida.raiz, "sessão vencida: senha errada", () => outra.entrar("lia@exemplo.invalid", "senha de ensaio"));
   vencida.desmontar();
 
-  // 4. O Agora: de carregando a cheio, sem rede e de volta; os estados sem lista; Uma por vez e Fechar o dia.
+  // 4. O Agora e o Quadro. O Agora: de carregando a cheio, sem rede e de volta; os estados sem lista; Uma por vez e Fechar o dia.
   const as14 = Date.parse("2026-10-28T14:05:00-03:00");
   const doAgora = async () => {
     const m = maoDeEnsaio();
@@ -184,7 +185,9 @@ export async function rodarAutoteste(o: Opcoes): Promise<SaidaDoAutoteste> {
     const daConta = new Conta(m.conta);
     let soltar = () => {};
     const espera = new Promise<void>((f) => (soltar = f));
-    let responde = (p: Pedido): Resposta => servidorDeEnsaio(p, as14);
+    const quadro = novoQuadroDeEnsaio(as14);
+    const servir = (p: Pedido): Resposta => servidorDeEnsaio(p, as14, quadro);
+    let responde = servir;
     m.ensaio.conta.responder = async (p) => {
       if (!p.url.endsWith("/auth/me")) await espera;
       return responde(p);
@@ -198,7 +201,7 @@ export async function rodarAutoteste(o: Opcoes): Promise<SaidaDoAutoteste> {
       soltar();
       await assentar();
     };
-    return { b, tela, ler, daTela: () => tela.raiz.querySelector(".conteudo") ?? tela.raiz };
+    return { b, tela, ler, servir, daTela: () => tela.raiz.querySelector(".conteudo") ?? tela.raiz };
   };
   /** As respostas de ensaio chegam em promessas encadeadas: algumas voltas bastam. */
   const assentar = async () => {
@@ -243,6 +246,73 @@ export async function rodarAutoteste(o: Opcoes): Promise<SaidaDoAutoteste> {
     ["sem permissão", so({ status: 403, corpo: "{}" })],
   ] as const) await medir(vazio.daTela, `agora sem lista: ${nome}`, () => vazio.ler(r));
   vazio.tela.desmontar();
+
+  // O Quadro: a lista chega, cai e volta; filtro, página, Review e cada estado sem lista; o cartão aberto e as duas escritas.
+  const noApp = (t: typeof cheio, nome: string) => async () => {
+    const b = botao(t.tela.raiz, nome);
+    if (!b) throw new Error(`o Quadro não tem o botão ${nome}`);
+    flushSync(() => b.click());
+    await assentar();
+  };
+  const quadro = await doAgora();
+  await noApp(quadro, "Quadro")();
+  await esperar();
+  const noQuadro = (nome: string, fazer: () => void | Promise<void>) => medir(quadro.daTela, `quadro: ${nome}`, fazer);
+  const caiu = (): Resposta => ({ falhaDeRede: "ensaio" });
+  await noQuadro("a lista chega", () => quadro.ler());
+  const linha = (id: string) => {
+    const l = quadro.daTela().querySelector<HTMLElement>(`[data-cartao="${id}"]`);
+    if (!l) throw new Error(`o Quadro não mostra o cartão ${id}`);
+    return l;
+  };
+  await noQuadro("foco: uma linha", () => linha("q-3").focus({ preventScroll: true }));
+  await noQuadro("sem rede, com o que já leu", () => quadro.ler(caiu));
+  await noQuadro("a rede volta", () => quadro.ler(quadro.servir));
+  await noQuadro("Próxima", noApp(quadro, "Próxima"));
+  await noQuadro("Anterior", noApp(quadro, "Anterior"));
+  const filtrar = (valor: string) => async () => {
+    const s = quadro.daTela().querySelector<HTMLSelectElement>("[data-regiao=quadro-filtro-prazo]")!;
+    s.value = valor;
+    flushSync(() => s.dispatchEvent(new Event("change", { bubbles: true })));
+    await assentar();
+  };
+  await noQuadro("um filtro", filtrar("atrasados"));
+  await noQuadro("Limpar filtros", noApp(quadro, "Limpar filtros"));
+  for (const nome of ["Review", "Cartões"]) {
+    const partes = () => quadro.daTela().querySelector("[data-regiao=quadro-topo]") ?? quadro.daTela();
+    await medir(partes, `quadro: ${nome}`, noApp(quadro, nome));
+  }
+  flushSync(() => linha("q-3").click());
+  await assentar();
+  await esperar();
+  await noQuadro("cartão: sem rede", () => quadro.ler(caiu));
+  await noQuadro("cartão: a rede volta", () => quadro.ler(quadro.servir));
+  await noQuadro("cartão: mover", noApp(quadro, "Mover para Backlog"));
+  await noQuadro("cartão: desfazer", noApp(quadro, "Desfazer"));
+  await quadro.ler((p) => (p.metodo === "GET" ? quadro.servir(p) : caiu()));
+  await esperar();
+  await noQuadro("cartão: não sabe se gravou", noApp(quadro, "Mover para Backlog"));
+  await noQuadro("cartão: Ler de novo", noApp(quadro, "Ler de novo"));
+  await quadro.ler(quadro.servir);
+  await esperar();
+  const campo = quadro.daTela().querySelector("textarea")!;
+  Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(campo, "Já avisei o balcão.");
+  await noQuadro("cartão: escrever", () => void flushSync(() => campo.dispatchEvent(new Event("input", { bubbles: true }))));
+  await noQuadro("cartão: comentar", noApp(quadro, "Comentar"));
+  if (campo.value !== "") throw new Error("o comentário de ensaio não gravou");
+  quadro.tela.desmontar();
+
+  const semCartoes = await doAgora();
+  await noApp(semCartoes, "Quadro")();
+  await esperar();
+  const listaVazia = (p: Pedido): Resposta => (/\/tasks\?/.test(p.url) ? { status: 200, corpo: JSON.stringify({ data: [], total: 0, page: 1, pageSize: 50, message: "ok" }) } : servidorDeEnsaio(p, as14));
+  for (const [nome, r] of [
+    ["sem rede", so({ falhaDeRede: "ensaio" })],
+    ["erro", so({ status: 500, corpo: "{}" })],
+    ["vazio", listaVazia],
+    ["sem permissão", so({ status: 403, corpo: "{}" })],
+  ] as const) await medir(semCartoes.daTela, `quadro sem lista: ${nome}`, () => semCartoes.ler(r));
+  semCartoes.tela.desmontar();
 
   const area = document.createElement("div");
   area.style.cssText = "position:fixed;left:0;top:0;width:600px;height:300px";
