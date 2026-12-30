@@ -564,11 +564,16 @@ export async function rodarAutoteste(o: Opcoes): Promise<SaidaDoAutoteste> {
     if (discoCheio) throw new Error("sem espaço (os error 28)");
     return trocarNota(...a);
   };
+  // Um texto que a abertura de antes não gravou.
+  const { linhasDoRascunho } = await import("@novasce/notas");
+  const vitrine = disco.ler("/home/lia/Brain/Ideias/Vitrine de novembro.md")!;
+  dasNotas.ensaio.rascunhos.set("a", linhasDoRascunho({ raiz: "/home/lia/Brain", caminho: "Ideias/Vitrine de novembro.md", nova: false, base: vitrine }, vitrine, `${vitrine}Pedir a madeira clara.\n`, as14));
   const comNotas = await montarApp(new Bancada(dasNotas, () => as14, undefined, async () => {}), o);
+  // A linha leva o nome da nota: outra nota no lugar não é deslocamento.
   const partesDasNotas = () =>
     new Map(
       Array.from(comNotas.raiz.querySelectorAll<HTMLElement>("[data-regiao=lateral], .notas-lado, .notas-lado > :not(.notas-lista), .notas-lista, .notas-folha, .notas-topo, .notas-topo > *, .notas-texto, .notas-editor .cm-editor, .notas-editor .cm-content > *")).map((el, i) => [
-        el.closest(".cm-content") ? `linha ${Array.from(el.parentElement!.children).indexOf(el)}` : (el.dataset.regiao ?? (el.className.split(" ")[0] || `${el.tagName} ${i}`)) + (el.tagName === "BUTTON" ? ` ${el.textContent}` : ""),
+        el.closest(".cm-content") ? `${comNotas.raiz.querySelector(".notas-trilha strong")?.textContent}, linha ${Array.from(el.parentElement!.children).indexOf(el)}` : (el.dataset.regiao ?? (el.className.split(" ")[0] || `${el.tagName} ${i}`)) + (el.tagName === "BUTTON" ? ` ${el.textContent}` : ""),
         el.getBoundingClientRect(),
       ] as const),
     );
@@ -635,6 +640,12 @@ export async function rodarAutoteste(o: Opcoes): Promise<SaidaDoAutoteste> {
     window.dispatchEvent(new Event("focus"));
   });
   await nasNotas("grava de novo", () => situacao() === "Gravada", apertarNasNotas("Gravar de novo"));
+  await nasNotas("há texto por recuperar", () => nota("button.notas-aviso"), () => {});
+  await nasNotas("o texto que voltou", () => situacao() === "Por recuperar", () => flushSync(() => nota("button.notas-aviso")!.click()));
+  await nasNotas("ver a do disco, no recuperado", () => nota("[data-regiao=a-do-disco]"), apertarNasNotas("Ver a do disco"));
+  await nasNotas("descartar", () => situacao() === "Gravada", apertarNasNotas("Descartar"));
+  await nasNotas("desfazer o descarte", () => situacao() === "Por recuperar", apertarNasNotas("Desfazer"));
+  await nasNotas("recuperar", () => situacao() === "Gravada" && disco.ler("/home/lia/Brain/Ideias/Vitrine de novembro.md")?.endsWith("clara.\n"), apertarNasNotas("Recuperar"));
   await nasNotas("procurar no nome", () => nota(".notas-achado"), procurarNota("vitrine"));
   await nasNotas("nada com o nome", () => !nota(".notas-achado"), procurarNota("nada disso"));
   await nasNotas("procurar no texto", () => nota(".notas-achado"), () => (procurarNota("madeira")(), apertarNasNotas("No texto")()));

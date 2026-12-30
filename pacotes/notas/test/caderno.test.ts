@@ -288,7 +288,7 @@ describe("mudou por fora", () => {
     await abrir("a.md");
     disco.apagar(`${R}/a.md`);
     await digitar("mais");
-    c.largar();
+    c.descartar();
     expect(c.ver()).toEqual({ fase: "nada" });
     expect(c.porGravar()).toEqual([]);
     expect(no("a.md")).toBeNull();

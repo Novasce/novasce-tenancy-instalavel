@@ -2,7 +2,7 @@
 // Tauri. No Linux fora do Flatpak e no Windows quem responde roda dentro do app;
 // no Flatpak, o ajudante no sistema. Para a tela é tudo igual.
 import type { MaoDaAtualizacao } from "@novasce/atualizar";
-import type { MaoDasNotas } from "@novasce/notas";
+import { rascunhosNaMemoria, type MaoDasNotas, type MaoDosRascunhos } from "@novasce/notas";
 import { ForaDaRaiz, type Arquivos, type Entrada, type RespostaDaAjuda } from "@novasce/pastas";
 import type { Processo } from "@novasce/sessoes";
 import type { Http } from "@novasce/tenancy";
@@ -70,7 +70,7 @@ type ProcessoDoRust = Omit<Processo, "ambiente"> & { marca?: string };
 /** O código de saída de uma sessão que caiu junto com o ajudante. */
 export const CODIGO_DA_QUEDA = 129;
 
-export async function maoDoHost(ponte: PonteDaMao, janela: JanelaDoApp, aoCair: (motivo: string) => void = () => {}, rede: RedeDoApp = SEM_REDE, atualizacao: MaoDaAtualizacao = SEM_CANAL): Promise<MaoDoHost> {
+export async function maoDoHost(ponte: PonteDaMao, janela: JanelaDoApp, aoCair: (motivo: string) => void = () => {}, rede: RedeDoApp = SEM_REDE, atualizacao: MaoDaAtualizacao = SEM_CANAL, rascunhos: MaoDosRascunhos = rascunhosNaMemoria()): Promise<MaoDoHost> {
   const fios = new Map<string, Fio>();
   const vivos = new Set<string>();
   const fio = (id: string): Fio => {
@@ -220,6 +220,7 @@ export async function maoDoHost(ponte: PonteDaMao, janela: JanelaDoApp, aoCair: 
       uso: (contas) => ponte.pedir({ op: "uso-das-contas", contas }),
     },
     atualizacao,
+    rascunhos,
     abrirPasta: (raiz, caminho) => comRaiz(caminho, { op: "abrir-pasta", raiz, caminho }),
     baseDoWeb: () => null,
     ...janela,

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { criarEditor, desenharVisao, DICA_DO_CADEADO, NO_MAXIMO_MS, PAUSA_MS } from "../src/editor.js";
+import { criarEditor, desenharVisao, DICA_DO_CADEADO, NO_MAXIMO_MS, PAUSA_MS, RASCUNHO_MS } from "../src/editor.js";
 
 // O jsdom não mede texto: o CodeMirror só precisa que a pergunta tenha resposta.
 Range.prototype.getClientRects = () => [];
@@ -122,6 +122,22 @@ describe("escrever", () => {
     }
     expect(dos("mudou").length).toBeGreaterThanOrEqual(1);
     expect(NO_MAXIMO_MS).toBe(2000);
+  });
+
+  it("quem não para de digitar pede a cópia do rascunho a cada 200 ms, e quem envia não pede", async () => {
+    vi.useFakeTimers();
+    editor.abrir("");
+    for (let i = 0; i < 10; i++) {
+      await escrever("x");
+      vi.advanceTimersByTime(100);
+    }
+    expect(dos("rascunho").length).toBe(5);
+    vi.advanceTimersByTime(5000);
+    expect(dos("rascunho").length).toBe(5);
+    expect(avisos.at(-1).tipo).toBe("mudou");
+    editor.trocar("de fora");
+    vi.advanceTimersByTime(5000);
+    expect([dos("rascunho").length, RASCUNHO_MS]).toEqual([5, 200]);
   });
 
   it("a troca de fora não volta como mudança da pessoa", async () => {

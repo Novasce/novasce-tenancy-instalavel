@@ -3,6 +3,8 @@ export type Aviso =
   /** A primeira tecla depois do último texto enviado. */
   | { tipo: "mexeu" }
   | { tipo: "mudou"; texto: string }
+  /** Há tecla ainda não enviada: é hora de copiar o rascunho. */
+  | { tipo: "rascunho" }
   /** Clicaram num [[link]]. */
   | { tipo: "link"; alvo: string }
   /** Clicaram num link de Markdown. O endereço vem cru da nota: quem confere é o app. */
@@ -69,6 +71,7 @@ export interface Editor {
 
 export const PAUSA_MS: number;
 export const NO_MAXIMO_MS: number;
+export const RASCUNHO_MS: number;
 export const DICA_DO_CADEADO: string;
 export function desenharVisao(chave: string, modelo: ModeloDaVisao | null): HTMLElement;
 export function criarEditor(ouvir: (aviso: Aviso) => void): Editor;

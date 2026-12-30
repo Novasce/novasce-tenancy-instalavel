@@ -20,6 +20,7 @@ const SITUACAO: Record<Folha["situacao"], string> = {
   conflito: "Mudou no disco",
   sumiu: "Saiu do lugar",
   "so-leitura": "Só para ler",
+  recuperada: "Por recuperar",
 };
 
 /** O endereço de um link de fora, só da web e de e-mail; o resto é nulo. */
@@ -60,6 +61,8 @@ export function PaginaDasNotas(p: { notas: Notas; semRelogio?: boolean }) {
   const semNotas = prontas.length === leituras.length && prontas.every((l) => l.valor.lista.notas.length === 0);
   const falhou = prontas.find((l) => l.falhou)?.falhou;
   const porGravar = notas.caderno.porGravar().filter((f) => f.caminho !== daAberta?.caminho || f.raiz !== daAberta.raiz);
+  const porRecuperar = notas.caderno.porRecuperar().filter((r) => r.caminho !== daAberta?.caminho || r.raiz !== daAberta.raiz);
+  const abrirORecuperado = () => (notas.mostrarNaArvore(porRecuperar[0].raiz, porRecuperar[0].caminho), void notas.abrir(porRecuperar[0].raiz, porRecuperar[0].caminho));
   const aviso = porGravar.length
     ? null
     : falhou
@@ -97,6 +100,10 @@ export function PaginaDasNotas(p: { notas: Notas; semRelogio?: boolean }) {
           <button type="button" className="linha-reservada alerta-texto notas-aviso" title="Abrir a nota" onClick={() => void notas.abrir(porGravar[0].raiz, porGravar[0].caminho)}>
             {porGravar.length === 1 ? `Por gravar: ${nomeDaNota(porGravar[0].caminho)}` : `${porGravar.length} notas por gravar`}
           </button>
+        ) : porRecuperar.length ? (
+          <button type="button" className="linha-reservada alerta-texto notas-aviso uma-linha" title="Ver o texto que não foi gravado" onClick={abrirORecuperado}>
+            {porRecuperar.length === 1 ? `Por recuperar: ${nomeDaNota(porRecuperar[0].caminho)}` : `${porRecuperar.length} textos por recuperar`}
+          </button>
         ) : (
           <p className="linha-reservada notas-aviso" aria-live="polite">
             {aviso}
@@ -128,6 +135,13 @@ export function PaginaDasNotas(p: { notas: Notas; semRelogio?: boolean }) {
               />
             ) : estado.fase === "falhou" ? (
               <EstadoDaTela estado="erro" titulo={`A nota ${nomeDaNota(estado.caminho)} não abriu`} texto={`${comMaiuscula(estado.motivo)}.`} acao={{ rotulo: "Tentar de novo", fazer: () => void notas.abrir(estado.raiz, estado.caminho) }} />
+            ) : porRecuperar.length ? (
+              <EstadoDaTela
+                estado="vazio"
+                titulo="Há texto seu que não foi gravado"
+                texto="O Tenancy fechou antes. O texto está guardado neste computador, e nada vai à nota até você escolher."
+                acao={{ rotulo: "Ver o texto", fazer: abrirORecuperado }}
+              />
             ) : (
               <EstadoDaTela
                 estado="vazio"
@@ -213,7 +227,7 @@ function NotaAberta(p: { notas: Notas; folha: Folha; pedir: (x: PedidoDeLugar) =
           <span className="explica">{notas.lugar(raiz, caminho)} / </span>
           <strong>{nomeDaNota(caminho)}</strong>
         </p>
-        <span className={situacao === "erro" || situacao === "conflito" || situacao === "sumiu" ? "notas-situacao alerta-texto" : "notas-situacao"} data-regiao="situacao" aria-live="polite">
+        <span className={situacao === "erro" || situacao === "conflito" || situacao === "sumiu" || situacao === "recuperada" ? "notas-situacao alerta-texto" : "notas-situacao"} data-regiao="situacao" aria-live="polite">
           {folha.mudando ? "Acertando os links" : SITUACAO[situacao]}
         </span>
         <button type="button" className="secundario" disabled={preso} onClick={() => p.pedir({ tipo: "renomear", raiz, caminho })}>
@@ -256,6 +270,7 @@ function TextoDaNota(p: { notas: Notas; folha: Folha; pedir: (x: PedidoDeLugar) 
     };
     if (a.tipo === "mudou") caderno.escreveu(a.texto);
     else if (a.tipo === "mexeu") caderno.mexeu();
+    else if (a.tipo === "rascunho") caderno.rascunhar();
     else if (a.tipo === "link") abrirAlvo(a.alvo);
     else if (a.tipo === "criar") p.pedir({ tipo: "nova", ...notas.pastaDaNova(), nome: a.nome });
     else if (a.tipo === "url") {
@@ -338,10 +353,18 @@ function TextoDaNota(p: { notas: Notas; folha: Folha; pedir: (x: PedidoDeLugar) 
       setOcupado(false);
     }
   };
-  const quando = () => {
-    const d = new Date(bancada.agora());
+  const partesDaHora = (ms: number) => {
+    const d = new Date(ms);
     const dois = (n: number) => String(n).padStart(2, "0");
-    return `${dois(d.getDate())}-${dois(d.getMonth() + 1)} ${dois(d.getHours())}h${dois(d.getMinutes())}`;
+    return { dia: dois(d.getDate()), mes: dois(d.getMonth() + 1), hora: `${dois(d.getHours())}h${dois(d.getMinutes())}` };
+  };
+  const quando = () => {
+    const { dia, mes, hora } = partesDaHora(bancada.agora());
+    return `${dia}-${mes} ${hora}`;
+  };
+  const escritoEm = (ms: number) => {
+    const { dia, mes, hora } = partesDaHora(ms);
+    return `Você escreveu em ${dia}/${mes}, às ${hora}.`;
   };
 
   if (falha) return <EstadoDaTela estado="erro" titulo="A nota não abriu" texto={falha} />;
@@ -381,15 +404,42 @@ function TextoDaNota(p: { notas: Notas; folha: Folha; pedir: (x: PedidoDeLugar) 
         </Faixa>
       ) : folha.situacao === "sumiu" ? (
         <Faixa titulo="Esta nota não está mais onde estava." texto="O texto continua aqui e ainda não está no disco.">
-          <button type="button" className="secundario" onClick={() => caderno.largar()}>
+          <button type="button" className="secundario" disabled={ocupado} onClick={() => bancada.recado("Fechei a nota sem gravar.", false, caderno.descartar())}>
             Fechar sem gravar
           </button>
           <button type="button" className="primario" disabled={ocupado} onClick={() => void escolher(() => caderno.gravarDeNovo())}>
             Gravar de novo
           </button>
         </Faixa>
+      ) : folha.recuperada !== null ? (
+        <Faixa
+          titulo={folha.motivo ? `O texto voltou, mas a nota não abriu: ${folha.motivo}.` : "O Tenancy fechou antes de gravar este texto."}
+          texto={comparando ? "Você está vendo a do disco." : `${escritoEm(folha.recuperada)} Nada vai à nota até você escolher.`}
+        >
+          {folha.doDisco !== null ? (
+            <button type="button" className="secundario" aria-pressed={comparando} onClick={() => setComparando(!comparando)}>
+              {comparando ? "Ver o texto" : "Ver a do disco"}
+            </button>
+          ) : null}
+          <button type="button" className="secundario" disabled={ocupado} onClick={() => bancada.recado("Descartei o texto.", false, caderno.descartar())}>
+            Descartar
+          </button>
+          <button
+            type="button"
+            className="primario"
+            disabled={ocupado || folha.motivo !== null}
+            onClick={() =>
+              void escolher(async () => {
+                const desfazer = await caderno.recuperar();
+                bancada.recado("O texto está na nota.", false, desfazer ?? undefined);
+              })
+            }
+          >
+            Recuperar
+          </button>
+        </Faixa>
       ) : folha.situacao === "erro" ? (
-        <Faixa titulo={`Não gravei: ${folha.motivo}.`} texto="O texto continua aqui, e eu tento de novo sozinho.">
+        <Faixa titulo={`Não gravei: ${folha.motivo}.`} texto={folha.comCopia ? "O texto está guardado neste computador, e eu tento de novo sozinho." : "O texto continua aqui, mas se perde se o Tenancy fechar. Eu tento de novo sozinho."}>
           <button type="button" className="secundario" onClick={() => void caderno.gravar()}>
             Tentar agora
           </button>

@@ -6,6 +6,7 @@ import { bancoNaMemoria, type BancoDeSessoes, type LinhaDoBanco } from "../banca
 import { chamar, noTauri, novoCanal } from "../ponte";
 import { maoDeEnsaio } from "./ensaio";
 import { maoDoHost, type EventoDaMao, type JanelaDoApp, type Lugar, type RedeDoApp } from "./host";
+import type { MaoDosRascunhos } from "@novasce/notas";
 import type { Resposta } from "@novasce/tenancy";
 import type { MaoDoHost } from "./tipos";
 
@@ -62,6 +63,14 @@ const atualizacao: MaoDaAtualizacao = {
   instalar: () => chamar<void>("atualizar_instalar"),
 };
 
+const rascunhos: MaoDosRascunhos = {
+  ler: () => chamar("rascunhos_ler"),
+  comecar: (id, linhas) => chamar("rascunho_comecar", { id, linhas }),
+  somar: (id, linha) => chamar("rascunho_somar", { id, linha }),
+  apagar: (id) => chamar("rascunho_apagar", { id }),
+  separar: (id) => chamar("rascunho_separar", { id }),
+};
+
 async function abrirMao(): Promise<MaoAberta> {
   const tipo = await chamar<"ensaio" | "ajudante" | "direta">("tipo_da_mao");
   if (tipo === "ensaio") return { mao: { ...maoDeEnsaio(), ...janela }, banco: bancoNaMemoria() };
@@ -75,6 +84,7 @@ async function abrirMao(): Promise<MaoAberta> {
     (motivo) => window.dispatchEvent(new CustomEvent("tenancy:mao-caiu", { detail: motivo })),
     await redeDoApp(),
     atualizacao,
+    rascunhos,
   );
   try {
     const { sessoes, aviso } = await chamar<{ sessoes: LinhaDoBanco[]; aviso: string | null }>("banco_ler");
