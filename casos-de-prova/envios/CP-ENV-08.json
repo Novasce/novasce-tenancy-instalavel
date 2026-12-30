@@ -1,0 +1,51 @@
+{
+  "id": "CP-ENV-08",
+  "contrato": "envios",
+  "familia": "brain",
+  "regra": "Desfazer o Enviei devolve a pasta ao lugar exato e apaga só a data que o app gravou, se ela ainda é a mesma",
+  "relogio": "2026-11-27T10:00:00-03:00",
+  "fuso": "America/Maceio",
+  "entrada": {
+    "pasta": "/home/lia/Brain/envios/a-enviar/2026-11-26 Lia Pereira - proposta",
+    "variantes": [
+      {
+        "nome": "a data é do app",
+        "arquivos": {
+          "/home/lia/Brain/envios/a-enviar/2026-11-26 Lia Pereira - proposta/LEIA.txt": "PRECISA VOLTAR\nResposta.\n"
+        }
+      },
+      {
+        "nome": "a data já existia",
+        "arquivos": {
+          "/home/lia/Brain/envios/a-enviar/2026-11-26 Lia Pereira - proposta/LEIA.txt": "PRECISA VOLTAR\nResposta.\n",
+          "/home/lia/Brain/envios/a-enviar/2026-11-26 Lia Pereira - proposta/enviado-em.txt": "2026-11-25\n"
+        }
+      },
+      {
+        "nome": "alguém mudou a data depois",
+        "arquivos": {
+          "/home/lia/Brain/envios/a-enviar/2026-11-26 Lia Pereira - proposta/LEIA.txt": "PRECISA VOLTAR\nResposta.\n"
+        },
+        "mudar": "2026-11-20\n"
+      }
+    ]
+  },
+  "esperado": {
+    "foiPara": "/home/lia/Brain/envios/aguardando-resposta/2026-11-26 Lia Pereira - proposta",
+    "variantes": [
+      {
+        "nome": "a data é do app",
+        "data": null
+      },
+      {
+        "nome": "a data já existia",
+        "data": "2026-11-25\n"
+      },
+      {
+        "nome": "alguém mudou a data depois",
+        "data": "2026-11-20\n"
+      }
+    ]
+  },
+  "mac": "pendente: caso novo do Para continuar do instalável; o código da 1.5.3 tem o mesmo desfazer, e falta puxar a cópia e ligar o teste no Mac"
+}

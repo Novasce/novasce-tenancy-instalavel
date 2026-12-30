@@ -3,12 +3,12 @@
 import { spawn, execFileSync, type ChildProcess } from "node:child_process";
 import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, realpathSync, statSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { Terminal } from "@xterm/headless";
 import { orfaos } from "@novasce/sessoes";
 import { contar, fraseDoCusto, LeituraDoRelatorio, limitesDaConta, periodoDe } from "@novasce/relatorio";
-import { abrirPasta, copiarPrompt, listarParaContinuar } from "@novasce/pastas";
+import { abrirPasta, conferenciaFeita, copiarPrompt, desfazerEnviei, desfazerResposta, enviei, fecharEnvio, gravarResposta, listarEnvios, listarParaContinuar } from "@novasce/pastas";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { Bancada, MARCA } from "../src/bancada/bancada";
 import { contaNova, prepararConta } from "../src/bancada/contas";
@@ -388,6 +388,61 @@ describe("a Bancada sobre o ajudante de verdade", () => {
     expect(readdirSync(join(casa, "fora"))).toEqual([]);
     expect(existsSync(join(pasta, "prompt.txt"))).toBe(true);
   });
+
+  it("a fila e os envios no disco: centenas de pastas, NFC e NFD, CRLF e duas gravações ao mesmo tempo", async () => {
+    const brain = join(casa, "Brain");
+    const arquivos = mao.arquivos.arquivos();
+    const aEnviar = join(brain, "envios/a-enviar");
+    const daFila = join(brain, "continuar/a-continuar");
+    for (let i = 0; i < 300; i++) {
+      const nome = `2026-11-${String((i % 27) + 1).padStart(2, "0")} Ateliê ${i} - peça`.normalize(i % 2 ? "NFD" : "NFC");
+      for (const raiz of [aEnviar, daFila]) {
+        mkdirSync(join(raiz, nome), { recursive: true });
+        writeFileSync(join(raiz, nome, "LEIA.txt"), "PRA QUEM\r\nLia\r\n\r\nPRECISA VOLTAR\r\nO sim da Lia.\r\n");
+        writeFileSync(join(raiz, nome, raiz === aEnviar ? "mensagem.txt" : "prompt.txt"), "Oi!\r\n");
+      }
+    }
+    const antes = performance.now();
+    const [fila, envios] = [await listarParaContinuar(arquivos, [brain], casa), await listarEnvios(arquivos, [brain])];
+    console.log(`fila de ${fila.aContinuar.length} e envios de ${envios["a-enviar"].length} lidos em ${Math.round(performance.now() - antes)} ms`);
+    expect([fila.aContinuar.length, envios["a-enviar"].length]).toEqual([301, 300]);
+
+    // O Enviei de um nome em NFD move aquela pasta, com o dia dentro, e volta igual.
+    const e = envios["a-enviar"].find((x) => x.caminho !== x.caminho.normalize("NFC"))!;
+    const r = await enviei(arquivos, e.caminho, "2026-11-27");
+    if (r.pergunta) throw new Error("o LEIA dizia o que precisa voltar");
+    expect([existsSync(e.caminho), readFileSync(join(r.pasta, "enviado-em.txt"), "utf8")]).toEqual([false, "2026-11-27\n"]);
+    await desfazerEnviei(arquivos, e.caminho, r);
+    expect(readdirSync(e.caminho).sort()).toEqual(["LEIA.txt", "mensagem.txt"]);
+
+    // O destino já tem uma pasta com aquele nome: nada se sobrescreve.
+    const outro = envios["a-enviar"][0];
+    const ocupado = join(brain, "envios/aguardando-resposta", basename(outro.caminho));
+    mkdirSync(ocupado, { recursive: true });
+    writeFileSync(join(ocupado, "de-antes.txt"), "fica\n");
+    const s = await enviei(arquivos, outro.caminho, "2026-11-27");
+    if (s.pergunta) throw new Error("o LEIA dizia o que precisa voltar");
+    expect(s.pasta).not.toBe(ocupado);
+    expect(readdirSync(ocupado)).toEqual(["de-antes.txt"]);
+    expect(existsSync(join(await fecharEnvio(arquivos, s.pasta), "LEIA.txt"))).toBe(true);
+
+    // Dois Fiz e outra sessão gravando no mesmo ORDEM.txt: cada linha sai uma vez e nada se perde.
+    const ordem = join(daFila, "ORDEM.txt");
+    const linhas = Array.from({ length: 12 }, (_, i) => `CONFERIR em 26/11: a peça ${i}`);
+    writeFileSync(ordem, ["Legenda que o app não entende", ...linhas, "## Ateliê", ""].join("\r\n"));
+    const feitas = await Promise.all([...linhas, ...linhas].map((l) => conferenciaFeita(arquivos, brain, l)));
+    expect(feitas.filter(Boolean)).toHaveLength(12);
+    expect(readFileSync(ordem, "utf8")).toBe("Legenda que o app não entende\r\n## Ateliê\r\n");
+
+    // Duas folhas da resposta abertas ao mesmo tempo: uma grava, a outra fica sabendo.
+    const pasta = fila.aContinuar[0].caminho;
+    const duas = await Promise.all(["Azul.", "Verde."].map((t) => gravarResposta(arquivos, brain, pasta, null, t, "2026-11-27T10:00")));
+    expect(duas.filter(Boolean)).toHaveLength(1);
+    const gravada = duas.find(Boolean)!;
+    expect(readFileSync(join(pasta, "resposta.txt"), "utf8")).toBe(gravada.depois);
+    expect(await desfazerResposta(arquivos, brain, pasta, gravada)).toBe(true);
+    expect(existsSync(join(pasta, "resposta.txt"))).toBe(false);
+  }, 60_000);
 
   it("CP-CON-06 de verdade: 256 KB entram pelo terminal, inteiros, e a linha de comando não os mostra", async () => {
     symlinkSync(resolve("../../scripts/linux/cli-de-mentira.mjs"), join(casa, ".local/bin/claude"));

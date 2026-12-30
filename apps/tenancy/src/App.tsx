@@ -7,6 +7,7 @@ import { Conta } from "@novasce/tenancy";
 import { Bancada } from "./bancada/bancada";
 import { FolhaNova } from "./bancada/folha-nova";
 import { Grupos } from "./bancada/grupos";
+import { Envios } from "./pastas/Envios";
 import { ParaContinuar } from "./pastas/ParaContinuar";
 import { ATUALIZAR_FORA_DA_MAIN_MS, TelaForaDaMain } from "./bancada/fora-da-main";
 import { listarForaDaMain, type ForaDaMain } from "./bancada/guardas";
@@ -235,11 +236,11 @@ export function App(p: {
     return () => clearInterval(t);
   }, [bancada, p.semRelogio]);
 
-  // Recado de sucesso some em 12 s; o de falha fica até "Entendi".
+  // Recado de sucesso some em 12 s, ou 30 s quando dá para desfazer; o de falha fica até "Entendi".
   const recado = bancada.recadoAtual;
   useEffect(() => {
     if (!recado || recado.erro || p.semRelogio) return;
-    const t = setTimeout(() => bancada.limparRecado(), 12_000);
+    const t = setTimeout(() => bancada.limparRecado(), recado.desfazer ? 30_000 : 12_000);
     return () => clearTimeout(t);
   }, [recado, bancada, p.semRelogio]);
 
@@ -384,7 +385,9 @@ export function App(p: {
         ) : atual === "nova-sessao" ? (
           <FolhaNova bancada={bancada} grupos={grupos} escuro={escuro} contas={escolhas.contasDoClaude} aberta={irPara} cancelar={() => setPagina(ativa ? "bancada" : "agora")} />
         ) : atual === "para-continuar" ? (
-          <ParaContinuar bancada={bancada} aberta={irPara} entregar={(...a) => telas.entregar(...a)} />
+          <ParaContinuar bancada={bancada} aberta={irPara} entregar={(...a) => telas.entregar(...a)} semRelogio={p.semRelogio} />
+        ) : atual === "envios" ? (
+          <Envios bancada={bancada} prazo={escolhas.diasParaCobrar} mudarPrazo={(diasParaCobrar) => mudar({ ...escolhas, diasParaCobrar })} semRelogio={p.semRelogio} />
         ) : atual === "fora-da-main" ? (
           <TelaForaDaMain bancada={bancada} lista={foraDaMain} atualizar={atualizarForaDaMain} />
         ) : atual === "relatorio" ? (

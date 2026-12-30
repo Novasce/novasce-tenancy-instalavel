@@ -50,8 +50,8 @@ const hoje = (c: Caso, relogio = c.relogio) => hojeNoFuso(relogio, c.fuso);
 
 describe("casos de prova de pastas", () => {
   it("tem todos os casos de Para continuar e de Envios", () => {
-    expect(continuar.map((c) => c.id)).toEqual(idsEsperados("CP-CON-", 10));
-    expect(envios.map((c) => c.id)).toEqual(idsEsperados("CP-ENV-", 7));
+    expect(continuar.map((c) => c.id)).toEqual(idsEsperados("CP-CON-", 16));
+    expect(envios.map((c) => c.id)).toEqual(idsEsperados("CP-ENV-", 9));
   });
 });
 
@@ -382,7 +382,7 @@ describe("Envios", () => {
       expect(r).toEqual({ gravou: e.gravou });
       expect(arquivos.ler(e.gravou)).toBe(e.conteudo);
       if (v.desfazer) {
-        await desfazerDia(arquivos, e.gravou);
+        await desfazerDia(arquivos, e.gravou, v.dia);
         expect(Object.keys(arquivos.todos())).toEqual(e.depoisDeDesfazer);
       }
     }

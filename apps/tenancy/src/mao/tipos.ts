@@ -133,6 +133,8 @@ export interface MaoDoHost {
   baseDoWeb(): string | null;
   /** Abre um endereço no navegador do sistema (o PR, um link de fora). */
   abrirNoNavegador(url: string): Promise<void>;
+  /** Mostra uma pasta de dentro da raiz no gerenciador de arquivos do sistema. */
+  abrirPasta(raiz: string, caminho: string): Promise<void>;
   /** Põe o texto na área de transferência. */
   copiar(texto: string): Promise<void>;
   /** Fecha o app, depois que a pessoa disse "Encerrar e sair". */

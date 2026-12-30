@@ -5,9 +5,11 @@
 use std::env;
 use std::ffi::OsStr;
 use std::os::windows::ffi::{OsStrExt, OsStringExt};
+use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+use maos_comum::comandos;
 use maos_comum::arquivos::{self, do_sistema, para_a_tela};
 use maos_comum::protocolo::{Alvo, DoApp, Lugar, PedidoDeTerminal, Processo, Recusa, Sinal, PROTOCOLO};
 use maos_comum::servidor::Sistema;
@@ -207,6 +209,13 @@ impl Sistema for Windows {
 
     fn cofre_apagar(&self) -> Result<(), String> {
         cofre::apagar(cofre::SERVICO, cofre::SESSAO).map(|_| ())
+    }
+
+    fn abrir_pasta(&self, pasta: &Path) -> Result<(), String> {
+        // Entre aspas sempre: sem elas, o Explorer lê a vírgula do nome como o fim do caminho. Ele também não
+        // aceita o prefixo `\\?\` e sai com 1 mesmo quando abre.
+        let limpa = do_sistema(&para_a_tela(pasta));
+        comandos::lancar(Command::new("explorer.exe").raw_arg(format!("\"{}\"", limpa.display())), false)
     }
 }
 

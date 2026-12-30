@@ -376,6 +376,12 @@ pub fn trocar(raiz: &str, caminho: &str, antes: Option<&str>, depois: &str) -> R
     })())
 }
 
+/// Onde está de verdade uma pasta de dentro da raiz. Arquivo e o que não existe dão erro.
+pub fn pasta(raiz: &str, caminho: &str) -> Result<Dentro<PathBuf>, String> {
+    let (r, p) = (absoluto(raiz)?, absoluto(caminho)?);
+    responder(caminho, descer(&r, &p, false).map(|p| p.real))
+}
+
 /// Só arquivo: pasta nunca se apaga por aqui.
 pub fn apagar(raiz: &str, caminho: &str) -> Result<Dentro<()>, String> {
     let (r, p) = (absoluto(raiz)?, absoluto(caminho)?);
@@ -467,6 +473,18 @@ mod testes {
         assert_eq!(apagar(&b, &p), Ok(Dentro::Ok(())));
         assert!(apagar(&b, &para).is_err(), "pasta não se apaga");
         assert!(ler("notas", "notas/a.md").is_err(), "caminho relativo não vale");
+    }
+
+    #[test]
+    fn pasta_so_diz_a_de_dentro() {
+        let Casa(_d, b, fora) = casa();
+        por(&format!("{b}/envios/Peça A/mensagem.txt"), "Oi");
+        symlink(&fora, format!("{b}/envios/fora")).unwrap();
+        assert_eq!(pasta(&b, &format!("{b}/envios/Peça A")), Ok(Dentro::Ok(PathBuf::from(format!("{b}/envios/Peça A")))));
+        assert_eq!(pasta(&b, &format!("{b}/envios/fora")), Ok(Dentro::Fora));
+        assert_eq!(pasta(&b, &format!("{b}/envios/../..")), Ok(Dentro::Fora));
+        assert!(pasta(&b, &format!("{b}/envios/Peça A/mensagem.txt")).is_err());
+        assert!(pasta(&b, &format!("{b}/envios/sumiu")).is_err());
     }
 
     #[test]

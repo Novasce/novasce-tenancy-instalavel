@@ -110,6 +110,11 @@ function brainDeEnsaio(): Record<string, string> {
     [`${BRAIN}/continuar/em-espera/2026-10-27 Ateliê - espera a foto/LEIA.txt`]: "ONDE PAROU\nFalta a foto.\n",
     [`${BRAIN}/continuar/em-espera/2026-10-27 Ateliê - espera a foto/prompt.txt`]: "Continue quando a foto chegar.\n",
     [`${BRAIN}/continuar/continuados/`]: "",
+    [`${BRAIN}/envios/a-enviar/2026-10-28 Oficina - pedido das molduras/LEIA.txt`]: "PRA QUEM\nRui, da Oficina\n\nPOR ONDE\nWhatsApp\n",
+    [`${BRAIN}/envios/a-enviar/2026-10-28 Oficina - pedido das molduras/mensagem.txt`]: "Oi, Rui! Seguem as medidas das molduras.\n",
+    [`${BRAIN}/envios/a-enviar/2026-10-28 Oficina - pedido das molduras/medidas.csv`]: "largura,altura\n30,40\n",
+    [`${BRAIN}/envios/aguardando-resposta/2026-10-22 Ana Luz - prova da capa/LEIA.txt`]: "PRA QUEM\nAna Luz\n\nPOR ONDE\nE-mail\n\nPRECISA VOLTAR\nO sim da Ana para a cor.\n",
+    [`${BRAIN}/envios/aguardando-resposta/2026-10-22 Ana Luz - prova da capa/enviado-em.txt`]: "2026-10-22\n",
     ...Object.fromEntries(REPOS.map((r) => [`${r}/.git/HEAD`, "ref: refs/heads/main\n"])),
   };
 }
@@ -282,6 +287,8 @@ export interface Ensaio {
   recentes: string[];
   /** Os endereços abertos no navegador. */
   abertos: string[];
+  /** As pastas mostradas no gerenciador de arquivos. */
+  pastasAbertas: string[];
   saiu: boolean;
   copiado: string | null;
 }
@@ -358,6 +365,7 @@ export function maoDeEnsaio(o: OpcoesDoEnsaio = {}): MaoDeEnsaio {
     registros: registrosDeEnsaio(Date.now()),
     recentes: [`${BRAIN}`, REPOS[1]],
     abertos: [],
+    pastasAbertas: [],
     saiu: false,
     copiado: null,
   };
@@ -491,6 +499,10 @@ export function maoDeEnsaio(o: OpcoesDoEnsaio = {}): MaoDeEnsaio {
     baseDoWeb: () => null,
     async abrirNoNavegador(url) {
       ensaio.abertos.push(url);
+    },
+    async abrirPasta(raiz, caminho) {
+      if (!caminho.startsWith(`${raiz}/`) || !ensaio.arquivos.existe(caminho)) throw new Error("a pasta não existe");
+      ensaio.pastasAbertas.push(caminho);
     },
     async sair() {
       ensaio.saiu = true;
@@ -662,3 +674,39 @@ export function gitDeEnsaio(repos: Record<string, RepoDeEnsaio>, pasta: string, 
 }
 
 export { repoNovo };
+
+/** Uma fila cheia para o autoteste e as fotos: grupos, conferências, espera e os três estados dos envios (27/11/2026). */
+export function filaDeEnsaio(): Record<string, string> {
+  const continuar = `${BRAIN}/continuar`;
+  const envios = `${BRAIN}/envios`;
+  const leia = (onde: string, mais = "") => `ONDE PAROU\n${onde}\n\nMODELO E ESFORÇO PARA ABRIR\nClaude: Opus 5.6, alto\n${mais}`;
+  const pasta = (estado: string, nome: string, onde: string, mais = "", pedido = "") => ({
+    [`${continuar}/${estado}/${nome}/LEIA.txt`]: leia(onde, mais),
+    [`${continuar}/${estado}/${nome}/prompt.txt`]: `Siga de onde parou.\n${pedido}`,
+  });
+  const envio = (estado: string, nome: string, quem: string, onde: string, mais: Record<string, string> = {}) => ({
+    [`${envios}/${estado}/${nome}/LEIA.txt`]: `PRA QUEM\n${quem}\n\nPOR ONDE\n${onde}\n`,
+    [`${envios}/${estado}/${nome}/mensagem.txt`]: "Oi! Segue o que combinamos.\n",
+    ...Object.fromEntries(Object.entries(mais).map(([k, v]) => [`${envios}/${estado}/${nome}/${k}`, v])),
+  });
+  return {
+    [`${continuar}/a-continuar/ORDEM.txt`]:
+      "CONFERIR em 26/11, à tarde: a prova da capa no papel novo\nCONFERIR em 30/11 às 14h: a tela do catálogo\nCONFERIR no próximo ensaio: uma pergunta para a Ana\n\n## Ateliê\n2026-11-24 Ateliê - a capa do caderno\n2026-11-25 Ateliê - o miolo\n\n## Loja\n2026-11-23 Loja - a vitrine\n2026-11-26 Loja - o catálogo\n\n## Cadernos\n2026-11-22 Cadernos - a costura\n",
+    ...pasta("a-continuar", "2026-11-24 Ateliê - a capa do caderno", "A capa está pronta em duas cores. Falta escolher a cor com a resposta da Ana.", "\nSOZINHA: usa a porta do ensaio\n", "\nRESPOSTA DELA\n"),
+    ...pasta("a-continuar", "2026-11-25 Ateliê - o miolo", "O papel chegou. Falta conferir a gramatura."),
+    ...pasta("a-continuar", "2026-11-23 Loja - a vitrine", "As medidas estão na pasta. Falta montar."),
+    ...pasta("a-continuar", "2026-11-26 Loja - o catálogo", "Doze peças prontas, faltam quatro."),
+    ...pasta("a-continuar", "2026-11-22 Cadernos - a costura", "Dois modelos testados."),
+    ...pasta("em-espera", "2026-11-12 Ateliê - as fotos da peça", "O texto está pronto.", "\nEM ESPERA ATÉ\nAs fotos do Rui chegarem.\n"),
+    ...pasta("em-espera", "2026-11-25 Loja - o preço novo", "A tabela está na pasta.", "\nEM ESPERA ATÉ\nA Bia confirmar o custo do papel.\n"),
+    ...pasta("continuados", "2026-11-20 Loja - a etiqueta", "A etiqueta foi aprovada."),
+    ...pasta("continuados", "2026-11-19 Ateliê - o convite", "O convite saiu."),
+    ...envio("a-enviar", "2026-11-26 Rui - as medidas da vitrine", "Rui, da Oficina", "WhatsApp", { "medidas.csv": "30,40\n", "vitrine.txt": "frente\n" }),
+    ...envio("a-enviar", "2026-11-25 Bia - o custo do papel", "Bia", "E-mail"),
+    ...envio("aguardando-resposta", "2026-11-20 Ana Luz - a cor da capa", "Ana Luz", "WhatsApp", { "enviado-em.txt": "2026-11-20\n" }),
+    ...envio("aguardando-resposta", "2026-11-26 Oficina - o prazo", "Oficina", "E-mail", { "enviado-em.txt": "2026-11-26\n" }),
+    ...envio("aguardando-resposta", "2026-11-24 Gráfica - o orçamento", "Gráfica", "E-mail"),
+    ...envio("enviados", "2026-11-18 Ana Luz - o texto", "Ana Luz", "WhatsApp", { "enviado-em.txt": "2026-11-18\n", "resposta.txt": "Aprovado.\n" }),
+    ...envio("enviados", "2026-11-17 Rui - o pedido", "Rui", "WhatsApp", { "enviado-em.txt": "2026-11-17\n" }),
+  };
+}

@@ -15,9 +15,11 @@ export interface Escolhas {
   gruposRecolhidos: string[];
   /** O tema da Novasce no Claude e no ChatGPT. De fábrica desligado: ligar grava arquivos fora do app. */
   temaDasFerramentas: EscolhaDoTema;
+  /** Depois de quantos dias úteis um envio sem resposta pede cobrança (1 a 10). */
+  diasParaCobrar: number;
 }
 
-export const DE_FABRICA: Escolhas = { modoAvancado: false, tema: "claro", contasDoClaude: [], gruposRecolhidos: [], temaDasFerramentas: "desligado" };
+export const DE_FABRICA: Escolhas = { modoAvancado: false, tema: "claro", contasDoClaude: [], gruposRecolhidos: [], temaDasFerramentas: "desligado", diasParaCobrar: 3 };
 
 export interface Preferencias {
   ler(): Escolhas;
@@ -34,6 +36,7 @@ function validas(bruto: unknown): Escolhas {
     contasDoClaude: contasValidas(e.contasDoClaude),
     gruposRecolhidos: Array.isArray(e.gruposRecolhidos) ? e.gruposRecolhidos.filter((n) => typeof n === "string") : [],
     temaDasFerramentas: e.temaDasFerramentas === "ligado" || e.temaDasFerramentas === "saindo" ? e.temaDasFerramentas : "desligado",
+    diasParaCobrar: Number.isInteger(e.diasParaCobrar) ? Math.min(10, Math.max(1, e.diasParaCobrar!)) : 3,
   };
 }
 

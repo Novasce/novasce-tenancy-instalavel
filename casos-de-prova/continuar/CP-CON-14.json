@@ -1,0 +1,80 @@
+{
+  "id": "CP-CON-14",
+  "contrato": "continuar",
+  "familia": "brain",
+  "regra": "Em espera diz o que falta; Destravou leva para a-continuar e só troca o caminho na primeira linha do pedido; desfazer devolve o pedido se ninguém mexeu",
+  "relogio": "2026-11-27T10:00:00-03:00",
+  "fuso": "America/Maceio",
+  "entrada": {
+    "brain": "/home/lia/Brain",
+    "leias": [
+      "EM ESPERA ATÉ\nA foto chegar.\n",
+      "ESPERA (decisão da Lia): a cor da capa\n",
+      "Em espera: a resposta do fornecedor.\n",
+      "EM ESPERA, a prova da gráfica.\n\nONDE PAROU\nNa capa.\n",
+      "ONDE PAROU\nNa capa.\n"
+    ],
+    "variantes": [
+      {
+        "nome": "primeira linha aponta",
+        "pasta": "/home/lia/Brain/continuar/em-espera/2026-11-10 Ateliê - espera a foto",
+        "arquivos": {
+          "/home/lia/Brain/continuar/em-espera/2026-11-10 Ateliê - espera a foto/prompt.txt": "Primeiro passo: mova a pasta continuar/em-espera/2026-11-10 Ateliê - espera a foto/ para continuar/continuados/.\r\n\r\nVeja continuar/em-espera/2026-11-10 Ateliê - espera a foto/ antes.\r\n"
+        }
+      },
+      {
+        "nome": "nome tomado",
+        "pasta": "/home/lia/Brain/continuar/em-espera/2026-11-10 Ateliê - espera a foto",
+        "arquivos": {
+          "/home/lia/Brain/continuar/em-espera/2026-11-10 Ateliê - espera a foto/prompt.txt": "Mova continuar/em-espera/2026-11-10 Ateliê - espera a foto/.\n",
+          "/home/lia/Brain/continuar/a-continuar/2026-11-10 Ateliê - espera a foto/prompt.txt": "Outra.\n"
+        }
+      },
+      {
+        "nome": "primeira linha não aponta",
+        "pasta": "/home/lia/Brain/continuar/em-espera/2026-11-10 Ateliê - espera a foto",
+        "arquivos": {
+          "/home/lia/Brain/continuar/em-espera/2026-11-10 Ateliê - espera a foto/prompt.txt": "Siga.\n"
+        }
+      }
+    ]
+  },
+  "esperado": {
+    "motivos": [
+      [
+        "A foto chegar."
+      ],
+      [
+        "a cor da capa"
+      ],
+      [
+        "Em espera: a resposta do fornecedor."
+      ],
+      [
+        "a prova da gráfica."
+      ],
+      []
+    ],
+    "variantes": [
+      {
+        "nome": "primeira linha aponta",
+        "pasta": "/home/lia/Brain/continuar/a-continuar/2026-11-10 Ateliê - espera a foto",
+        "trocou": true,
+        "prompt": "Primeiro passo: mova a pasta continuar/a-continuar/2026-11-10 Ateliê - espera a foto/ para continuar/continuados/.\r\n\r\nVeja continuar/em-espera/2026-11-10 Ateliê - espera a foto/ antes.\r\n"
+      },
+      {
+        "nome": "nome tomado",
+        "pasta": "/home/lia/Brain/continuar/a-continuar/2026-11-10 Ateliê - espera a foto 2",
+        "trocou": true,
+        "prompt": "Mova continuar/a-continuar/2026-11-10 Ateliê - espera a foto 2/.\n"
+      },
+      {
+        "nome": "primeira linha não aponta",
+        "pasta": "/home/lia/Brain/continuar/a-continuar/2026-11-10 Ateliê - espera a foto",
+        "trocou": false,
+        "prompt": "Siga.\n"
+      }
+    ]
+  },
+  "mac": "pendente: caso novo do Para continuar do instalável; o código da 1.5.3 faz assim (`motivoDaEspera` e `destravar`), e falta puxar a cópia e ligar o teste no Mac"
+}

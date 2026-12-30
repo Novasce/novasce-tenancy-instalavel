@@ -129,6 +129,10 @@ export function Recado({ bancada }: { bancada: Bancada }) {
             <button type="button" className="link" onClick={() => bancada.limparRecado()}>
               Entendi
             </button>
+          ) : r.desfazer ? (
+            <button type="button" className="link" onClick={() => void bancada.desfazerORecado()}>
+              Desfazer
+            </button>
           ) : null}
         </span>
       ) : null}

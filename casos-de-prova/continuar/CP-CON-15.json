@@ -1,0 +1,34 @@
+{
+  "id": "CP-CON-15",
+  "contrato": "continuar",
+  "familia": "brain",
+  "regra": "A resposta colada mora em resposta.txt com a data, vai embaixo do prompt ao copiar e ao abrir, e o prompt.txt não muda",
+  "relogio": "2026-11-27T10:00:00-03:00",
+  "fuso": "America/Maceio",
+  "entrada": {
+    "pede": [
+      "Primeiro passo.\nRESPOSTA DELE\n",
+      "RESPOSTA DA LIA (cole aqui)\n",
+      "RESPOSTA OU PEDIDO DELA:\n",
+      "A RESPOSTA DELE vem depois\n",
+      "RESPOSTA DEMORADA\n",
+      "resposta dele\n"
+    ],
+    "prompt": "Siga.\n\nRESPOSTA DELE\n\n\n",
+    "corpo": "\n Oi! Pode seguir com a capa azul.\n\nLia \n"
+  },
+  "esperado": {
+    "pede": [
+      true,
+      true,
+      true,
+      false,
+      false,
+      false
+    ],
+    "arquivo": "RESPOSTA (colada pelo app em 27/11/2026, 10:00)\n\nOi! Pode seguir com a capa azul.\n\nLia\n",
+    "corpo": "Oi! Pode seguir com a capa azul.\n\nLia",
+    "junto": "Siga.\n\nRESPOSTA DELE\n\nRESPOSTA (colada pelo app em 27/11/2026, 10:00)\n\nOi! Pode seguir com a capa azul.\n\nLia\n"
+  },
+  "mac": "pendente: caso novo do Para continuar do instalável; o código da 1.5.3 faz assim (`RespostaColada`), e falta puxar a cópia e ligar o teste no Mac"
+}

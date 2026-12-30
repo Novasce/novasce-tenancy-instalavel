@@ -1,0 +1,62 @@
+{
+  "id": "CP-CON-13",
+  "contrato": "continuar",
+  "familia": "brain",
+  "regra": "Fiz tira só a linha CONFERIR do cabeçalho, pelo texto dela; o resto do arquivo fica byte a byte, e a linha que já saiu não muda nada",
+  "relogio": "2026-11-27T10:00:00-03:00",
+  "fuso": "America/Maceio",
+  "entrada": {
+    "variantes": [
+      {
+        "nome": "com CRLF",
+        "linha": "CONFERIR já: x",
+        "texto": "A\r\nCONFERIR já: x\r\n\r\n## G\r\n\r\nlinha\r\n"
+      },
+      {
+        "nome": "a mesma frase num grupo fica",
+        "linha": "CONFERIR já: x",
+        "texto": "A\n## G\nCONFERIR já: x\n"
+      },
+      {
+        "nome": "outra sessão mudou a linha",
+        "linha": "CONFERIR já: x",
+        "texto": "CONFERIR já: x e y\n\n## G\n"
+      },
+      {
+        "nome": "brancas e fim sem quebra",
+        "linha": "CONFERIR em 27/11: x",
+        "texto": "\n\nA  \nCONFERIR em 27/11: x\n\n\n## G\nlinha"
+      },
+      {
+        "nome": "repetida: sai uma",
+        "linha": "CONFERIR já: x",
+        "texto": "CONFERIR já: x\nCONFERIR já: x\n"
+      }
+    ]
+  },
+  "esperado": {
+    "variantes": [
+      {
+        "nome": "com CRLF",
+        "texto": "A\r\n\r\n## G\r\n\r\nlinha\r\n"
+      },
+      {
+        "nome": "a mesma frase num grupo fica",
+        "texto": null
+      },
+      {
+        "nome": "outra sessão mudou a linha",
+        "texto": null
+      },
+      {
+        "nome": "brancas e fim sem quebra",
+        "texto": "\n\nA  \n\n\n## G\nlinha"
+      },
+      {
+        "nome": "repetida: sai uma",
+        "texto": "CONFERIR já: x\n"
+      }
+    ]
+  },
+  "mac": "pendente: caso novo do Para continuar do instalável; o código da 1.5.3 tira assim (`ConferirDaOrdem.tirar`), e falta puxar a cópia e ligar o teste no Mac"
+}

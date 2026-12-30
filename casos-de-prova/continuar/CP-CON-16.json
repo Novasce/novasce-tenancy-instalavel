@@ -1,0 +1,45 @@
+{
+  "id": "CP-CON-16",
+  "contrato": "continuar",
+  "familia": "brain",
+  "regra": "As filas dos outros brains vêm da tabela dita na linha Brains: de _meta/grupos.md; só entra pasta com continuar/ ou envios/, sem repetir e sem a que está dentro de outra",
+  "relogio": "2026-11-27T10:00:00-03:00",
+  "fuso": "America/Maceio",
+  "entrada": {
+    "home": "/home/lia",
+    "brain": "/home/lia/Brain",
+    "espacos": [
+      "/home/lia/Espaços/Ateliê"
+    ],
+    "links": {
+      "/home/lia/atalho": "/home/lia/brains/loja"
+    },
+    "arquivos": {
+      "/home/lia/Brain/_meta/grupos.md": "# Grupos\nBrains: `_meta/brains.md`\n\n## Ateliê\n",
+      "/home/lia/Brain/_meta/brains.md": "Texto antes.\n\n| Outra | Coisa |\n|---|---|\n| a | b |\n\n| Brain | Pasta | Escrita |\n|---|---|---|\n| Casa | `~/Brain` | sim |\n| Loja | `~/brains/loja/` | sim |\n| Loja de novo | ~/atalho | não |\n| Sem fila | ~/brains/sem-fila | não |\n| Dentro | ~/Brain/repos/x | não |\n| Sumiu | ~/brains/sumiu | não |\n\n| Brain | Pasta |\n|---|---|\n| Fora da primeira | ~/brains/fora |\n",
+      "/home/lia/Brain/continuar/a-continuar/": "",
+      "/home/lia/Brain/repos/x/continuar/a-continuar/": "",
+      "/home/lia/Espaços/Ateliê/envios/": "",
+      "/home/lia/brains/loja/continuar/a-continuar/": "",
+      "/home/lia/brains/sem-fila/continuar": "é um arquivo",
+      "/home/lia/brains/fora/continuar/": ""
+    }
+  },
+  "esperado": {
+    "brains": [
+      {
+        "nome": "Casa",
+        "pasta": "/home/lia/Brain"
+      },
+      {
+        "nome": "Ateliê",
+        "pasta": "/home/lia/Espaços/Ateliê"
+      },
+      {
+        "nome": "Loja",
+        "pasta": "/home/lia/brains/loja"
+      }
+    ]
+  },
+  "mac": "pendente: caso novo do Para continuar do instalável; o código da 1.5.3 lê a mesma tabela, e falta puxar a cópia e ligar o teste no Mac"
+}

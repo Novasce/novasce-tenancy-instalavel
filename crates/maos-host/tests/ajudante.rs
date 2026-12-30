@@ -36,6 +36,35 @@ fn escrever(c: &Cliente, id: &Value, dados: &str) {
     c.pedir(json!({ "op": "escrever", "id": id, "dados": dados })).unwrap();
 }
 
+/// Abrir a pasta pelo ajudante, com um `xdg-open` de mentira no PATH: só pasta de dentro da raiz chega nele.
+#[test]
+fn abrir_pasta_so_mostra_pasta_de_dentro_e_diz_quando_o_sistema_nao_abriu() {
+    use std::os::unix::fs::{symlink, PermissionsExt};
+    let d = tempfile::tempdir().unwrap();
+    let b = d.path().join("Brain");
+    let peca = b.join("envios/a-enviar/2026-10-28 Lia Pereira, ação - $(x)");
+    std::fs::create_dir_all(&peca).unwrap();
+    std::fs::write(peca.join("mensagem.txt"), "Oi").unwrap();
+    symlink(d.path(), b.join("fora")).unwrap();
+    let falso = d.path().join("xdg-open");
+    let anotar = |codigo: i32| {
+        std::fs::write(&falso, format!("#!/bin/sh\nprintf '%s|' \"$@\" >> \"$ANOTA\"\nexit {codigo}\n")).unwrap();
+        std::fs::set_permissions(&falso, std::fs::Permissions::from_mode(0o755)).unwrap();
+    };
+    anotar(0);
+    let anota = d.path().join("anota");
+    let path = format!("{}:{}", d.path().display(), std::env::var("PATH").unwrap());
+    let c = Cliente::abrir(Command::new(env!("CARGO_BIN_EXE_maos-host")).arg("servir").env("PATH", path).env("ANOTA", &anota), |_| {}).unwrap();
+    let pedir = |p: std::path::PathBuf| c.pedir(json!({ "op": "abrir-pasta", "raiz": b, "caminho": p }));
+    assert_eq!(pedir(peca.clone()), Ok(json!({ "ok": null })));
+    assert_eq!(pedir(b.join("fora")), Ok(json!("fora")));
+    assert!(pedir(peca.join("mensagem.txt")).is_err());
+    assert!(pedir(b.join("sumiu")).is_err());
+    assert_eq!(std::fs::read_to_string(&anota).unwrap(), format!("{}|", peca.canonicalize().unwrap().display()));
+    anotar(3);
+    assert_eq!(pedir(peca), Err("o sistema não abriu a pasta".into()));
+}
+
 /// Lê até aparecer o texto, devolvendo o crédito como a tela faz.
 fn ler_ate(c: &Cliente, r: &Receiver<Evento>, texto: &str) -> String {
     let fim = Instant::now() + PRAZO;

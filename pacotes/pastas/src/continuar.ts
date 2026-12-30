@@ -1,6 +1,8 @@
 import { ForaDaRaiz, type Arquivos } from "./arquivos";
 import { dobrar, juntar, lerLeia, secao, type Leia } from "./leia";
-import { compararNomes, moverSemSobrescrever, desfazerMover, pastasEm } from "./nome";
+import { desfazerGravacoes, mudarArquivo, type Gravacao } from "./grupos";
+import { compararNomes, moverSemSobrescrever, desfazerMover, nomeDe, pastasEm } from "./nome";
+import { ARQUIVO_DA_RESPOSTA, juntarResposta } from "./resposta";
 
 export type EstadoDaPasta = "a-continuar" | "continuados" | "em-espera";
 
@@ -81,6 +83,48 @@ export function ondeParou(leia: Leia): string[] {
 
 export function oQueEspera(leia: Leia): string[] {
   return juntar(leia, "ESPERA");
+}
+
+/** O que falta para a pasta em espera andar: a seção dela, ou a linha solta que começa com "EM ESPERA". */
+export function motivoDaEspera(leia: Leia): string[] {
+  const s = secao(leia, ["EM ESPERA ATÉ", "EM ESPERA"]) ?? leia.secoes.find((x) => x.titulo === "ESPERA");
+  if (s?.linhas.length) return s.linhas;
+  const solta = [...leia.preambulo, ...leia.secoes.flatMap((x) => x.linhas)].find((l) => /^(EM ESPERA|ESPERA )/.test(l.toUpperCase()));
+  if (!solta?.startsWith("EM ESPERA")) return solta ? [solta] : [];
+  const resto = solta.slice("EM ESPERA".length).replace(/^[ .,:\-—–]+/, "");
+  return resto ? [resto] : [];
+}
+
+/** A seção SOZINHA do LEIA: o porquê de abrir sem outra sessão rodando, ou null. */
+export function sozinha(leia: Leia): string | null {
+  const s = leia.secoes.find((x) => x.titulo === "SOZINHA");
+  return s ? s.linhas.join(" ") || "sem outra sessão rodando" : null;
+}
+
+export interface Destravada {
+  de: string;
+  para: string;
+  /** A troca na primeira linha do pedido; null quando ela não apontava para em-espera. */
+  gravacao: Gravacao | null;
+}
+
+/** Destravou: a pasta vai para a-continuar, e a primeira linha do pedido passa a apontar para lá. */
+export async function destravar(arquivos: Arquivos, brain: string, pasta: string): Promise<Destravada> {
+  const para = await moverSemSobrescrever(arquivos, brain, pasta, `${brain}/continuar/a-continuar`);
+  const antes = `continuar/em-espera/${nomeDe(pasta).normalize("NFC")}/`;
+  const gravacao = await mudarArquivo(arquivos, brain, `${para.slice(brain.length + 1)}/prompt.txt`, (texto) => {
+    const fim = /\r?\n|$/.exec(texto)!.index;
+    const primeira = texto.slice(0, fim).normalize("NFC");
+    if (!primeira.includes(antes) || texto.includes("\uFFFD")) return texto;
+    return primeira.split(antes).join(`continuar/a-continuar/${nomeDe(para)}/`) + texto.slice(fim);
+  });
+  return { de: pasta, para, gravacao };
+}
+
+/** O desfazer do Destravou. False: a pasta voltou, mas o pedido foi mexido depois e ficou como está. */
+export async function voltarParaAEspera(arquivos: Arquivos, brain: string, d: Destravada): Promise<boolean> {
+  await desfazerMover(arquivos, brain, d.para, d.de);
+  return !d.gravacao || desfazerGravacoes(arquivos, [{ ...d.gravacao, caminho: `${d.de}/prompt.txt` }]);
 }
 
 // Modelo e esforço para abrir.
@@ -259,6 +303,7 @@ export async function abrirPasta(
     throw e;
   }
   if (!prompt) return { abriu: false, motivo: "sem-prompt", pasta: p.pasta };
+  prompt = juntarResposta(prompt, await textoOuNada(arquivos, p.brain, `${p.pasta}/${ARQUIVO_DA_RESPOSTA}`));
   if (bytesUtf8(prompt) > LIMITE_DO_PROMPT) return { abriu: false, motivo: "prompt-grande", pasta: p.pasta };
   if (!(await p.cliExiste().catch(() => false))) return { abriu: false, motivo: "cli-ausente", pasta: p.pasta, ficha: true };
   let destino: string;
@@ -278,7 +323,8 @@ export async function abrirPasta(
   }
 }
 
-/** Copiar o prompt não move a pasta. */
+/** Copiar o prompt, com a resposta colada embaixo, não move a pasta. */
 export async function copiarPrompt(arquivos: Arquivos, brain: string, pasta: string): Promise<string> {
-  return (await arquivos.lerDentro(brain, `${pasta}/prompt.txt`)) ?? "";
+  const prompt = (await arquivos.lerDentro(brain, `${pasta}/prompt.txt`)) ?? "";
+  return juntarResposta(prompt, await textoOuNada(arquivos, brain, `${pasta}/${ARQUIVO_DA_RESPOSTA}`));
 }

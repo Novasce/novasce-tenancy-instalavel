@@ -285,7 +285,8 @@ export interface Gravacao {
   depois: string;
 }
 
-async function gravar(arquivos: Arquivos, raiz: string, relativo: string, f: (texto: string) => string): Promise<Gravacao | null> {
+/** Muda um arquivo que já existe, do texto de agora; null quando nada mudou. */
+export async function mudarArquivo(arquivos: Arquivos, raiz: string, relativo: string, f: (texto: string) => string): Promise<Gravacao | null> {
   const caminho = `${raiz}/${relativo}`;
   let g: Gravacao | null = null;
   const mudou = await alterarDentro(arquivos, raiz, caminho, (antes) => {
@@ -319,7 +320,7 @@ export async function mudarGrupos(
   f: (l: ListaDeGrupos) => ListaDeGrupos,
   nomes?: { de: string; em: string; raizes: string[] },
 ): Promise<Gravacao[]> {
-  const lista = await gravar(arquivos, brain, ARQUIVO_DOS_GRUPOS, (texto) => {
+  const lista = await mudarArquivo(arquivos, brain, ARQUIVO_DOS_GRUPOS, (texto) => {
     const recusa = conferirTexto(texto);
     if (recusa) throw new Error(recusa);
     const lida = lerGrupos(texto);
@@ -332,7 +333,7 @@ export async function mudarGrupos(
     const { de, em } = nomes!;
     try {
       if (!(await arquivos.existe(`${raiz}/${ARQUIVO_DA_ORDEM}`))) continue;
-      const g = await gravar(arquivos, raiz, ARQUIVO_DA_ORDEM, (texto) => {
+      const g = await mudarArquivo(arquivos, raiz, ARQUIVO_DA_ORDEM, (texto) => {
         const novo = ordemComGrupo(texto, de, em);
         if (novo !== texto && texto.includes("\uFFFD")) throw new Error("a ordem do Para continuar tem letra que não dá para ler (não está em UTF-8)");
         return novo;

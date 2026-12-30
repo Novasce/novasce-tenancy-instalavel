@@ -8,8 +8,19 @@ export function hojeNoFuso(instante: string, fuso: string): string {
   return `${de("year")}-${de("month")}-${de("day")}`;
 }
 
+/** A hora do lugar de um instante, AAAA-MM-DDTHH:MM: compara como texto. */
+export function agoraNoFuso(ms: number, fuso: string): string {
+  const hora = new Intl.DateTimeFormat("en-GB", { timeZone: fuso, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(ms);
+  return `${hojeNoFuso(new Date(ms).toISOString(), fuso)}T${hora}`;
+}
+
 const DIA_MS = 86_400_000;
 const emUtc = (dia: string) => Date.UTC(Number(dia.slice(0, 4)), Number(dia.slice(5, 7)) - 1, Number(dia.slice(8, 10)));
+
+/** Dias corridos de um dia até hoje; null sem data. */
+export function diasDesde(dia: string | null, hoje: string): number | null {
+  return dia && ehDia(dia) && ehDia(hoje) ? Math.round((emUtc(hoje) - emUtc(dia)) / DIA_MS) : null;
+}
 
 /** Dias de segunda a sexta depois do envio, até hoje inclusive. Feriado conta como útil. */
 export function diasUteis(enviadaEm: string, hoje: string): number | null {

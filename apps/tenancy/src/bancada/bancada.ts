@@ -59,6 +59,8 @@ export const RETOMAR_ATE_MS = 7 * 24 * 3600 * 1000;
 export interface Recado {
   texto: string;
   erro: boolean;
+  /** Volta o que a ação gravou e devolve a frase de como ficou. */
+  desfazer?: () => Promise<string>;
 }
 
 export interface SessaoDaBancada {
@@ -227,7 +229,7 @@ export class Bancada {
   private ouvintes = new Set<() => void>();
   private proximo = 1;
   readonly banco: BancoDeSessoes;
-  /** O recado do pé: sucesso some em 12 s, falha fica até "Entendi". */
+  /** O recado do pé: sucesso some em 12 s (30 s com Desfazer), falha fica até "Entendi". */
   recadoAtual: Recado | null = null;
   private restaurada = false;
   /**
@@ -326,9 +328,21 @@ export class Bancada {
     this.banco.gravar(this.lista);
   }
 
-  recado(texto: string, erro: boolean): void {
-    this.recadoAtual = { texto, erro };
+  recado(texto: string, erro: boolean, desfazer?: Recado["desfazer"]): void {
+    this.recadoAtual = { texto, erro, desfazer };
     this.avisar();
+  }
+
+  /** Uma vez só: o recado sai antes de o desfazer correr. */
+  async desfazerORecado(): Promise<void> {
+    const desfazer = this.recadoAtual?.desfazer;
+    if (!desfazer) return;
+    this.limparRecado();
+    try {
+      this.recado(await desfazer(), false);
+    } catch (e) {
+      this.recado(`Não deu para desfazer: ${e instanceof Error ? e.message : String(e)}.`, true);
+    }
   }
 
   /** Espera o banco ir para o disco, antes de o app fechar. Falha com o porquê quando não foi. */

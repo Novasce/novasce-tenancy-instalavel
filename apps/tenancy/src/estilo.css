@@ -186,7 +186,7 @@ button:disabled {
 
 .sessoes {
   display: grid;
-  grid-template-rows: 24px 30px 30px 30px minmax(0, 1fr) 36px;
+  grid-template-rows: 24px 30px 30px 30px 30px minmax(0, 1fr) 36px;
   position: relative;
   gap: 2px;
   padding: 0 8px 8px;
@@ -1321,12 +1321,14 @@ button:disabled {
 
 .cartoes-continuar {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
   max-width: 760px;
 }
 
 .cartao-continuar {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
   padding: 12px 16px;
   border-radius: var(--nv-raio-cartao);
@@ -1345,6 +1347,226 @@ button:disabled {
   align-items: center;
   gap: 8px;
   min-height: 30px;
+}
+
+/* Para continuar e Envios: o topo não se move; só o corpo rola. */
+.da-fila {
+  display: grid;
+  grid-template-rows: auto auto auto 28px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  overflow: hidden;
+  padding-bottom: 0;
+}
+
+.corpo-da-fila {
+  overflow: auto;
+  scrollbar-gutter: stable;
+  margin: 0 -24px;
+  padding: 2px 24px 48px;
+}
+
+.parte-da-fila {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  max-width: 760px;
+  margin-bottom: 18px;
+  justify-items: start;
+}
+
+.parte-da-fila > * {
+  max-width: 100%;
+}
+
+.parte-da-fila > article,
+.parte-da-fila > div,
+.parte-da-fila > ul {
+  width: 100%;
+}
+
+.parte-da-fila h2 {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.linhas-da-fila {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.linhas-da-fila .cartoes-continuar {
+  padding: 4px 0 10px 22px;
+}
+
+/* Antes da primeira leitura não há número a dizer; o lugar dele fica. */
+.contador.sem-leitura {
+  visibility: hidden;
+}
+
+.linha-da-fila {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: var(--nv-raio);
+  text-align: left;
+}
+
+li.linha-da-fila {
+  height: 36px;
+  background: var(--nv-cartao);
+  box-shadow: inset 0 0 0 1px var(--nv-linha);
+}
+
+.linha-da-fila > .uma-linha:not(strong) {
+  flex: 1;
+}
+
+.linha-da-fila .quando {
+  flex: none;
+  width: 92px;
+  font-variant-numeric: tabular-nums;
+}
+
+.grupo-da-fila:hover {
+  background: var(--nv-selecao);
+}
+
+.grupo-da-fila strong {
+  flex: none;
+  width: 150px;
+}
+
+.grupo-da-fila .mais {
+  flex: none;
+  width: 34px;
+  text-align: right;
+  color: var(--nv-cinza);
+  font-variant-numeric: tabular-nums;
+}
+
+.grupo-da-fila .seta {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-right: 1.5px solid var(--nv-cinza);
+  border-bottom: 1.5px solid var(--nv-cinza);
+  transform: rotate(-45deg);
+  transition: transform var(--nv-troca) var(--nv-curva);
+}
+
+.grupo-da-fila[aria-expanded="true"] .seta {
+  transform: rotate(45deg);
+}
+
+.uma-linha,
+.linha-reservada {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.linha-reservada {
+  height: 20px;
+  line-height: 20px;
+  color: var(--nv-cinza);
+}
+
+.linha-reservada.alerta-texto {
+  color: var(--nv-alerta);
+}
+
+.linha-reservada.prazo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.linha-reservada.prazo button {
+  width: 22px;
+  height: 20px;
+  padding: 0;
+}
+
+.linha-reservada.prazo strong {
+  width: 18px;
+  text-align: center;
+  color: var(--nv-tinta);
+  font-variant-numeric: tabular-nums;
+}
+
+.topo-do-cartao {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.topo-do-cartao .uma-linha {
+  flex: 1;
+}
+
+.etiqueta {
+  flex: none;
+  margin-left: auto;
+  padding: 1px 7px;
+  border-radius: 9px;
+  background: var(--nv-fundo);
+  color: var(--nv-cinza);
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.etiqueta + .etiqueta {
+  margin-left: 0;
+}
+
+.etiqueta.ambar {
+  color: var(--nv-alerta);
+}
+
+.cartao-continuar .linha > button,
+.cartao-continuar .linha > strong {
+  flex: none;
+}
+
+.cartao-continuar .linha > .uma-linha:not(strong) {
+  flex: 1;
+}
+
+.cartao-continuar .linha > .campo {
+  width: auto;
+  height: 28px;
+}
+
+.sobre-a-pagina {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  background: rgb(0 0 0 / 0.28);
+}
+
+.folha-da-resposta {
+  width: 560px;
+  align-self: center;
+  padding: 22px;
+}
+
+.folha-da-resposta textarea {
+  width: 100%;
+  height: 220px;
+  padding: 8px 10px;
+  resize: none;
+  line-height: 18px;
 }
 
 .faixa-do-pe.acento {
