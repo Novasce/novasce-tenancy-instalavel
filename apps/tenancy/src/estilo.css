@@ -212,7 +212,7 @@ button:disabled {
 .pe-da-lateral {
   display: flex;
   align-items: center;
-  padding: 0 14px;
+  padding: 0 8px;
   border-top: 1px solid var(--nv-linha);
   color: var(--nv-cinza);
   overflow: hidden;
@@ -1230,4 +1230,128 @@ button:disabled {
 
 .faixa-do-pe.acento {
   border-top-color: var(--nv-acento);
+}
+
+/* A conta: a tela de entrar em duas metades e a página de quem entrou. */
+.conta {
+  width: 100%;
+  height: 30px;
+  padding: 0 10px;
+  text-align: left;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.conta:hover {
+  background: var(--nv-fundo);
+}
+
+.conta.ativo {
+  background: var(--nv-selecao);
+  color: var(--nv-tinta);
+}
+
+.entrada {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  height: 100%;
+  background: var(--nv-folha);
+}
+
+.entrada-lado {
+  display: grid;
+  align-content: center;
+  gap: 10px;
+  padding: 0 40px;
+  background: var(--nv-cartao);
+  border-right: 1px solid var(--nv-linha);
+}
+
+.entrada-marca {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 24px;
+}
+
+.entrada-lado h1 {
+  margin-top: 16px;
+  font-size: 26px;
+  line-height: 32px;
+}
+
+.entrada-formulario {
+  display: grid;
+  align-content: center;
+  justify-self: center;
+  width: min(360px, 100% - 48px);
+}
+
+.entrada-formulario h2 {
+  font-size: 20px;
+  line-height: 28px;
+}
+
+.entrada-formulario label {
+  display: grid;
+  gap: 6px;
+  margin-top: 14px;
+}
+
+.entrada-formulario .explica + label {
+  margin-top: 24px;
+}
+
+.entrada-formulario .campo {
+  height: 34px;
+  padding: 0 11px;
+  font-size: 13px;
+}
+
+.entrada-botoes {
+  display: flex;
+  gap: 12px;
+  margin: 22px 0 14px;
+}
+
+.entrada-botoes button {
+  height: 34px;
+}
+
+.entrada-botoes .primario {
+  width: 112px;
+  font-weight: 600;
+}
+
+/* Lugar para duas linhas, com ou sem recado. */
+.recado-reservado {
+  height: 34px;
+  line-height: 17px;
+  overflow: hidden;
+}
+
+.entrada-nota {
+  margin-top: 6px;
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.alerta-texto {
+  color: var(--nv-alerta);
+}
+
+.uma-linha {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.linha-da-conta {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  height: 30px;
 }

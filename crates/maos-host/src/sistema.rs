@@ -8,6 +8,7 @@ use maos_comum::arquivos;
 use maos_comum::protocolo::{Alvo, DoApp, Lugar, PedidoDeTerminal, Processo, Recusa, Sinal, PROTOCOLO};
 use maos_comum::servidor::Sistema;
 
+use crate::cofre::CofreDaSessao;
 use crate::processos;
 
 /// O maior texto que o Linux aceita num argumento (`MAX_ARG_STRLEN`).
@@ -44,6 +45,12 @@ impl Default for Linux {
         let home = std::env::var_os("HOME").map(PathBuf::from).filter(|h| h.is_absolute()).unwrap_or_else(|| PathBuf::from(casa_da_conta));
         let shell = [std::env::var("SHELL").unwrap_or_default(), shell_da_conta, "/bin/bash".into()].into_iter().find(|s| serve_de_shell(s));
         Self { home, shell: shell.unwrap_or_else(|| "/bin/sh".into()) }
+    }
+}
+
+impl Linux {
+    fn cofre(&self) -> CofreDaSessao {
+        CofreDaSessao::novo(&self.home)
     }
 }
 
@@ -124,6 +131,18 @@ impl Sistema for Linux {
         }
         c.args(args).current_dir(&self.home);
         Some(c)
+    }
+
+    fn cofre_ler(&self) -> Result<Option<String>, String> {
+        self.cofre().ler()
+    }
+
+    fn cofre_gravar(&self, valor: &str) -> Result<(), String> {
+        self.cofre().gravar(valor)
+    }
+
+    fn cofre_apagar(&self) -> Result<(), String> {
+        self.cofre().apagar()
     }
 }
 

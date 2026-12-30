@@ -3,6 +3,7 @@
 //! mão de ensaio, com dados fictícios; com `--autoteste` o app roda o roteiro de
 //! geometria, imprime o JSON e fecha.
 
+pub mod api;
 pub mod banco;
 pub mod janela_web;
 pub mod mao;
@@ -76,6 +77,7 @@ pub fn run() {
         .manage(std::sync::Arc::new(mao::Estado::default()))
         .setup(|app| {
             app.manage(banco::do_app(app));
+            app.manage(std::sync::Arc::new(api::Api::do_app(&app.package_info().version.to_string())));
             if let Some(janela) = app.get_webview_window("principal") {
                 // A escala da tela no X sem tela é emulada como no monitor de verdade:
                 // a janela cresce na mesma proporção e o zoom devolve a área em CSS ao
@@ -95,6 +97,8 @@ pub fn run() {
             mao::tipo_da_mao,
             mao::mao_ligar,
             mao::mao_pedir,
+            api::api_base,
+            api::api_pedir,
             banco::banco_ler,
             banco::banco_gravar,
             info,

@@ -13,6 +13,7 @@ use maos_comum::protocolo::{Alvo, DoApp, Lugar, PedidoDeTerminal, Processo, Recu
 use maos_comum::servidor::Sistema;
 use windows_sys::Win32::Storage::FileSystem::GetShortPathNameW;
 
+use crate::cofre;
 use crate::processos::{nasceu, Arvore, PRAZO_PADRAO};
 
 /// O Windows não abre programa com a pasta de trabalho acima disto (o `MAX_PATH` menos a barra e o fim do texto).
@@ -194,6 +195,18 @@ impl Sistema for Windows {
         let mut c = Command::new(achar(cli, OsStr::new(&caminhos))?);
         c.args(args).env(nome, caminhos).current_dir(&self.home);
         Some(c)
+    }
+
+    fn cofre_ler(&self) -> Result<Option<String>, String> {
+        Ok(cofre::ler(cofre::SERVICO, cofre::SESSAO)?.map(|s| s.expor().to_string()))
+    }
+
+    fn cofre_gravar(&self, valor: &str) -> Result<(), String> {
+        cofre::gravar(cofre::SERVICO, cofre::SESSAO, valor)
+    }
+
+    fn cofre_apagar(&self) -> Result<(), String> {
+        cofre::apagar(cofre::SERVICO, cofre::SESSAO).map(|_| ())
     }
 }
 

@@ -3,6 +3,7 @@
 // pelo ajudante); a de ensaio, com dados fictícios, é a do CI.
 import type { Arquivos, RespostaDaAjuda } from "@novasce/pastas";
 import type { Processo, Sinal } from "@novasce/sessoes";
+import type { CofreDaSessao, Http } from "@novasce/tenancy";
 
 export interface PedidoDeTerminal {
   /** O programa e os argumentos, já montados (por exemplo `$SHELL -l -c "exec claude"`). */
@@ -65,6 +66,14 @@ export interface MaoDoCofre {
   trocar(): Promise<TrocaDoLogin>;
 }
 
+/** O que a conta do app usa: a rede até a API e o cofre da chave de acesso (outra conta, nunca o login do OS). */
+export interface MaoDaConta {
+  /** O endereço da API, da configuração deste computador; null quando não há um que valha. */
+  baseDaApi: string | null;
+  http: Http;
+  cofre: CofreDaSessao;
+}
+
 export interface MaoDeArquivos {
   home(): string;
   /** O brain da pessoa (a herança do OS diz onde). */
@@ -101,6 +110,7 @@ export interface MaoDoHost {
   encerrarPeloSistema?(ids: string[]): Promise<Record<string, number>>;
   git(pasta: string, args: string[]): Promise<SaidaDoGit>;
   cofre: MaoDoCofre;
+  conta: MaoDaConta;
   arquivos: MaoDeArquivos;
   cli: MaoDasClis;
   /** A base do Tenancy web, herdada do OS (o mesmo endereço do Começar); null no ensaio. */

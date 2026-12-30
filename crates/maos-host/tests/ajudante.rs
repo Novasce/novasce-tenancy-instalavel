@@ -180,3 +180,23 @@ fn ajudante_que_nao_e_ajudante_nao_serve() {
     assert!(e.contains("parou"), "{e}");
     assert!(Cliente::abrir(&mut Command::new("/nao/existe/maos-host"), |_| {}).is_err());
 }
+
+/// A chave de acesso pelo ajudante, como no Flatpak: na casa de mentira e sem chaveiro, vai para a reserva 0600.
+#[test]
+fn a_chave_de_acesso_pelo_ajudante() {
+    use std::os::unix::fs::PermissionsExt;
+    let casa = tempfile::tempdir().unwrap();
+    let c = Cliente::abrir(Command::new(env!("CARGO_BIN_EXE_maos-host")).arg("servir").env("HOME", casa.path()).env("PATH", "/nao/existe"), |_| {}).unwrap();
+    assert_eq!(c.pedir(json!({ "op": "cofre-ler" })).unwrap(), Value::Null);
+    c.pedir(json!({ "op": "cofre-gravar", "valor": "chave-de-exemplo" })).unwrap();
+    let reserva = casa.path().join(".local/state/novasce/tenancy-sessao");
+    assert_eq!(std::fs::metadata(&reserva).unwrap().permissions().mode() & 0o777, 0o600);
+    assert_eq!(c.pedir(json!({ "op": "cofre-ler" })).unwrap(), json!("chave-de-exemplo"));
+    let argumentos = std::fs::read(format!("/proc/{}/cmdline", c.pid())).unwrap();
+    assert!(!String::from_utf8_lossy(&argumentos).contains("chave-de-exemplo"));
+    c.pedir(json!({ "op": "cofre-apagar" })).unwrap();
+    assert!(!reserva.exists());
+    // Não há pedido que leia outra conta do cofre: o nome a mais não muda nada.
+    std::fs::write(casa.path().join(".local/state/novasce/tenancy-pessoa"), "login-do-os").unwrap();
+    assert_eq!(c.pedir(json!({ "op": "cofre-ler", "conta": "tenancy-pessoa" })).unwrap(), Value::Null);
+}

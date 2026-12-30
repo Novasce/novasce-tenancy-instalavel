@@ -3,7 +3,7 @@
 import type { Bancada } from "../bancada/bancada";
 import { useBancada } from "./usar";
 
-export type Pagina = "agentes" | "bancada" | "ajustes" | "para-continuar" | "fora-da-main" | "nova-sessao";
+export type Pagina = "agentes" | "conta" | "bancada" | "ajustes" | "para-continuar" | "fora-da-main" | "nova-sessao";
 
 export const LARGURA_DA_LATERAL = 228;
 
@@ -58,9 +58,9 @@ export function Lateral(p: {
         <div className="sessoes-vazio" />
       )}
       <footer className="pe-da-lateral">
-        <span className="conta" title="Conta">
+        <button type="button" className={p.pagina === "conta" ? "conta ativo" : "conta"} aria-current={p.pagina === "conta" ? "page" : undefined} title="Conta" onClick={() => p.ir("conta")}>
           {p.conta}
-        </span>
+        </button>
       </footer>
     </aside>
   );

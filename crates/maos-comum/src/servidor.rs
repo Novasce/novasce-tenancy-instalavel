@@ -40,6 +40,10 @@ pub trait Sistema: Send + Sync + 'static {
     fn soltar(&self, raiz: &Alvo, arvore: &Self::Arvore);
     /// `<cli> <args>` com o PATH da pessoa; None quando ela não existe.
     fn comando_da_cli(&self, cli: &str, args: &[String]) -> Option<Command>;
+    /// A chave de acesso da conta, no cofre do sistema. O erro nunca leva o valor.
+    fn cofre_ler(&self) -> Result<Option<String>, String>;
+    fn cofre_gravar(&self, valor: &str) -> Result<(), String>;
+    fn cofre_apagar(&self) -> Result<(), String>;
 }
 
 /// A árvore vem antes do mestre: no Windows, fechar o ConPTY espera quem ainda
@@ -128,6 +132,9 @@ impl<S: Sistema> Servidor<S> {
             Pedido::TrocarDentro { raiz, caminho, antes, depois } => ok(dentro::trocar(&raiz, &caminho, antes.as_deref(), &depois)?),
             Pedido::ApagarDentro { raiz, caminho } => ok(dentro::apagar(&raiz, &caminho)?),
             Pedido::MoverDentro { raiz, origem, destino } => ok(dentro::mover(&raiz, &origem, &destino)?),
+            Pedido::CofreLer => ok(self.sistema.cofre_ler()?),
+            Pedido::CofreGravar { valor } => ok(self.sistema.cofre_gravar(&valor.0)?),
+            Pedido::CofreApagar => ok(self.sistema.cofre_apagar()?),
         }
     }
 

@@ -1,14 +1,22 @@
 //! O cofre do login do OS: o Secret Service (`service=novasce`, conta
 //! `tenancy-pessoa`) e, na falta dele, a reserva em arquivo 0600. Daqui só sai
 //! presença para log e tela; o valor só serve à troca, do lado do host.
+//!
+//! A chave de acesso da conta do app mora em outra conta do mesmo cofre
+//! (`tenancy-sessao`, em `CofreDaSessao`): entrar no app não troca o login do OS.
 
 use std::fs;
-use std::os::unix::fs::PermissionsExt;
+use std::io::{ErrorKind, Read, Write};
+use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Stdio};
+use std::thread;
+use std::time::{Duration, Instant};
 
 pub const SERVICO: &str = "novasce";
 pub const CONTA: &str = "tenancy-pessoa";
+/// A chave de acesso da conta do app.
+pub const SESSAO: &str = "tenancy-sessao";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Onde {
@@ -80,5 +88,114 @@ pub fn ler(reserva: &Path, usar_chaveiro: bool) -> (Presenca, Option<Segredo>) {
         Ok(Some(s)) => (Presenca::Tem(Onde::Reserva(reserva.to_path_buf())), Some(s)),
         Ok(None) => (Presenca::NaoTem, None),
         Err(p) => (p, None),
+    }
+}
+
+/// Quanto o cofre espera a pessoa destrancar o chaveiro.
+const PRAZO: Duration = Duration::from_secs(60);
+
+/// A chave de acesso da conta do app: no chaveiro e, na falta dele, na reserva 0600.
+pub struct CofreDaSessao {
+    programa: PathBuf,
+    reserva: PathBuf,
+    prazo: Duration,
+}
+
+impl CofreDaSessao {
+    pub fn novo(home: &Path) -> Self {
+        Self::com("secret-tool".into(), home.join(".local/state/novasce").join(SESSAO), PRAZO)
+    }
+
+    /// Para as provas: outro programa no lugar do `secret-tool`.
+    pub fn com(programa: PathBuf, reserva: PathBuf, prazo: Duration) -> Self {
+        Self { programa, reserva, prazo }
+    }
+
+    /// O `secret-tool`, com o valor sempre pela entrada, nunca nos argumentos (qualquer
+    /// processo da pessoa lê os argumentos dos outros). None: não há chaveiro. Erro: ele não respondeu.
+    fn chaveiro(&self, verbo: &[&str], valor: Option<&str>) -> Result<Option<(bool, String)>, String> {
+        let mut c = Command::new(&self.programa);
+        c.args(verbo).args(["service", SERVICO, "account", SESSAO]);
+        c.stdin(if valor.is_some() { Stdio::piped() } else { Stdio::null() }).stdout(Stdio::piped()).stderr(Stdio::null());
+        let Ok(mut filho) = c.spawn() else { return Ok(None) };
+        if let (Some(v), Some(mut entrada)) = (valor, filho.stdin.take()) {
+            // Se ele saiu sem ler, o código de saída diz.
+            let _ = entrada.write_all(v.as_bytes());
+        }
+        let fim = Instant::now() + self.prazo;
+        let codigo = loop {
+            match filho.try_wait() {
+                Ok(Some(s)) => break s,
+                Ok(None) if Instant::now() < fim => thread::sleep(Duration::from_millis(20)),
+                _ => {
+                    let _ = filho.kill();
+                    let _ = filho.wait();
+                    return Err("o chaveiro do sistema não respondeu".into());
+                }
+            }
+        };
+        let mut saida = String::new();
+        if let Some(mut s) = filho.stdout.take() {
+            let _ = s.read_to_string(&mut saida);
+        }
+        Ok(Some((codigo.success(), saida)))
+    }
+
+    fn no_chaveiro(&self) -> Result<Option<String>, String> {
+        Ok(self.chaveiro(&["lookup"], None)?.filter(|(ok, _)| *ok).map(|(_, v)| v.trim().to_string()).filter(|v| !v.is_empty()))
+    }
+
+    pub fn ler(&self) -> Result<Option<String>, String> {
+        if let Some(v) = self.no_chaveiro()? {
+            return Ok(Some(v));
+        }
+        match ler_reserva(&self.reserva) {
+            Ok(s) => Ok(s.map(|s| s.0)),
+            Err(p) => Err(p.para_log().into()),
+        }
+    }
+
+    /// Guarda e confere. A cópia que não vale mais sai: a leitura prefere o chaveiro.
+    pub fn gravar(&self, valor: &str) -> Result<(), String> {
+        let guardou = self.chaveiro(&["store", "--label=Tenancy"], Some(valor))?.is_some_and(|(ok, _)| ok);
+        if guardou && self.no_chaveiro()?.as_deref() == Some(valor) {
+            return self.apagar_reserva();
+        }
+        self.chaveiro(&["clear"], None)?;
+        self.gravar_reserva(valor).map_err(|e| format!("a reserva do cofre não gravou: {}", e.kind()))?;
+        if self.ler()?.as_deref() == Some(valor) { Ok(()) } else { Err("o chaveiro do sistema ficou com uma chave antiga".into()) }
+    }
+
+    pub fn apagar(&self) -> Result<(), String> {
+        // A reserva sai mesmo se o chaveiro não responder.
+        let reserva = self.apagar_reserva();
+        self.chaveiro(&["clear"], None)?;
+        reserva?;
+        if self.no_chaveiro()?.is_some() { Err("o chaveiro do sistema não apagou a chave".into()) } else { Ok(()) }
+    }
+
+    fn apagar_reserva(&self) -> Result<(), String> {
+        match fs::remove_file(&self.reserva) {
+            Err(e) if e.kind() != ErrorKind::NotFound => Err(format!("a reserva do cofre não saiu: {}", e.kind())),
+            _ => Ok(()),
+        }
+    }
+
+    /// Nasce 0600 num nome novo e toma o lugar de uma vez: nunca há um instante aberto a outros.
+    fn gravar_reserva(&self, valor: &str) -> std::io::Result<()> {
+        if let Some(pasta) = self.reserva.parent() {
+            fs::create_dir_all(pasta)?;
+        }
+        let nova = self.reserva.with_extension(format!("nova-{}", std::process::id()));
+        let _ = fs::remove_file(&nova);
+        let r = fs::OpenOptions::new().write(true).create_new(true).mode(0o600).open(&nova).and_then(|mut f| {
+            f.write_all(valor.as_bytes())?;
+            f.sync_all()?;
+            fs::rename(&nova, &self.reserva)
+        });
+        if r.is_err() {
+            let _ = fs::remove_file(&nova);
+        }
+        r
     }
 }

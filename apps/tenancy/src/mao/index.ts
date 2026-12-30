@@ -4,7 +4,8 @@ import { bancoDoApp } from "../bancada/banco-do-app";
 import { bancoNaMemoria, type BancoDeSessoes, type LinhaDoBanco } from "../bancada/banco";
 import { chamar, noTauri, novoCanal } from "../ponte";
 import { maoDeEnsaio } from "./ensaio";
-import { maoDoHost, type EventoDaMao, type JanelaDoApp, type Lugar } from "./host";
+import { maoDoHost, type EventoDaMao, type JanelaDoApp, type Lugar, type RedeDoApp } from "./host";
+import type { Resposta } from "@novasce/tenancy";
 import type { MaoDoHost } from "./tipos";
 
 export type { MaoDoHost } from "./tipos";
@@ -44,6 +45,14 @@ export async function maoDoApp(): Promise<MaoAberta> {
   return aberta;
 }
 
+async function redeDoApp(): Promise<RedeDoApp> {
+  return {
+    baseDaApi: await chamar<string | null>("api_base"),
+    // O Rust que recusa o pedido vale como falta de resposta: a tela nunca fica esperando.
+    http: { pedir: (pedido) => chamar<Resposta>("api_pedir", { pedido }).catch(() => ({ falhaDeRede: "o pedido não saiu" })) },
+  };
+}
+
 async function abrirMao(): Promise<MaoAberta> {
   const tipo = await chamar<"ensaio" | "ajudante" | "direta">("tipo_da_mao");
   if (tipo === "ensaio") return { mao: { ...maoDeEnsaio(), ...janela }, banco: bancoNaMemoria() };
@@ -55,6 +64,7 @@ async function abrirMao(): Promise<MaoAberta> {
     },
     janela,
     (motivo) => window.dispatchEvent(new CustomEvent("tenancy:mao-caiu", { detail: motivo })),
+    await redeDoApp(),
   );
   try {
     const { sessoes, aviso } = await chamar<{ sessoes: LinhaDoBanco[]; aviso: string | null }>("banco_ler");
