@@ -30,8 +30,10 @@ jobs:
       - name: montar o app
         env:
           TENANCY_API: ${{ vars.TENANCY_API }}
+          TENANCY_WEB: ${{ vars.TENANCY_WEB }}
         run: |
           printf '%s' "$TENANCY_API" > flatpak/endereco-da-api
+          printf '%s' "$TENANCY_WEB" > flatpak/endereco-do-web
           flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
           dbus-uuidgen --ensure 2>/dev/null || true
           flatpak-builder --user --install-deps-from=flathub --force-clean --disable-rofiles-fuse --default-branch=teste \
