@@ -1,7 +1,7 @@
 // A mão de ensaio: um host de mentira com dados fictícios, a pessoa `lia`. É a
 // que o CI, o autoteste e o `npm run dev` usam. Nada aqui toca a máquina.
 import type { Conferida, MaoDaAtualizacao, Modo } from "@novasce/atualizar";
-import { notasNaMemoria } from "@novasce/notas";
+import { notasNaMemoria, rascunhosNaMemoria } from "@novasce/notas";
 import { ArquivosNaMemoria, type RespostaDaAjuda } from "@novasce/pastas";
 import type { MaoDosRegistros } from "@novasce/relatorio";
 import type { Processo, Sinal } from "@novasce/sessoes";
@@ -312,6 +312,8 @@ export interface Ensaio {
   /** Os registros das CLIs: sessões inventadas em volta de hoje. */
   registros: MaoDosRegistros;
   arquivos: ArquivosNaMemoria;
+  /** Os rascunhos das notas, pelo id. */
+  rascunhos: Map<string, string[]>;
   recentes: string[];
   /** Os endereços abertos no navegador. */
   abertos: string[];
@@ -389,6 +391,7 @@ export function maoDeEnsaio(o: OpcoesDoEnsaio = {}): MaoDeEnsaio {
     gits: [],
     atualizacao: { modo: null, instalada: VERSAO_DE_ENSAIO, conferir: () => ({ nada: true }), baixar: async () => ({ ok: true }), instalar: async () => {}, instalou: 0 },
     arquivos: new ArquivosNaMemoria(o.soEstesArquivos ? { ...o.arquivos } : { ...brainDeEnsaio(), ...o.arquivos }, o.links ?? {}),
+    rascunhos: new Map(),
     contas: { preparadas: [], responder: () => ["projects", "settings.json", "CLAUDE.md"].map((nome) => ({ nome, estado: "criado" })) },
     registros: registrosDeEnsaio(Date.now()),
     recentes: [`${BRAIN}`, REPOS[1]],
@@ -515,6 +518,7 @@ export function maoDeEnsaio(o: OpcoesDoEnsaio = {}): MaoDeEnsaio {
         ensaio.saiu = true;
       },
     },
+    rascunhos: rascunhosNaMemoria(ensaio.rascunhos),
     async prepararConta(pasta) {
       ensaio.contas.preparadas.push(pasta);
       return ensaio.contas.responder(pasta);

@@ -10,6 +10,7 @@ import { Grupos } from "./bancada/grupos";
 import { Envios } from "./pastas/Envios";
 import { ParaContinuar } from "./pastas/ParaContinuar";
 import { PaginaDasNotas } from "./notas/pagina";
+import { NaoGravou } from "@novasce/notas";
 import { CONFERIR_A_NOTA_MS, Notas } from "./notas/estado";
 import { ATUALIZAR_FORA_DA_MAIN_MS, TelaForaDaMain } from "./bancada/fora-da-main";
 import { listarForaDaMain, type ForaDaMain } from "./bancada/guardas";
@@ -88,7 +89,7 @@ export function App(p: {
   const [foraDaMain, setForaDaMain] = useState<ForaDaMain[]>([]);
   const [orfaos, setOrfaos] = useState<Orfao[]>([]);
   const [sair, setSair] = useState<string | null>(null);
-  const [naoGravou, setNaoGravou] = useState<{ motivo: string; nota: boolean } | null>(null);
+  const [naoGravou, setNaoGravou] = useState<{ motivo: string; nota: boolean; comCopia?: boolean } | null>(null);
   const saindo = useRef(false);
   const [impacto, setImpacto] = useState<Impacto | null>(null);
   const [agentes, setAgentes] = useState<EstadoDosAgentes>("abrindo");
@@ -272,7 +273,7 @@ export function App(p: {
         await notas.caderno.despejar();
       } catch (e) {
         saindo.current = false;
-        return setNaoGravou({ motivo: e instanceof Error ? e.message : String(e), nota: true });
+        return setNaoGravou({ motivo: e instanceof Error ? e.message : String(e), nota: true, comCopia: e instanceof NaoGravou && e.comCopia });
       }
     }
     try {
@@ -294,6 +295,15 @@ export function App(p: {
     bancada.limparRecado();
     bancada.seguir();
   };
+
+  useEffect(() => {
+    void notas.trazerRascunhos().then((frase) => {
+      if (!frase) return;
+      // O aviso da abertura (o banco das sessões que não abriu) continua à vista.
+      const antes = bancada.recadoAtual?.erro ? `${bancada.recadoAtual.texto} ` : "";
+      bancada.recado(antes + frase, true);
+    });
+  }, [notas, bancada]);
 
   // A nota à vista se confere com o disco; a que não gravou tenta de novo de qualquer página.
   useEffect(() => {

@@ -96,7 +96,15 @@ export class Notas {
       ...arquivos.espacos().filter((r) => r !== brain).map((raiz) => ({ raiz, nome: raiz.slice(raiz.lastIndexOf("/") + 1), pessoal: false })),
     ].filter((e) => e.raiz !== "");
     if (brain) this.abertas.add(chaveDe(brain, ""));
-    this.caderno = new Caderno({ arquivos: arquivos.arquivos(), mao: arquivos.notas(), sistema });
+    this.caderno = new Caderno(
+      { arquivos: arquivos.arquivos(), mao: arquivos.notas(), sistema },
+      {
+        mao: bancada.mao.rascunhos,
+        agora: () => bancada.agora(),
+        nomeNovo: () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, "0")).join(""),
+        esperar: (ms) => new Promise((f) => setTimeout(f, ms)),
+      },
+    );
     let vista = "";
     this.caderno.ouvir(() => {
       // Uma nota que acabou de nascer entra na lista sem esperar o minuto.
@@ -121,7 +129,7 @@ export class Notas {
   }
 
   espaco(raiz: string): Espaco {
-    return this.espacos.find((e) => e.raiz === raiz) ?? { raiz, nome: "", pessoal: false };
+    return this.espacos.find((e) => e.raiz === raiz) ?? { raiz, nome: raiz.slice(raiz.lastIndexOf("/") + 1), pessoal: false };
   }
   do(raiz: string): DoEspaco | null {
     const l = this.leituras.get(raiz);
@@ -130,6 +138,22 @@ export class Notas {
   private pular = (raiz: string): RaizDasNotas => ({ raiz, pular: this.do(raiz)?.config.ignorar ?? [] });
   private naLista(raiz: string, caminho: string): boolean {
     return this.do(raiz)?.lista.notas.some((n) => n.caminho === caminho) ?? true;
+  }
+
+  /** Na abertura do app: o texto que não chegou às notas da outra vez. Devolve o que dizer, ou null. */
+  async trazerRascunhos(): Promise<string | null> {
+    try {
+      const { ilegiveis } = await this.caderno.trazerRascunhos();
+      const ha = this.caderno.porRecuperar();
+      const frases = [
+        ha.length === 1 ? `O Tenancy fechou antes de gravar o que você escreveu em ${nomeDaNota(ha[0].caminho)}. O texto espera por você nas Notas.` : "",
+        ha.length > 1 ? `O Tenancy fechou antes de gravar o que você escreveu em ${ha.length} notas. Os textos esperam por você nas Notas.` : "",
+        ilegiveis.length ? `Um rascunho não se leu inteiro e ficou guardado na pasta de dados do Tenancy: ${ilegiveis.join(", ")}.` : "",
+      ];
+      return frases.filter(Boolean).join(" ") || null;
+    } catch (e) {
+      return `Não consegui ver se há texto por recuperar: ${motivoDe(e)}.`;
+    }
   }
 
   /** Lê as listas de novo. A leitura atrasada não vale; a que falha guarda a lista de antes. */

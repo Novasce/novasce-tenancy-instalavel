@@ -20,6 +20,8 @@ export {desenharVisao, DICA_DO_CADEADO} from "./visoes.js"
 
 export const PAUSA_MS = 350
 export const NO_MAXIMO_MS = 2000
+// De quanto em quanto tempo quem digita sem parar pede a cópia do rascunho.
+export const RASCUNHO_MS = 200
 
 const realce = HighlightStyle.define([
   {tag: t.heading, fontWeight: "650"},
@@ -44,6 +46,7 @@ const frases = EditorState.phrases.of({
 export function criarEditor(ouvir) {
   ligar(ouvir)
   let pausa = null
+  let rascunho = null
   // Quando chegou a primeira tecla que o app ainda não tem.
   let desde = 0
   let ultimoEnviado = ""
@@ -51,8 +54,7 @@ export function criarEditor(ouvir) {
 
   function enviar(view) {
     const mexeu = desde > 0
-    clearTimeout(pausa)
-    pausa = null
+    esquecerOsRelogios()
     desde = 0
     const texto = view.state.doc.toString()
     if (texto === ultimoEnviado && !mexeu) return
@@ -60,9 +62,14 @@ export function criarEditor(ouvir) {
     ponte({tipo: "mudou", texto})
   }
 
-  function esquecerAPausa(texto) {
+  function esquecerOsRelogios() {
     clearTimeout(pausa)
-    pausa = null
+    clearTimeout(rascunho)
+    pausa = rascunho = null
+  }
+
+  function esquecerAPausa(texto) {
+    esquecerOsRelogios()
     desde = 0
     ultimoEnviado = texto
   }
@@ -92,6 +99,8 @@ export function criarEditor(ouvir) {
         if (!desde) { desde = agora; ponte({tipo: "mexeu"}) }
         clearTimeout(pausa)
         pausa = setTimeout(() => enviar(u.view), Math.max(0, Math.min(PAUSA_MS, desde + NO_MAXIMO_MS - agora)))
+        // Sem o texto: quem copia pega o de agora com `texto()`.
+        rascunho ??= setTimeout(() => { rascunho = null; ponte({tipo: "rascunho"}) }, RASCUNHO_MS)
       }
       if (u.focusChanged && !u.view.hasFocus && pausa) enviar(u.view)
     }),
@@ -195,7 +204,7 @@ export function criarEditor(ouvir) {
       return {p50: p(0.5), p95: p(0.95), max: tempos[tempos.length - 1]}
     },
     fechar() {
-      clearTimeout(pausa)
+      esquecerOsRelogios()
       view.destroy()
       elemento.remove()
     },

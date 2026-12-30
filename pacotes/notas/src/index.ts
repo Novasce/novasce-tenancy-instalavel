@@ -5,4 +5,5 @@ export * from "./mao";
 export * from "./arvore";
 export * from "./obsidian";
 export * from "./mudar";
+export * from "./rascunho";
 export * from "./caderno";

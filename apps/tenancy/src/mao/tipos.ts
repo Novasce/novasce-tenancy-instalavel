@@ -2,7 +2,7 @@
 // cofre, arquivos e as CLIs). A de verdade está em `host.ts` (dentro do app ou
 // pelo ajudante); a de ensaio, com dados fictícios, é a do CI.
 import type { MaoDaAtualizacao } from "@novasce/atualizar";
-import type { MaoDasNotas } from "@novasce/notas";
+import type { MaoDasNotas, MaoDosRascunhos } from "@novasce/notas";
 import type { Arquivos, RespostaDaAjuda } from "@novasce/pastas";
 import type { MaoDosRegistros } from "@novasce/relatorio";
 import type { Processo, Sinal } from "@novasce/sessoes";
@@ -127,6 +127,8 @@ export interface MaoDoHost {
   /** A versão nova do app: saber, baixar, conferir a origem e trocar. */
   atualizacao: MaoDaAtualizacao;
   arquivos: MaoDeArquivos;
+  /** A cópia do que ainda não foi às notas, na pasta de dados do app. */
+  rascunhos: MaoDosRascunhos;
   cli: MaoDasClis;
   /** Cria a pasta de uma conta do Claude (relativa à casa) e liga o que falta. Nunca lê nem copia o login. */
   prepararConta(pasta: string): Promise<ItemDaConta[]>;

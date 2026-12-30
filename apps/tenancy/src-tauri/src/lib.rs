@@ -8,6 +8,7 @@ pub mod atualizar;
 pub mod banco;
 pub mod janela_web;
 pub mod mao;
+pub mod rascunhos;
 
 use serde::Serialize;
 use tauri::Manager;
@@ -82,6 +83,7 @@ pub fn run() {
         .manage(std::sync::Arc::new(mao::Estado::default()))
         .setup(|app| {
             app.manage(banco::do_app(app));
+            app.manage(std::sync::Arc::new(rascunhos::do_app(app)));
             app.manage(std::sync::Arc::new(api::Api::do_app(&app.package_info().version.to_string())));
             if let Some(janela) = app.get_webview_window("principal") {
                 // A escala da tela no X sem tela é emulada como no monitor de verdade:
@@ -111,6 +113,11 @@ pub fn run() {
             atualizar::atualizar_instalar,
             banco::banco_ler,
             banco::banco_gravar,
+            rascunhos::rascunhos_ler,
+            rascunhos::rascunho_comecar,
+            rascunhos::rascunho_somar,
+            rascunhos::rascunho_apagar,
+            rascunhos::rascunho_separar,
             info,
             imprimir_e_sair,
             janela_web::abrir_agentes

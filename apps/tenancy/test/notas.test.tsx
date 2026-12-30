@@ -153,6 +153,54 @@ describe("escrever", () => {
     expect(no("CLAUDE.md")).toBe("# Brain de exemplo\nimportante");
   });
 
+  it("o texto que não gravou volta na abertura seguinte, e só vai à nota quando a pessoa diz", async () => {
+    await abrirNotas();
+    await abrir("CLAUDE");
+    const trocar = mao.ensaio.arquivos.trocarDentro.bind(mao.ensaio.arquivos);
+    mao.ensaio.arquivos.trocarDentro = () => {
+      throw new Error("sem espaço (os error 28)");
+    };
+    await escrever("importante");
+    await m.ate("a cópia", () => regiao("faixa-da-nota")?.textContent?.includes("O texto está guardado neste computador"));
+    await act(async () => void window.dispatchEvent(new Event("tenancy:sair")));
+    await m.ate("a pergunta", () => regiao("nao-gravou"));
+    expect(regiao("nao-gravou")!.textContent).toContain("o texto fica guardado neste computador e volta na próxima abertura");
+    // O app morre aqui: ficam o disco e os rascunhos.
+    const rascunhos = [...mao.ensaio.rascunhos];
+    expect(rascunhos.length).toBe(1);
+    mao.ensaio.arquivos.trocarDentro = trocar;
+    m.desmontar();
+
+    await abrirNotas({}, (x) => rascunhos.forEach(([id, l]) => x.ensaio.rascunhos.set(id, l)));
+    expect(regiao("recado")!.textContent).toContain("O Tenancy fechou antes de gravar o que você escreveu em CLAUDE.");
+    expect(m.textos()).toContain("Há texto seu que não foi gravado");
+    expect(m.temBotao("Por recuperar: CLAUDE")).toBe(true);
+    await m.clicar("Ver o texto");
+    await m.ate("o editor abrir", () => m.raiz.querySelector(".notas-editor .cm-editor"));
+    expect([texto(), regiao("situacao")!.textContent, no("CLAUDE.md")]).toEqual(["# Brain de exemplo\nimportante", "Por recuperar", "# Brain de exemplo\n"]);
+    expect(regiao("faixa-da-nota")!.textContent).toContain("Você escreveu em 28/10, às ");
+    expect(m.botao("Renomear").disabled).toBe(true);
+    await m.clicar("Ver a do disco");
+    expect(regiao("a-do-disco")!.textContent).toBe("# Brain de exemplo\n");
+    await m.clicar("Descartar");
+    await m.ate("a do disco", () => regiao("situacao")?.textContent === "Gravada");
+    expect([texto(), mao.ensaio.rascunhos.size]).toEqual(["# Brain de exemplo\n", 0]);
+    await m.clicar("Desfazer");
+    await m.ate("o texto de volta", () => regiao("situacao")?.textContent === "Por recuperar");
+    expect(texto()).toBe("# Brain de exemplo\nimportante");
+    expect(m.textos()).not.toMatch(/[—·]/);
+    await m.clicar("Recuperar");
+    await gravada();
+    await m.esperar();
+    expect([no("CLAUDE.md"), mao.ensaio.rascunhos.size]).toEqual(["# Brain de exemplo\nimportante", 0]);
+  });
+
+  it("o rascunho que não se lê é dito pelo nome, e o app segue", async () => {
+    await abrirNotas({}, (x) => x.ensaio.rascunhos.set("a", ["{estragado"]));
+    expect(regiao("recado")!.textContent).toContain("Um rascunho não se leu inteiro e ficou guardado na pasta de dados do Tenancy: ilegivel-1.txt.");
+    expect(m.textos()).toContain("Nenhuma nota aberta");
+  });
+
   it("a que não gravou aparece no pé da lista e abre de lá", async () => {
     await abrirNotas();
     await abrir("CLAUDE");
