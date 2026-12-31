@@ -20,7 +20,7 @@ A sessão é a CLI de verdade num terminal, e o app nunca lê do disco o texto d
 - **Quem sabe é a CLI.** O app lê a linha do modo no rodapé dela (`lerJeito`, em `pacotes/sessoes/src/jeito.ts`) e não guarda nada. Modo que ele não conhece aparece como desconhecido, nunca como Pergunta antes.
 - **Só muda no clique da pessoa.** O app manda o Shift+Tab da própria CLI, uma vez, lê o rodapé e repete até o modo pedido aparecer. Se não confirma, para e diz em que jeito ela ficou.
 - **Segue sozinha é o `accept edits`:** muda arquivo da pasta sem perguntar, e o resto segue as regras dela. O app nunca procura os modos que não perguntam nada.
-- **Só com a CLI parada e a caixa vazia:** a tecla não cai no meio de um trabalho, de um pedido ou de um texto.
+- **Só com a CLI parada e a caixa vazia:** num pedido de edição do Claude, a mesma tecla libera todas as edições. A tela se relê antes de cada tecla, também no clique.
 - **Reabrir volta ao de fábrica da CLI:** nenhuma opção de permissão vai na linha de comando.
 - Só no Claude. No ChatGPT e no Gemini não há uma tecla que troque e confirme no rodapé.
 

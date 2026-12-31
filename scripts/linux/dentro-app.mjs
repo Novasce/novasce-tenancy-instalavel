@@ -147,7 +147,12 @@ try {
   passa("o que perguntava antes da cara nova continua perguntando", !existsSync(join(repo, "pagina-2.html")));
   await clicar("Ver só as falas");
   await ate("o pedido nas falas", () => ha("[data-trecho=pedido]"));
-  passa("com o pedido na tela, os botões do jeito esperam", await js(`return [...document.querySelectorAll(".jeito button")].every((b) => b.disabled);`));
+  // Os botões se apagam na leitura seguinte (2 s). Antes dela, quem segura é a releitura no clique.
+  await js(`document.querySelectorAll(".jeito button")[1].click();`);
+  await espera(300);
+  passa("clicar com o pedido na tela não manda tecla nenhuma", linhasDe("teclas.txt").length === 0 && !existsSync(join(repo, "pagina-2.html")));
+  await ate("os botões apagados", () => js(`return [...document.querySelectorAll(".jeito button")].every((b) => b.disabled);`), 5000);
+  passa("com o pedido na tela, os botões do jeito esperam", true);
   await foto("4-pedido-nas-falas");
   await clicar("Voltar ao terminal");
   await digitar("1");

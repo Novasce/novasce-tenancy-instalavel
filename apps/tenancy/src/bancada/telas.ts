@@ -192,7 +192,10 @@ export class Telas {
     return p.jeito;
   }
 
-  /** Só com a CLI parada e a caixa vazia: a tecla nunca cai no meio de um trabalho, de um pedido ou de um texto. */
+  /**
+   * Só com a CLI parada e a caixa vazia. Num pedido de edição do Claude, a mesma
+   * tecla libera todas as edições: por isso a tela se relê antes de cada uma.
+   */
   podeMudarOJeito(sessao: string): boolean {
     const s = this.bancada.sessao(sessao);
     const termo = s?.programa === "claude" && s.terminal && s.estado !== "encerrando" ? this.painel(s.terminal.id) : null;

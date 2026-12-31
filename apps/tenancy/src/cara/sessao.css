@@ -125,6 +125,11 @@
   color: var(--cn-verde);
 }
 
+/* A rolagem do xterm tem camada própria: isolada aqui, não passa por cima da folha. */
+.cara .paineis {
+  isolation: isolate;
+}
+
 /* Só as falas. */
 .cara .paineis > .painel-do-terminal:first-child,
 .so-as-falas {

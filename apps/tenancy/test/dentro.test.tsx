@@ -169,6 +169,15 @@ describe("o jeito da sessão", () => {
       await c.mostrar(id, tela);
       expect([m!.botao("Segue sozinha").disabled, m!.botao("Pergunta antes").disabled]).toEqual([true, true]);
     }
+    // O pedido que chega depois da última leitura: o botão ainda parece livre, e o clique relê a tela.
+    await c.mostrar(id, MANUAL);
+    await act(async () => {
+      c.mao.ensaio.mostrar(id, telaDeEnsaio("CP-TEL-11-c.txt"));
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    expect(m!.botao("Segue sozinha").disabled).toBe(false);
+    await m!.clicar("Segue sozinha");
+    expect(recado()).toContain("A sessão está ocupada.");
     expect(teclas(c, id)).toBe(0);
   });
 
