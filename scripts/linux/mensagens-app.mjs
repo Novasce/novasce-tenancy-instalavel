@@ -3,6 +3,7 @@
 // disco é de verdade: a resposta que se perde, o app morto com a mensagem indo e o texto que volta.
 // Só morre o processo que esta prova abriu. Precisa do mesmo que o `p3-app.mjs`. Num computador em
 // uso, rode dentro de um `dbus-run-session`, para não encostar no chaveiro da pessoa.
+// Com `CARA=nova`, a mesma prova corre com a cara nova ligada.
 //
 //   xvfb-run -a -s "-screen 0 1700x1100x24" dbus-run-session -- node scripts/linux/mensagens-app.mjs <pasta das fotos>
 import { spawn, spawnSync } from "node:child_process";
@@ -29,10 +30,15 @@ const HOSTIL = `<img src=x onerror="window.invadiu=1"> <script>window.invadiu=1<
 const mentira = new ServidorDasMensagens([{ id: "cv-loja", kind: "LINHA", nome: "Loja" }, { id: "cv-ana", kind: "DIRETA", nome: "Ana Luz" }, { id: "cv-fora", kind: "CLIENTE", nome: "Padaria Exemplo" }], LIA, Date.now);
 for (let i = 0; i < 120; i++) mentira.por("cv-loja", ANA, `Mensagem ${i} do canal.`, 9_000_000 - i * 1000);
 mentira.por("cv-ana", ANA, HOSTIL, 60_000);
+const maeDoFio = mentira.por("cv-loja", ANA, "Quem fecha hoje?", 90_000);
+mentira.por("cv-loja", ANA, "Eu fecho, e aviso aqui também.", 80_000, { parentId: maeDoFio.id, tambemNoCanal: true });
 mentira.por("cv-fora", { id: "p-fora", name: "Padaria Exemplo" }, "Bom dia!", 50_000);
 
-/** O que fazer com o próximo pedido que grava uma mensagem: gravar e responder, gravar e cair, ou gravar e nunca responder. */
+/** O que fazer com o próximo pedido que grava uma mensagem: gravar e responder, gravar e cair, gravar e nunca responder, ou gravar e responder só com o `soltar`. */
 let aoGravar = "responde";
+let soltar = () => {};
+/** Quanto cada leitura de uma conversa demora, em ms. */
+let demora = 0;
 let semPapel = false;
 const recebidos = [];
 const parte = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
@@ -50,7 +56,9 @@ const servidor = createServer(async (q, r) => {
   if (q.method === "POST" && rota.endsWith("/mensagens")) {
     if (aoGravar === "cai") return q.socket.destroy();
     if (aoGravar === "cala") return;
+    if (aoGravar === "espera") await new Promise((f) => (soltar = f));
   }
+  if (demora && q.method === "GET" && /^\/conversas\/[^/]+\/mensagens/.test(rota)) await espera(demora);
   dizer(resposta.status, resposta.corpo);
 });
 const portaDoServidor = await new Promise((pronto) => servidor.listen(0, "127.0.0.1", () => pronto(servidor.address().port)));
@@ -97,6 +105,8 @@ const na = (nome, script, ...args) => ate(nome, () => js(script, ...args));
 const clicar = (rotulo) => na(`o botão ${rotulo}`, `const b = [...document.querySelectorAll("button")].find((x) => (x.getAttribute("aria-label") ?? x.textContent).trim() === arguments[0] && !x.disabled); if (b) b.click(); return !!b;`, rotulo);
 const conversa = (id) => na(`a conversa ${id}`, `const b = document.querySelector('[data-conversa="' + arguments[0] + '"]'); if (b) b.click(); return !!b && !!document.querySelector("[data-aberta='" + arguments[0] + "'] [data-mensagem]");`, id);
 const digitar = (t) => js(`const c = document.querySelector("textarea"); c.focus(); c.select(); document.execCommand("insertText", false, arguments[0]);`, t);
+/** Segue digitando no fim do que já está na caixa. */
+const seguir = (t) => js(`const c = document.querySelector("textarea"); c.focus(); c.setSelectionRange(c.value.length, c.value.length); document.execCommand("insertText", false, arguments[0]);`, t);
 const caixa = () => js(`return document.querySelector("textarea").value;`);
 const aviso = () => js(`return document.querySelector(".msg-aviso").textContent;`);
 const foto = async (nome) => (await espera(250), writeFileSync(join(fotos, `${nome}.png`), Buffer.from(await http("GET", `/session/${s}/screenshot`), "base64")));
@@ -107,6 +117,12 @@ async function abrir() {
   await ate("o driver", () => fetch(`http://127.0.0.1:${porta}/status`).then(() => true, () => false));
   s = (await http("POST", "/session", { capabilities: { alwaysMatch: { "webkitgtk:browserOptions": { binary: binario, args: [] } } } })).sessionId;
   pid = doApp()[0];
+  await na("a janela", `return !!document.querySelector(".lateral, .cn-menu");`);
+  if (process.env.CARA === "nova" && !(await js(`return !!document.querySelector(".cn-menu");`))) {
+    await clicar("Ajustes");
+    await clicar("Cara nova");
+    await na("a cara nova", `return !!document.querySelector(".cn-menu");`);
+  }
   await clicar("Mensagens");
   await na("a lista", `return document.querySelectorAll("[data-conversa]").length === 3;`);
 }
@@ -174,6 +190,66 @@ try {
   passa("o app morto com a mensagem indo: volta como dúvida, a leitura resolve, e entra uma só", (await caixa()) === "" && escritas().length === 2 && mentira.mensagens.filter((m) => m.texto === "Chego às nove.").length === 1);
   await foto("3-resolvida");
 
+  aoGravar = "espera";
+  await digitar("Fecho a loja.");
+  await clicar("Enviar");
+  await ate("o pedido chegar", () => escritas().length === 3);
+  await seguir(" Levo pão.");
+  soltar();
+  await na("a mensagem na tela", `return [...document.querySelectorAll(".msg-texto")].at(-1).textContent === "Fecho a loja.";`);
+  passa("quem segue digitando enquanto a mensagem sai fica só com o que escreveu a mais", (await caixa()) === "Levo pão." && escritas().length === 3, await caixa());
+
+  await digitar("Volto às nove.");
+  await clicar("Enviar");
+  await ate("o pedido chegar", () => escritas().length === 4);
+  await digitar("Volto às dez.");
+  soltar();
+  await ate("o aviso", async () => /^A mensagem já foi enviada\./.test(await aviso()));
+  passa("mudou o meio do texto: a caixa fica inteira, com o aviso", (await caixa()) === "Volto às dez.");
+  await foto("4-ja-foi");
+
+  aoGravar = "cala";
+  await digitar("Estou indo");
+  await clicar("Enviar");
+  await ate("o pedido chegar", () => escritas().length === 5);
+  await seguir(" agora");
+  await espera(500);
+  await matar();
+  aoGravar = "responde";
+  await abrir();
+  await conversa("cv-ana");
+  await ate("a leitura responder", async () => (await aviso()) === "A mensagem foi gravada.");
+  passa("o app morto com a pessoa ainda digitando: a dúvida volta, e fica só o que faltava", (await caixa()) === "agora" && mentira.mensagens.filter((m) => m.texto === "Estou indo").length === 1, await caixa());
+
+  await conversa("cv-loja");
+  await js(`[...document.querySelectorAll("[data-mensagem]")].at(-1).querySelector(".msg-gestos button:last-child").click();`);
+  await na("o fio pela mãe", `return document.querySelectorAll("[data-aberta='cv-loja/" + arguments[0] + "'] [data-mensagem]").length === 2;`, maeDoFio.id);
+  passa("a resposta que também foi ao canal abre o fio pela mãe", true);
+  await foto("5-fio");
+  await clicar("Voltar");
+
+  await conversa("cv-ana");
+  demora = 12_000;
+  await espera(1000);
+  mentira.por("cv-ana", ANA, "Cheguei.", -1000);
+  const pediu = Date.now();
+  await ate("a leitura lenta", () => js(`return [...document.querySelectorAll(".msg-texto")].at(-1).textContent === "Cheguei.";`), 40_000);
+  passa("a leitura que demora 12 s aparece, com o relógio de 10 s correndo", true, `${Math.round((Date.now() - pediu) / 1000)} s`);
+  demora = 0;
+
+  if (comFoco) {
+    await ate("a marca", () => mentira.lidas["cv-ana"] >= mentira.mensagens.at(-1).em);
+    mentira.lidas["cv-ana"] = new Date(Date.parse(mentira.mensagens.at(-1).em) - 1).toISOString();
+    const numero = `return document.querySelector('[data-conversa="cv-ana"] .contador').textContent;`;
+    await clicar("Atualizar");
+    await na("o número", `return document.querySelector('[data-conversa="cv-ana"] .contador').textContent === "1";`);
+    await espera(1500);
+    const ficou = await js(numero);
+    await conversa("cv-ana");
+    await na("sem número", `return document.querySelector('[data-conversa="cv-ana"] .contador').textContent === "";`);
+    passa("não lida na web: o número volta, a tela aberta não o desfaz, e abrir de novo marca", ficou === "1");
+  } else console.log("não provado: a janela não tem o foco, e a marca de lida não sai");
+
   await digitar("Até lá.");
   await clicar("Enviar");
   await ate("a mensagem", () => mentira.mensagens.some((m) => m.texto === "Até lá."));
@@ -194,7 +270,7 @@ try {
   await clicar("Atualizar");
   await na("o porquê", `return document.body.innerText.includes("As Mensagens não estão ligadas na sua empresa.") && !document.querySelector("[data-mensagem], [data-conversa]");`);
   passa("403: diz o porquê, tira o que não se alcança e não desloga", await js(`return document.body.innerText.includes("Lia Pereira");`));
-  await foto("4-sem-permissao");
+  await foto("6-sem-permissao");
   semPapel = false;
   await clicar("Atualizar");
   await na("a lista", `return document.querySelectorAll("[data-conversa]").length === 3 && !!document.querySelector("[data-mensagem]");`);
@@ -203,8 +279,8 @@ try {
   await clicar("Atualizar");
   await na("sem conexão", `return document.querySelector(".msg-leitura").textContent.startsWith("Sem conexão. Lido ");`);
   passa("servidor fora do ar: o que se leu fica, dizendo de quando é", await js(`return document.querySelectorAll("[data-conversa]").length === 3 && !!document.querySelector("[data-mensagem]");`));
-  await foto("5-sem-rede");
-  passa("nada do que se escreveu foi à saída do app", !/Levo a chave|Chego às nove|última tecla/.test(saidaDoApp));
+  await foto("7-sem-rede");
+  passa("nada do que se escreveu foi à saída do app", !/Levo a chave|Chego às nove|Levo pão|Estou indo|última tecla/.test(saidaDoApp));
 } catch (e) {
   passa("a prova chegou ao fim", false, e.message);
   await foto("falha").catch(() => {});
