@@ -195,7 +195,7 @@ export function AgoraNovo(p: {
           <h2 className="cn-parte" data-regiao="agora-cartoes">
             Do Quadro
           </h2>
-          {cartoes.length ? <ul>{cartoes.map((i) => linha(i, false))}</ul> : <p className="cn-sem-cartao">{eu ? semCartoes(p.lido) : estado === "fora" ? "Entre para ver os seus cartões." : estado === "carregando" ? LENDO_OS_CARTOES : SEM_LEITURA}</p>}
+          {cartoes.length ? <ul>{cartoes.map((i) => linha(i, false))}</ul> : <p className="cn-sem-cartao">{eu ? semCartoes(p.lido) : conta.fase === "fora" || conta.fase === "entrando" ? "Entre para ver os seus cartões." : conta.semRede || conta.recado ? SEM_LEITURA : LENDO_OS_CARTOES}</p>}
         </section>
       </div>
     </div>

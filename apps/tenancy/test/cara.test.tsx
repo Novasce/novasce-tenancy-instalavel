@@ -180,11 +180,14 @@ describe("o Agora na cara nova", () => {
   });
 
   it("sair da conta tira da tela o que veio dela", async () => {
-    await cena();
+    const { bancada } = await cena({ sessoes: [["Peça A", "livre"]] });
     await m!.clicar("Lia Pereira");
     await m!.clicar("Sair da conta");
     await m!.clicar("Agora");
     expect([frases()[0], itens(), todos("[data-cartao]").length]).toEqual(["Entre para ver o seu dia.", [], 0]);
+    // Com uma sessão à espera a lista não está vazia, e os cartões seguem pedindo a conta.
+    await act(async () => bancada.mudarEstado(bancada.sessoes()[0].id, "terminou"));
+    expect([itens().length, q(".cn-sem-cartao")?.textContent]).toEqual([1, "Entre para ver os seus cartões."]);
     for (const dela of ["R$", "Oficina", "entregas"]) expect(m!.textos()).not.toContain(dela);
   });
 
