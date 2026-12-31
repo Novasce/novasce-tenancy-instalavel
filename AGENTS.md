@@ -15,12 +15,12 @@
 |---|---|
 | `apps/tenancy/` | O app. `src/` é a tela; `src-tauri/` é o Rust do app; `test/` os testes da tela (jsdom) |
 | `apps/sonda/` | App de teste das permissões do Flatpak. Nunca vira produto |
-| `pacotes/` | Os núcleos: `tenancy` (API e papel), `agora` (o que espera a pessoa, a agenda, a semana, Uma por vez e o plano de Fechar o dia), `relatorio` (as horas, os trechos, o preço e o limite das contas), `quadro` (recorte, vistas, lista, Review, o cartão e as duas escritas dele), `mensagens` (as Conversas da empresa), `atualizar` (a versão nova e as Novidades), `pastas` (Para continuar e Envios), `sessoes` (tela da CLI, git, processos), `vault`, `notas` (a árvore, a busca, renomear com os links e o caderno, que é quem grava), `editor` (o CodeMirror do app do Mac, em JS), `registro`, `listas`, `comecar` (estrutura das notas, persona e pedido de boas-vindas do Começar), `casos` (o conferidor dos casos) e `dia` (caducou). Os testes do `dia` e os do lote no `tenancy` leem os casos de `arquivados/` |
+| `pacotes/` | Os núcleos: `tenancy` (API e papel), `agora` (o que espera a pessoa, a agenda, a semana, Uma por vez e o plano de Fechar o dia), `relatorio` (as horas, os trechos, o preço e o limite das contas), `quadro` (recorte, vistas, lista, Review, o cartão e as duas escritas dele), `mensagens` (as Conversas da empresa), `atualizar` (a versão nova e as Novidades), `pastas` (Para continuar e Envios), `sessoes` (tela da CLI, git, processos), `vault`, `notas` (a árvore, a busca, renomear com os links e o caderno, que é quem grava), `editor` (o CodeMirror do app do Mac, em JS), `registro`, `rotinas`, `listas`, `comecar` (estrutura das notas, persona e pedido de boas-vindas do Começar), `casos` (o conferidor dos casos) e `dia` (caducou). Os testes do `dia` e os do lote no `tenancy` leem os casos de `arquivados/` |
 | `casos-de-prova/` | Os casos em JSON que este app e o do Mac passam igual. Formato e famílias no [README da pasta](casos-de-prova/README.md) |
 | `crates/maos-comum/` | O protocolo entre a tela e as mãos, o servidor das sessões e o cliente do ajudante |
 | `crates/maos-host/` | As mãos do host Linux e o ajudante (`maos-host servir`) |
 | `crates/maos-windows/` | As mãos do Windows; os testes em `tests/` são os portões W2, W3, W4 e W7 e as sessões do P3 |
-| `scripts/linux/` | As provas no app de verdade, dirigido pelo WebKitWebDriver (as sessões do P3, a conta, as Notas, as Mensagens e a cara nova), e a CLI de mentira que as provas usam (também no Windows) |
+| `scripts/linux/` | As provas no app de verdade, dirigido pelo WebKitWebDriver (as sessões do P3, a conta, as Notas, as Mensagens, a cara nova, as Rotinas) e a CLI de mentira |
 | `scripts/windows/` | O W1 (instalar, desinstalar e reinstalar) e a atualização, rodados no CI |
 | `scripts/publicar/` | A versão que só sobe e o `latest.json` do Windows |
 | `flatpak/` | Manifestos, canal de teste e a chave pública do canal |
@@ -59,7 +59,7 @@ A tela fala um protocolo só (`crates/maos-comum/src/protocolo.rs`, `apps/tenanc
 - **O Relatório** (`pacotes/relatorio`): [docs/relatorio.md](docs/relatorio.md), com cada campo que se lê dos registros das CLIs. Nunca o texto de uma conversa, e nada se grava.
 - **Para continuar e Envios:** [docs/pastas.md](docs/pastas.md), com cada escrita na fila e como se desfaz. O app não manda mensagem a ninguém; linha do `ORDEM.txt` só sai por igualdade de texto, nunca pelo número.
 - **As Notas** (`pacotes/notas`, `pacotes/editor`, `apps/tenancy/src/notas/`): [docs/notas.md](docs/notas.md), com cada escrita e como volta. Só o `Caderno` grava nota. O que ainda não foi ao disco tem cópia na pasta de dados do app, para o texto voltar se ele cair. O texto de uma nota é de qualquer origem: entra na tela só por `textContent`, e o clique num link só avisa o app.
-- **A cara nova:** [docs/cara-nova.md](docs/cara-nova.md). Desligada de fábrica; mexeu na janela ou no Agora, confira nas duas caras.
+- **A cara nova:** [docs/cara-nova.md](docs/cara-nova.md). Nasce desligada: confira nas duas. Nela, [O que a IA fez e as Rotinas](docs/o-que-a-ia-fez.md).
 - **A atualização e as Novidades:** [docs/atualizacao.md](docs/atualizacao.md). O app nunca instala sozinho, diz o que fecha antes de fechar, não desce de versão e recusa pacote sem origem conferida. Permissão nova no manifesto do Flatpak impede quem já tem o app de atualizar por ele.
 - **Duas contas no mesmo cofre** (`novasce`): `tenancy-pessoa` é o login do Novasce OS, que o app só lê; `tenancy-sessao` é a chave da conta do app, a única que os pedidos `cofre-*` alcançam. Uma nunca grava por cima da outra.
 

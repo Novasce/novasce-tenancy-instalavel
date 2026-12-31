@@ -19,6 +19,7 @@ O desenho novo da janela e do Agora, atrás do interruptor **Cara nova** (Ajuste
 
 - **Desligada, nada muda.** Todo estilo novo depende de `data-cara="nova"` na janela, e o `estilo.css` não sabe da cara nova.
 - **Página inteira ou nada.** A página que ainda não mudou abre no cartão novo com as cores e a letra de hoje. Ao trocar uma página, ela recebe a classe `cara` na raiz, e o `<main>` a classe `clara`.
+- **Já mudaram:** o Agora, [O que a IA fez](o-que-a-ia-fez.md) (com o Trabalho fora da main e o Relatório) e as Rotinas.
 - **Só há a versão clara.** Ligada, o tema escolhido espera; desligada, ele volta.
 - **Uma frequência por tela, e nada mais se mexe.** Ela acorda com quem trabalha (ou com a leitura, quando não há sessão à vista) e para de se redesenhar quando descansa. Não responde a tecla nem a ponteiro.
 - **O que muda de conteúdo tem altura guardada;** o que cresce, como os cartões do Quadro, fica no fim da página.
