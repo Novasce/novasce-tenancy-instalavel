@@ -1,0 +1,50 @@
+{
+  "id": "CP-MSG-05",
+  "contrato": "mensagens",
+  "familia": "instalavel",
+  "regra": "Marca como lida só o que a pessoa viu, com a janela na frente e o fim da conversa à vista; nunca volta atrás nem repete",
+  "relogio": "2026-12-30T09:00:00-03:00",
+  "fuso": "America/Maceio",
+  "entrada": {
+    "mensagens": [
+      "2026-12-30T11:01:00.000Z",
+      "2026-12-30T11:02:00.000Z",
+      "2026-12-30T11:03:00.000Z"
+    ],
+    "cenas": [
+      {
+        "nome": "vendo a conversa",
+        "vista": true,
+        "lidoAte": null
+      },
+      {
+        "nome": "a janela atrás ou a conversa no meio",
+        "vista": false,
+        "lidoAte": null
+      },
+      {
+        "nome": "faltava a última",
+        "vista": true,
+        "lidoAte": "2026-12-30T11:02:00.000Z"
+      },
+      {
+        "nome": "já lida na web",
+        "vista": true,
+        "lidoAte": "2026-12-30T11:05:00.000Z"
+      }
+    ]
+  },
+  "esperado": {
+    "ate": [
+      [
+        "2026-12-30T11:03:00.000Z"
+      ],
+      [],
+      [
+        "2026-12-30T11:03:00.000Z"
+      ],
+      []
+    ]
+  },
+  "mac": "fora"
+}

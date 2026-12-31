@@ -1,0 +1,29 @@
+{
+  "id": "CP-MSG-08",
+  "contrato": "mensagens",
+  "familia": "instalavel",
+  "regra": "O 403 diz o porquê e não desloga; a falha sem resposta não diz que não há nada",
+  "relogio": "2026-12-30T09:00:00-03:00",
+  "fuso": "America/Maceio",
+  "entrada": {
+    "codigos": [
+      "PAPEL_INSUFICIENTE",
+      "MODULO_DESLIGADO",
+      "AREA_DA_CASA",
+      "SEM_ORGANIZACAO",
+      "OUTRO_QUALQUER",
+      null
+    ]
+  },
+  "esperado": {
+    "motivos": [
+      "O seu papel não alcança as Mensagens. Peça o acesso a quem administra.",
+      "As Mensagens não estão ligadas na sua empresa. Quem administra pode ligar.",
+      "As Mensagens são da empresa inteira, e o seu acesso é a uma linha.",
+      "O Tenancy não soube dizer qual é a sua empresa. Fale com quem administra.",
+      "O seu papel não alcança as Mensagens. Peça o acesso a quem administra.",
+      "O seu papel não alcança as Mensagens. Peça o acesso a quem administra."
+    ]
+  },
+  "mac": "fora"
+}

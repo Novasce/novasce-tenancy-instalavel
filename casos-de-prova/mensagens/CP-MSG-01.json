@@ -1,0 +1,78 @@
+{
+  "id": "CP-MSG-01",
+  "contrato": "mensagens",
+  "familia": "instalavel",
+  "regra": "A lista vem em grupos na ordem da API; conta o que espera a pessoa; arquivada, a de quem saiu e a que sai da empresa só se leem",
+  "relogio": "2026-12-30T09:00:00-03:00",
+  "fuso": "America/Maceio",
+  "entrada": {
+    "resposta": "{\"data\":{\"menu\":6,\"conversas\":[{\"linha\":{\"slug\":\"LOJA\",\"nome\":\"Loja\",\"kind\":\"LINHA\"},\"arquivada\":false,\"naoLidas\":4,\"mencoes\":1,\"lidoAte\":null,\"nivel\":\"MENCOES\",\"ultima\":{\"id\":\"m\",\"kind\":\"GENTE\",\"texto\":\"@Lia, chegou\",\"autor\":\"Rui Prado\",\"em\":\"2026-12-30T11:00:00.000Z\"},\"id\":\"l\",\"kind\":\"LINHA\",\"nome\":\"Loja\"},{\"linha\":{\"slug\":\"LOJA\",\"nome\":\"Loja\",\"kind\":\"LINHA\"},\"arquivada\":false,\"naoLidas\":3,\"mencoes\":2,\"lidoAte\":null,\"nivel\":\"NADA\",\"ultima\":null,\"id\":\"p\",\"kind\":\"PRODUTO\",\"nome\":\"Vitrine\"},{\"linha\":{\"slug\":\"LOJA\",\"nome\":\"Loja\",\"kind\":\"LINHA\"},\"arquivada\":false,\"naoLidas\":2,\"mencoes\":0,\"lidoAte\":null,\"nivel\":\"TUDO\",\"ultima\":null,\"id\":\"t\",\"kind\":\"PRODUTO\",\"nome\":\"Caderno\"},{\"linha\":null,\"arquivada\":false,\"naoLidas\":3,\"mencoes\":0,\"lidoAte\":null,\"nivel\":\"MENCOES\",\"ultima\":null,\"id\":\"d\",\"kind\":\"DIRETA\",\"nome\":\"Ana Luz\",\"online\":true,\"iaLe\":[{\"id\":\"p-ana\",\"name\":\"Ana Luz\"}]},{\"linha\":null,\"arquivada\":true,\"naoLidas\":0,\"mencoes\":0,\"lidoAte\":null,\"nivel\":\"MENCOES\",\"ultima\":null,\"id\":\"a\",\"kind\":\"DIRETA\",\"nome\":\"Bia Reis (desativada)\"},{\"linha\":null,\"arquivada\":true,\"naoLidas\":0,\"mencoes\":0,\"lidoAte\":null,\"nivel\":\"MENCOES\",\"ultima\":null,\"id\":\"g\",\"kind\":\"GRUPO\",\"nome\":\"Feira\",\"saiuEm\":\"2026-12-01T12:00:00.000Z\"},{\"linha\":null,\"arquivada\":false,\"naoLidas\":9,\"mencoes\":9,\"lidoAte\":null,\"nivel\":\"MENCOES\",\"ultima\":null,\"id\":\"x\",\"kind\":\"CLIENTE\",\"nome\":\"Padaria Exemplo\"}]},\"message\":\"ok\"}",
+    "busca": "ví"
+  },
+  "esperado": {
+    "grupos": [
+      [
+        "Linhas",
+        [
+          "l"
+        ]
+      ],
+      [
+        "Produtos",
+        [
+          "p",
+          "t"
+        ]
+      ],
+      [
+        "Diretas",
+        [
+          "d"
+        ]
+      ],
+      [
+        "De fora da empresa",
+        [
+          "x"
+        ]
+      ],
+      [
+        "Arquivadas",
+        [
+          "a",
+          "g"
+        ]
+      ]
+    ],
+    "esperam": [
+      1,
+      0,
+      2,
+      3,
+      0,
+      0,
+      0
+    ],
+    "total": 6,
+    "soLe": [
+      null,
+      null,
+      null,
+      null,
+      "Conversa arquivada: ninguém escreve.",
+      "Você saiu desta conversa: dá para ler, não para escrever.",
+      "Esta conversa sai da empresa: aqui ela só se lê. Responda no Tenancy web."
+    ],
+    "naoLidas": [
+      "l",
+      "p",
+      "t",
+      "d",
+      "x"
+    ],
+    "daBusca": [
+      "p"
+    ]
+  },
+  "mac": "fora"
+}

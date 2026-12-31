@@ -233,6 +233,8 @@ describe("a sessão que vence", () => {
   it("403 não desloga, nem no /auth/me", async () => {
     const b = await dentro({ "GET /tasks": () => erro(403) });
     expect(await b.conta.pedir("GET", "/tasks")).toEqual({ tipo: "sem-acesso" });
+    b.rotas["GET /tasks"] = () => ({ status: 403, corpo: '{"message":"Forbidden","code":"MODULO_DESLIGADO"}' });
+    expect(await b.conta.pedir("GET", "/tasks")).toEqual({ tipo: "sem-acesso", codigo: "MODULO_DESLIGADO" });
     expect(b.conta.ver()).toMatchObject({ fase: "dentro", venceu: false, eu: { id: "p-lia" } });
     b.rotas["GET /auth/me"] = () => erro(403);
     await b.conta.atualizar();

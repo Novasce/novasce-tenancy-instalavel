@@ -1,0 +1,168 @@
+{
+  "id": "CP-MSG-06",
+  "contrato": "mensagens",
+  "familia": "instalavel",
+  "regra": "A leitura nova troca o fim da conversa e guarda o passado já lido; sem emenda entre os dois, o passado sai",
+  "relogio": "2026-12-30T09:00:00-03:00",
+  "fuso": "America/Maceio",
+  "entrada": {
+    "cenas": [
+      {
+        "nome": "chegou uma, outra foi editada",
+        "antes": [
+          [
+            "a",
+            1
+          ],
+          [
+            "b",
+            2
+          ],
+          [
+            "c",
+            3
+          ]
+        ],
+        "anteriores": true,
+        "nova": [
+          [
+            "b",
+            2,
+            "editada"
+          ],
+          [
+            "c",
+            3
+          ],
+          [
+            "d",
+            4
+          ]
+        ],
+        "temMais": true
+      },
+      {
+        "nome": "chegaram mais do que cabe",
+        "antes": [
+          [
+            "a",
+            1
+          ],
+          [
+            "b",
+            2
+          ]
+        ],
+        "anteriores": false,
+        "nova": [
+          [
+            "x",
+            7
+          ],
+          [
+            "y",
+            8
+          ]
+        ],
+        "temMais": true
+      },
+      {
+        "nome": "coube tudo",
+        "antes": [
+          [
+            "a",
+            1
+          ]
+        ],
+        "anteriores": true,
+        "nova": [
+          [
+            "a",
+            1
+          ],
+          [
+            "b",
+            2
+          ]
+        ],
+        "temMais": false
+      },
+      {
+        "nome": "o passado chega",
+        "antes": [
+          [
+            "c",
+            3
+          ]
+        ],
+        "anteriores": true,
+        "passado": [
+          [
+            "a",
+            1
+          ],
+          [
+            "b",
+            2
+          ]
+        ],
+        "temMais": false
+      }
+    ]
+  },
+  "esperado": {
+    "cenas": [
+      {
+        "ids": [
+          "a",
+          "b",
+          "c",
+          "d"
+        ],
+        "textos": [
+          "Texto a",
+          "editada",
+          "Texto c",
+          "Texto d"
+        ],
+        "anteriores": true
+      },
+      {
+        "ids": [
+          "x",
+          "y"
+        ],
+        "textos": [
+          "Texto x",
+          "Texto y"
+        ],
+        "anteriores": true
+      },
+      {
+        "ids": [
+          "a",
+          "b"
+        ],
+        "textos": [
+          "Texto a",
+          "Texto b"
+        ],
+        "anteriores": false
+      },
+      {
+        "ids": [
+          "a",
+          "b",
+          "c"
+        ],
+        "textos": [
+          "Texto a",
+          "Texto b",
+          "Texto c"
+        ],
+        "anteriores": false
+      }
+    ]
+  },
+  "mac": "fora"
+}

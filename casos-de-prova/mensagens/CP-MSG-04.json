@@ -1,0 +1,102 @@
+{
+  "id": "CP-MSG-04",
+  "contrato": "mensagens",
+  "familia": "instalavel",
+  "regra": "Escrever: um clique, um pedido, nunca repete; resposta que não chega é dúvida, e só a leitura nova diz se gravou; mandar de novo leva a mesma chave",
+  "relogio": "2026-12-30T09:00:00-03:00",
+  "fuso": "America/Maceio",
+  "entrada": {
+    "texto": "Chegou o papel.",
+    "cenas": [
+      {
+        "nome": "gravou",
+        "aoGravar": 201,
+        "gravou": true
+      },
+      {
+        "nome": "a rede caiu e tinha gravado",
+        "aoGravar": "rede",
+        "gravou": true
+      },
+      {
+        "nome": "a rede caiu e não gravou",
+        "aoGravar": "rede",
+        "gravou": false
+      },
+      {
+        "nome": "o servidor falhou no meio e gravou",
+        "aoGravar": 502,
+        "gravou": true
+      },
+      {
+        "nome": "a conversa foi arquivada",
+        "aoGravar": 409,
+        "gravou": false
+      },
+      {
+        "nome": "o papel não deixa",
+        "aoGravar": 403,
+        "gravou": false
+      },
+      {
+        "nome": "muitas em um minuto",
+        "aoGravar": 429,
+        "gravou": false
+      }
+    ]
+  },
+  "esperado": {
+    "cenas": [
+      {
+        "gravacoes": 1,
+        "duvida": false,
+        "aviso": null,
+        "aoLer": null,
+        "caixa": ""
+      },
+      {
+        "gravacoes": 1,
+        "duvida": true,
+        "aviso": "Não dá para saber se a mensagem foi gravada: a resposta não chegou. Leia de novo antes de mandar outra vez.",
+        "aoLer": "A mensagem foi gravada.",
+        "caixa": ""
+      },
+      {
+        "gravacoes": 1,
+        "duvida": true,
+        "aviso": "Não dá para saber se a mensagem foi gravada: a resposta não chegou. Leia de novo antes de mandar outra vez.",
+        "aoLer": "A mensagem não foi gravada. O texto continua na caixa.",
+        "caixa": "Chegou o papel."
+      },
+      {
+        "gravacoes": 1,
+        "duvida": true,
+        "aviso": "Não dá para saber se a mensagem foi gravada: a resposta não chegou. Leia de novo antes de mandar outra vez.",
+        "aoLer": "A mensagem foi gravada.",
+        "caixa": ""
+      },
+      {
+        "gravacoes": 1,
+        "duvida": false,
+        "aviso": "Conversa arquivada: ninguém escreve. Nada foi enviado.",
+        "aoLer": "Conversa arquivada: ninguém escreve. Nada foi enviado.",
+        "caixa": "Chegou o papel."
+      },
+      {
+        "gravacoes": 1,
+        "duvida": false,
+        "aviso": "O seu papel não alcança as Mensagens. Peça o acesso a quem administra. Nada foi enviado.",
+        "aoLer": "O seu papel não alcança as Mensagens. Peça o acesso a quem administra. Nada foi enviado.",
+        "caixa": "Chegou o papel."
+      },
+      {
+        "gravacoes": 1,
+        "duvida": false,
+        "aviso": "Muitas mensagens em pouco tempo. Espere um minuto e mande de novo. Nada foi enviado.",
+        "aoLer": "Muitas mensagens em pouco tempo. Espere um minuto e mande de novo. Nada foi enviado.",
+        "caixa": "Chegou o papel."
+      }
+    ]
+  },
+  "mac": "fora"
+}
