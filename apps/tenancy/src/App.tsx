@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
-import { LeituraDoAgora } from "@novasce/agora";
+import { LeituraDoAgora, Respostas } from "@novasce/agora";
 import { Atualizacao, CONFERIR_A_CADA_MS, faixaDe } from "@novasce/atualizar";
 import { CartoesAbertos, LeituraDoQuadro } from "@novasce/quadro";
 import { LeituraDoRelatorio } from "@novasce/relatorio";
@@ -78,6 +78,25 @@ export function App(p: {
   const leitura = useMemo(() => new LeituraDoAgora((rota, linha) => conta.pedir("GET", rota, undefined, linha), () => bancada.agora()), [conta, bancada]);
   const quadro = useMemo(() => new LeituraDoQuadro((rota, linha) => conta.pedir("GET", rota, undefined, linha), () => bancada.agora()), [conta, bancada]);
   const abertos = useMemo(() => new CartoesAbertos((...a) => conta.pedir(...a), () => bancada.agora(), () => void quadro.reler()), [conta, bancada, quadro]);
+  // As respostas dadas no Agora: moram aqui para a que espera sair não depender da página aberta.
+  const respostas = useMemo(
+    () =>
+      new Respostas(
+        (...a) => conta.pedir(...a),
+        (f, ms) => {
+          const t = setTimeout(f, ms);
+          return () => clearTimeout(t);
+        },
+        (texto, erro) => bancada.recado(texto, erro),
+        (chave, respondida) => {
+          if (respondida) leitura.respondeu(chave);
+          const { eu } = conta.ver();
+          if (eu) void leitura.ler(eu);
+          if (chave.startsWith("aceite:")) void quadro.reler();
+        },
+      ),
+    [conta, bancada, leitura, quadro],
+  );
   const mensagens = useMensagens(conta, bancada);
   const relatorio = useMemo(() => new LeituraDoRelatorio(p.mao.registros, () => bancada.agora()), [p.mao, bancada]);
   const [noQuadro, setNoQuadro] = useState<LugarNoQuadro>({ aba: "cartoes", cartao: null });
@@ -165,6 +184,7 @@ export function App(p: {
     if (quem === null) leitura.limpar();
     setPassada(null);
   }, [quem, daConta.escolha, leitura]);
+  useEffect(() => respostas.limpar(), [quem, respostas]);
   // O Quadro também: outra pessoa não herda cartão, filtro nem rascunho.
   useEffect(() => {
     quadro.so(quem);
@@ -274,6 +294,11 @@ export function App(p: {
     saindo.current = true;
     setSair(null);
     setNaoGravou(null);
+    // A resposta que esperava o Desfazer sai agora; se o Tenancy não confirmar, a janela fica e diz.
+    if (!(await respostas.despejar())) {
+      saindo.current = false;
+      return;
+    }
     // As notas vêm antes: se alguma não gravou, nenhuma sessão fecha até a pessoa escolher.
     if (!semAsNotas) {
       try {
@@ -421,6 +446,7 @@ export function App(p: {
           <PaginaDoAgora
             conta={conta}
             leitura={leitura}
+            respostas={respostas}
             bancada={bancada}
             telas={telas}
             comSessoes={sessoesVisiveis}

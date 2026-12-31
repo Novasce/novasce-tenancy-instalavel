@@ -17,16 +17,22 @@ import {
   quando,
   resto,
   item,
+  cartoesDoTenancy,
+  chaveDe,
+  itensDoTenancy,
+  LeituraDoAgora,
+  Respostas,
+  type Opcao,
   type TipoDoAgora,
 } from "../src";
-import { decodificarEnvelope } from "@novasce/tenancy";
+import { decodificarEnvelope, type Metodo, type Pessoa, type Resultado } from "@novasce/tenancy";
 import { idsEsperados, lerCasos } from "./ler-casos";
 
 const casos = new Map(lerCasos(import.meta.glob("../../../casos-de-prova/agora/*.json", { eager: true, import: "default" }), "CP-AGO-").map((c) => [c.id, c]));
 const caso = (n: number) => casos.get(`CP-AGO-0${n}`)!;
 
 describe("CP-AGO", () => {
-  it("todos os casos estão aqui", () => expect([...casos.keys()]).toEqual(idsEsperados("CP-AGO-", 5)));
+  it("todos os casos estão aqui", () => expect([...casos.keys()]).toEqual(idsEsperados("CP-AGO-", 7)));
 
   for (const n of [1, 2]) {
     it(`CP-AGO-0${n}: ${caso(n).regra}`, () => {
@@ -66,5 +72,75 @@ describe("CP-AGO", () => {
     const c = caso(5);
     expect(c.entrada.links.map(hostDoLink)).toEqual(c.esperado.hosts);
     expect(enderecoSemSegredo(c.entrada.links[0])).toBe(c.esperado.semSegredo);
+  });
+
+  it(`CP-AGO-06: ${caso(6).regra}`, async () => {
+    const c = caso(6);
+    const l = new LeituraDoAgora(async (rota): Promise<Resultado> => {
+      const corpo = c.entrada.respostas[rota.split("?")[0]];
+      return corpo ? { tipo: "ok", status: 200, corpo } : { tipo: "http", status: 404, mensagem: "" };
+    });
+    const eu: Pessoa = { nome: "Lia Pereira", email: "lia@exemplo.invalid", ...c.entrada.eu };
+    await l.ler(eu);
+    const itens = itensDoTenancy(l.ver(), eu).filter((i) => i.tipo !== "review");
+    expect(itens.map((i) => ({ id: i.id, titulo: i.titulo, apoio: i.apoio, respostas: i.respostas.map((r) => r.rotulo), rota: i.leva.tipo === "web" ? i.leva.rota : null }))).toEqual(c.esperado.itens);
+    expect(cartoesDoTenancy(l.ver(), eu).map((i) => ({ id: i.id, respostas: i.respostas.map((r) => r.rotulo) }))).toEqual(c.esperado.cartoes);
+    expect(JSON.stringify(itens)).not.toContain("Texto que não aparece");
+  });
+
+  it(`CP-AGO-07: ${caso(7).regra}`, async () => {
+    const c = caso(7);
+    const opcoes: Record<string, Opcao> = {
+      folga: { rotulo: "Aprovar", vai: "Aprova", feito: "A folga de Rui Prado foi aprovada.", resposta: { tipo: "folga", id: "f1", aprovar: true, de: "2027-01-07", ate: "2027-01-08" } },
+      enquete: { rotulo: "Na sede", vai: "Responde “Na sede”", feito: "Enquete respondida: Na sede.", resposta: { tipo: "enquete", id: "e1", pergunta: "q1", opcao: "o1", rotulo: "Na sede" } },
+      aceite: { rotulo: "Aceitar", vai: "Aceita", feito: "Entrega aceita: Página de contato.", resposta: { tipo: "aceite", id: "a", enviadaEm: "2027-01-05T10:00:00.000Z" } },
+    };
+    const como = (tipo: string, e: string): Resultado => {
+      const ok = (data: unknown): Resultado => ({ tipo: "ok", status: 200, corpo: JSON.stringify({ data, message: "ok" }) });
+      if (e === "rede") return { tipo: "rede", detalhe: "x" };
+      if (tipo === "folga") return ok({ ausencia: { status: e, startsOn: "2027-01-07T00:00:00.000Z", endsOn: "2027-01-08T00:00:00.000Z" }, podeDecidir: e === "PENDENTE" });
+      if (tipo === "enquete") {
+        const minha = /^o\d$/.test(e) ? { answers: { q1: e } } : null;
+        return ok({ canAnswer: e !== "fechada", myAnswer: minha, config: { questions: [{ id: "q1", kind: "single", title: "Onde vai ser?", options: [{ id: "o1", label: "Na sede" }, { id: "o2", label: "Na praia" }] }], context: [] } });
+      }
+      const nova = e === "outra entrega";
+      return ok({ id: "a", kind: "TAREFA", status: nova ? "REVIEW" : e, archived: false, sourceKey: null, reviewSentAt: nova ? "2027-01-05T11:30:00.000Z" : "2027-01-05T10:00:00.000Z" });
+    };
+    const saiu = [];
+    for (const cena of c.entrada.cenas) {
+      const gravacoes: [Metodo, string][] = [];
+      const avisos: string[] = [];
+      const sairam: string[] = [];
+      let marcado: { f: () => void; ms: number } | null = null;
+      const r = new Respostas(
+        async (metodo, rota) => {
+          if (metodo === "GET") return como(cena.resposta, gravacoes.length ? cena.depois : cena.antes);
+          gravacoes.push([metodo, rota]);
+          if (cena.aoGravar === "rede") return { tipo: "rede", detalhe: "x" };
+          if (cena.aoGravar === 403) return { tipo: "sem-acesso" };
+          return cena.aoGravar === 200 ? { tipo: "ok", status: 200, corpo: "{}" } : { tipo: "http", status: cena.aoGravar, mensagem: "Recusado pelo Tenancy" };
+        },
+        (f, ms) => ((marcado = { f, ms }), () => (marcado = null)),
+        (t) => avisos.push(t),
+        (chave, respondida) => respondida && sairam.push(chave),
+      );
+      const chave = chaveDe(opcoes[cena.resposta].resposta);
+      const assentar = async () => {
+        for (let i = 0; i < 20; i++) await Promise.resolve();
+      };
+      r.responder(opcoes[cena.resposta]);
+      expect([marcado!.ms, r.ver().get(chave)?.fase, gravacoes.length]).toEqual([c.entrada.esperaMs, "espera", 0]);
+      if (cena.desfazAntes) r.desfazer(chave);
+      (marcado as { f: () => void } | null)?.f();
+      await assentar();
+      const [fase, aviso] = [r.ver().get(chave)?.fase ?? null, avisos.at(-1) ?? null];
+      let aoLerDeNovo: string | null = null;
+      if (fase === "duvida") {
+        await r.lerDeNovo(chave);
+        aoLerDeNovo = avisos.at(-1)!;
+      }
+      saiu.push({ gravacoes: gravacoes.length, fase, aviso, aoLerDeNovo, saiDaLista: sairam.length > 0 });
+    }
+    expect(saiu).toEqual(c.esperado.cenas);
   });
 });
