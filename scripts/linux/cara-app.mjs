@@ -20,7 +20,7 @@ mkdirSync(join(casa, "Brain"), { recursive: true });
 
 const parte = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
 const chave = `${parte({ alg: "none" })}.${parte({ sub: "p-lia", exp: Math.floor(Date.now() / 1000) + 3600 })}.prova`;
-const linhas = [{ id: "l-1", slug: "ATELIE", kind: "CASA", nome: "Ateliê", markKey: "atelie", papel: "ADMIN" }];
+const linhas = [{ id: "l-1", slug: "ATELIE", kind: "CASA", nome: "Ateliê", markKey: "atelie", papel: "ADMIN" }, { id: "l-2", slug: "LOJA", kind: "LINHA", nome: "Loja", markKey: "loja", papel: "SOCIO" }];
 const cartao = (id, title) => ({ id, title, kind: "FEATURE", status: "REVIEW", archived: false, product: { line: { slug: "ATELIE" } } });
 const RESPOSTAS = {
   "/auth/login": { token: chave },
@@ -117,7 +117,17 @@ try {
   passa("as páginas de hoje abrem na janela nova", true);
   await ate("a lista do Agora", () => ha("[data-item=review-ATELIE]"));
   await espera(1500);
+  const conta = await js(`return [document.querySelector("[data-regiao=contador-agora]").textContent, String(document.querySelectorAll("[data-item]").length)];`);
+  passa("o número ao lado de Agora conta o que a tela conta", conta[0] === conta[1] && conta[0] !== "0", conta.join(" e "));
   await foto("1-agora-novo");
+  const escolher = (slug) => js(`const s = document.querySelector("select[aria-label=Linha]"); s.value = arguments[0]; s.dispatchEvent(new Event("change", { bubbles: true }));`, slug);
+  await escolher("LOJA");
+  await ate("a linha sem cartão", () => js(`return document.querySelector(".cn-sem-cartao")?.textContent === "Nenhum cartão nesta linha. Fora de Loja, 2 esperam você: Ateliê 2.";`));
+  passa("a linha sem cartão diz onde eles estão", true);
+  await js(`document.querySelector(".cn-cartoes").scrollIntoView();`);
+  await foto("2-linha-sem-cartao");
+  await escolher(await js(`return document.querySelector("select[aria-label=Linha] option").value;`));
+  await ate("os cartões de volta", () => js(`return document.querySelectorAll("[data-cartao]").length === 2;`));
   const desenho = () => js(`return document.querySelector(".cn-frequencia").toDataURL();`);
   const parado = await desenho();
   await espera(700);
