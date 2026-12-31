@@ -1,0 +1,338 @@
+/* O Agora da cara nova. O que muda de conteúdo tem altura fixa; o que varia fica no fim. */
+.cn-agora {
+  height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 26px 24px 72px;
+  scrollbar-gutter: stable;
+}
+
+.cn-miolo {
+  max-width: var(--cn-miolo);
+  margin: 0 auto;
+}
+
+.cn-agora ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cn-topo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 20px;
+  height: 78px;
+}
+
+.cn-topo h1 {
+  display: grid;
+  grid-template-rows: 39px 39px;
+  min-width: 0;
+  margin: 0;
+  font: 400 var(--cn-titulo) var(--cn-letra);
+  letter-spacing: -0.035em;
+}
+
+.cn-segunda {
+  color: var(--cn-chumbo);
+}
+
+.cn-acoes {
+  display: flex;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.cn-aviso {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 14px;
+  height: 32px;
+  margin-top: 6px;
+  color: var(--cn-fraco);
+  font: 400 var(--cn-apoio) var(--cn-letra);
+}
+
+.cn-aviso .ligacao {
+  grid-column: 3;
+}
+
+.cn-aviso select {
+  grid-column: 2;
+  width: 160px;
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--cn-raio-item);
+  background: var(--cn-branco);
+  box-shadow: inset 0 0 0 1px var(--cn-fio);
+  color: var(--cn-preto);
+  font: inherit;
+}
+
+.cn-aviso select:hover {
+  box-shadow: inset 0 0 0 1px var(--cn-verde);
+}
+
+.cn-agora :is(.cn-assunto, .cn-apoio, .cn-da-linha, .cn-situacao, .cn-fora, .ligacao) {
+  font: 400 var(--cn-apoio) var(--cn-letra);
+}
+
+.cn-agora :is(.cn-assunto, .cn-da-linha, .cn-fora) {
+  color: var(--cn-fraco);
+}
+
+.cn-apoio {
+  color: var(--cn-chumbo);
+}
+
+.cn-textos {
+  display: grid;
+  grid-template-rows: 23px 20px;
+  min-width: 0;
+}
+
+.cn-dia {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px;
+  height: 78px;
+  margin-top: 10px;
+}
+
+.cn-dia > section {
+  display: grid;
+  grid-template: 20px 45px / minmax(0, 1fr) auto;
+  align-content: center;
+  align-items: center;
+  gap: 0 12px;
+  min-width: 0;
+  border-top: 1px solid var(--cn-fio);
+  border-bottom: 1px solid var(--cn-fio);
+}
+
+.cn-dia > section > .cn-assunto {
+  grid-column: 1;
+}
+
+.cn-dia > section > .cn-textos {
+  grid-area: 2 / 1;
+}
+
+.cn-dia > section > button {
+  grid-area: 1 / 2 / 3 / 3;
+}
+
+/* Os fios: o nome à esquerda, o estado à direita, e a frequência inteira no meio, num desenho só. */
+.cn-fios {
+  position: relative;
+  margin-top: 20px;
+}
+
+.cn-fios button {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr);
+  align-items: center;
+  width: 100%;
+  height: 25px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  text-align: left;
+}
+
+.cn-fios button:hover {
+  color: var(--cn-verde);
+}
+
+.cn-fios .cn-situacao {
+  justify-self: end;
+}
+
+.cn-frequencia {
+  position: absolute;
+  top: 0;
+  left: 204px;
+  display: block;
+  width: calc(100% - 204px - 118px);
+  pointer-events: none;
+}
+
+.cn-um-fio .cn-frequencia {
+  position: static;
+  width: 100%;
+}
+
+/* O ponto antes do estado tem o lugar dele em todas as linhas: só a cor aparece. */
+.cn-situacao {
+  color: var(--cn-fraco);
+  white-space: nowrap;
+}
+
+.cn-situacao::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 7px;
+  border-radius: 50%;
+  vertical-align: 1px;
+}
+
+.cn-situacao:is([data-estado="pediu-permissao"], [data-estado="terminou"]) {
+  color: var(--cn-verde);
+}
+
+.cn-situacao[data-estado="pediu-permissao"]::before {
+  background: var(--cn-verde);
+}
+
+.cn-situacao[data-estado="terminou"]::before {
+  box-shadow: inset 0 0 0 1.5px var(--cn-verde);
+}
+
+.cn-situacao[data-estado="sem-resposta"] {
+  color: var(--cn-preto);
+}
+
+.cn-espera {
+  margin-top: 20px;
+}
+
+.cn-espera > h2 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  height: 32px;
+  font: 400 var(--cn-texto) var(--cn-letra);
+}
+
+.cn-lista-do-dia {
+  min-height: calc(5 * var(--cn-linha) + 1px);
+  border-top: 1px solid var(--cn-fio);
+}
+
+.cn-linha {
+  display: grid;
+  grid-template-columns: 78px minmax(0, 1fr) 100px 172px;
+  align-items: center;
+  gap: 0 14px;
+  height: var(--cn-linha);
+  border-bottom: 1px solid var(--cn-fio);
+}
+
+.cn-linha > button {
+  justify-self: end;
+}
+
+.cn-da-linha {
+  text-align: right;
+}
+
+.cn-fora {
+  height: 20px;
+  margin-top: 8px;
+}
+
+.cn-esqueleto span {
+  display: block;
+  height: var(--cn-linha);
+  border-bottom: 1px solid var(--cn-fio);
+  background: linear-gradient(var(--cn-passa), var(--cn-passa)) 92px 50% / 46% 14px no-repeat;
+}
+
+.cn-lista-do-dia .estado-da-tela {
+  height: calc(5 * var(--cn-linha));
+  grid-template-rows: 32px 24px 48px 32px;
+}
+
+/* A frequência já diz que está lendo: a marca do estado fica parada. */
+.cn-lista-do-dia .estado-marca {
+  animation: none !important;
+}
+
+.cn-parte {
+  margin: 28px 0 0;
+  height: 32px;
+  font: 400 var(--cn-apoio) var(--cn-letra);
+  line-height: 32px;
+  color: var(--cn-fraco);
+}
+
+.cn-grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 14px;
+}
+
+.cn-cartao {
+  display: grid;
+  grid-template: 24px minmax(0, 1fr) var(--cn-botao) / minmax(0, 1fr) auto;
+  gap: 8px 10px;
+  align-items: center;
+  height: 142px;
+  padding: 12px 14px;
+  border: 1px solid var(--cn-fio);
+  border-radius: var(--cn-raio);
+}
+
+.cn-cartao > :is(.cn-situacao, button) {
+  justify-self: end;
+}
+
+/* "Abrir" e "Responder" ocupam o mesmo lugar. */
+.cn-cartao > button {
+  width: 96px;
+}
+
+.cn-cartao > p {
+  grid-column: 1 / 3;
+  align-self: start;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--cn-chumbo);
+  font: 400 var(--cn-apoio) var(--cn-letra);
+  overflow-wrap: anywhere;
+}
+
+.cn-cartoes > ul {
+  border-top: 1px solid var(--cn-fio);
+}
+
+.cn-cartoes .cn-linha {
+  grid-template-columns: minmax(0, 1fr) 100px 172px;
+}
+
+.cn-cartoes .cn-assunto {
+  display: none;
+}
+
+.cn-sem-cartao {
+  padding: 14px 0;
+  border-top: 1px solid var(--cn-fio);
+  color: var(--cn-chumbo);
+}
+
+/* Uma por vez e Fechar o dia abrem por cima do Agora, com o mesmo desenho por dentro. */
+.janela[data-cara="nova"] .agora-fundo :is(.uma, .fecho) {
+  border-radius: var(--cn-raio);
+  box-shadow: 0 0 0 1px var(--cn-fio), 0 14px 34px -10px rgb(6 8 8 / 0.16);
+}
+
+.janela[data-cara="nova"] .agora-fundo .uma-titulo {
+  font: 400 22px/30px var(--cn-letra);
+  letter-spacing: -0.03em;
+}
+
+.janela[data-cara="nova"] .agora-fundo :is(.fecho-linha .explica, .fecho-lista h2, .rotulo-de-campo) {
+  font-size: 13px;
+}
+
+.janela[data-cara="nova"] .agora-fundo .rotulo-de-campo {
+  letter-spacing: 0;
+  text-transform: none;
+}

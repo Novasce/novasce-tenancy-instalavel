@@ -84,6 +84,23 @@ export function dasEntregas(entregas: Entrega[], o: Leitura): ItemDoAgora[] {
   });
 }
 
+/** As mesmas entregas, um cartão por linha. */
+export function cadaEntrega(entregas: Entrega[], o: Leitura): ItemDoAgora[] {
+  return entregas.map((e) =>
+    item({
+      id: `entrega-${e.id}`,
+      tipo: "review",
+      linha: e.linha ?? o.casa,
+      titulo: e.titulo,
+      apoio: "Na Review, espera o seu aceite.",
+      verbo: "Abrir o cartão",
+      leva: { tipo: "web", rota: `/tarefas/${encodeURIComponent(e.id)}` },
+      esperaConexao: o.semConexao,
+      vistoEm: o.vistoEm,
+    }),
+  );
+}
+
 export function dasDevolvidas(devolvidas: Devolvida[], o: Leitura): ItemDoAgora[] {
   return devolvidas.map((d) =>
     item({

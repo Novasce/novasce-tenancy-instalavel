@@ -2,47 +2,17 @@
 // do web que resolve, ou a sessão deste computador. Todo lugar que muda de conteúdo
 // tem altura reservada: carregar, falhar e voltar não movem nada.
 import { useEffect, useReducer, useState, useSyncExternalStore } from "react";
-import {
-  agrupar,
-  casaDe,
-  desatualizado,
-  estadoDaLista,
-  falhaDoGoogle,
-  foraDaLinha,
-  fraseDoResto,
-  FUSO_DA_CASA,
-  hojeNaAgenda,
-  hora,
-  itensDoTenancy,
-  LIMITE_DA_LISTA,
-  onde,
-  porEtapa,
-  primario,
-  proximo,
-  quando,
-  reais,
-  resto,
-  ROTULO_DA_ETAPA,
-  semProximo,
-  titulo,
-  toque,
-  UmaPorVez,
-  veDinheiro,
-  visiveis,
-  vistoAs,
-  type EstadoDaLista,
-  type ItemDoAgora,
-  type LeituraDoAgora,
-  type Lido,
-} from "@novasce/agora";
-import { seletorAparece, TODAS, type Conta, type EstadoDaConta } from "@novasce/tenancy";
+import { agrupar, estadoDaLista, foraDaLinha, itensDoTenancy, LIMITE_DA_LISTA, porEtapa, primario, ROTULO_DA_ETAPA, titulo, UmaPorVez, visiveis, type EstadoDaLista, type ItemDoAgora, type LeituraDoAgora } from "@novasce/agora";
+import { seletorAparece, TODAS, type Conta } from "@novasce/tenancy";
 import type { Bancada } from "../bancada/bancada";
 import type { Telas } from "../bancada/telas";
 import { useBancada } from "../casca/usar";
-import { EstadoDaTela, type EstadoDaTelaId } from "../casca/estado";
+import { EstadoDaTela } from "../casca/estado";
 import { useConta } from "../conta/usar";
 import { itensDaqui } from "./daqui";
 import { FecharODia } from "./fechar";
+import { AgoraNovo } from "./nova";
+import { avisoDaLeitura, celulasDoDia, dataPorExtenso, TITULO, VAZIOS, type Partes } from "./partes";
 import { TelaUmaPorVez, type Passada } from "./uma";
 
 const LER_DE_NOVO_MS = 5 * 60_000;
@@ -63,6 +33,8 @@ export function PaginaDoAgora(p: {
   irParaSessao: (id: string) => void;
   entrar: () => void;
   semRelogio?: boolean;
+  /** A cara nova: as mesmas leituras e os mesmos botões, noutro desenho. */
+  nova?: boolean;
 }) {
   const conta = useConta(p.conta);
   const lido = useSyncExternalStore(p.leitura.ouvir, p.leitura.ver);
@@ -130,6 +102,33 @@ export function PaginaDoAgora(p: {
     return <FecharODia bancada={p.bancada} telas={p.telas} semWeb={semWeb} abrirNoWeb={() => void abrirNoWeb("/meu-dia?fechar=1")} sair={() => setFechando(false)} />;
   }
 
+  const comecarPassada = () => p.mudarPassada({ uma: new UmaPorVez(itens), comecou: p.bancada.agora(), acabou: null });
+  const doDia: Partes = { lido, conta, agora, semWeb, abrirLink: (url) => void abrir(url), abrirNoWeb: (rota) => void abrirNoWeb(rota) };
+  if (p.nova) {
+    return (
+      <AgoraNovo
+        estado={daLista}
+        itens={itens}
+        todos={todos}
+        sessoes={p.comSessoes ? p.bancada.sessoes() : null}
+        lido={lido}
+        conta={conta}
+        agora={agora}
+        semEndereco={base === null}
+        dia={doDia}
+        nomeDaLinha={nomeDaLinha}
+        pode={pode}
+        levar={(i) => void levar(i)}
+        irParaSessao={p.irParaSessao}
+        escolher={(l) => p.conta.escolher(l)}
+        ler={ler}
+        entrar={p.entrar}
+        umaPorVez={comecarPassada}
+        fecharODia={() => setFechando(true)}
+      />
+    );
+  }
+
   const cheio = primario(itens.filter((i) => pode(i) === null));
   const linha = (i: ItemDoAgora) => {
     const impede = pode(i);
@@ -173,7 +172,7 @@ export function PaginaDoAgora(p: {
               ))}
             </select>
           ) : null}
-          <button type="button" className="secundario" data-regiao="agora-uma" disabled={!itens.length} onClick={() => p.mudarPassada({ uma: new UmaPorVez(itens), comecou: p.bancada.agora(), acabou: null })}>
+          <button type="button" className="secundario" data-regiao="agora-uma" disabled={!itens.length} onClick={comecarPassada}>
             Uma por vez
           </button>
           <button type="button" className="secundario" data-regiao="agora-fechar" onClick={() => setFechando(true)}>
@@ -188,7 +187,7 @@ export function PaginaDoAgora(p: {
         </button>
       </div>
       <div className="agora-dia" data-regiao="agora-dia">
-        <Dia lido={lido} conta={conta} agora={agora} abrirLink={(url) => void abrir(url)} semWeb={semWeb} abrirNoWeb={(rota) => void abrirNoWeb(rota)} />
+        <Dia {...doDia} />
       </div>
       <div className="agora-lista" data-regiao="agora-lista" data-rolagem="agora" aria-busy={daLista === "carregando"}>
         {daLista === "lista" ? (
@@ -222,58 +221,19 @@ export function PaginaDoAgora(p: {
   );
 }
 
-const TITULO: Partial<Record<EstadoDaLista | "fora", string>> = {
-  carregando: "Lendo o seu dia",
-  fora: "Agora",
-  "sem-rede": "Sem conexão",
-  erro: "O Tenancy não respondeu",
-  "sem-permissao": "Agora",
-};
-
-const VAZIOS: Record<Exclude<EstadoDaLista, "lista" | "carregando"> | "fora", { estado: EstadoDaTelaId; titulo: string; texto: string }> = {
-  vazio: { estado: "vazio", titulo: "Tudo em dia", texto: "Quando algo precisar de você, aparece aqui." },
-  "sem-rede": { estado: "offline", titulo: "Não dá para saber o que espera você", texto: "O Tenancy não foi alcançado. Confira a internet; a leitura volta sozinha com a conexão." },
-  erro: { estado: "erro", titulo: "Não dá para saber o que espera você", texto: "A leitura falhou ou veio fora do formato. Tente de novo daqui a pouco." },
-  "sem-permissao": { estado: "sem-permissao", titulo: "O Hoje não está liberado para a sua conta", texto: "Peça a quem administra o acesso ao Hoje no Tenancy web." },
-  fora: { estado: "sem-permissao", titulo: "Entre para ver o que espera você", texto: "É a mesma conta do Tenancy web." },
-};
-
-function dataPorExtenso(ms: number): string {
-  const d = new Intl.DateTimeFormat("pt-BR", { timeZone: FUSO_DA_CASA, weekday: "long", day: "numeric", month: "long" }).format(ms);
-  return d[0].toUpperCase() + d.slice(1);
-}
-
 /** Uma linha só, sempre no lugar: o que falhou, ou a hora da leitura. */
-function Aviso(p: { lido: Lido; conta: EstadoDaConta; agora: number; semWeb: boolean }) {
-  const velho = p.conta.eu ? desatualizado(p.lido) : null;
-  const texto = velho
-    ? `${velho.motivo === "rede" ? "Sem conexão." : "Parte da leitura falhou."}${velho.desde === null ? "" : ` O que aparece foi visto ${vistoAs(velho.desde, p.agora)}.`}`
-    : p.semWeb
-      ? "Falta o endereço do Tenancy web neste computador: os botões que levam a ele ficam apagados."
-      : p.lido.hoje.lidoEm === null
-        ? ""
-        : `Visto ${vistoAs(p.lido.hoje.lidoEm, p.agora)}.`;
+function Aviso(p: Parameters<typeof avisoDaLeitura>[0]) {
+  const { texto, alerta } = avisoDaLeitura(p);
   return (
-    <span className={velho || p.semWeb ? "uma-linha alerta-texto" : "uma-linha explica"} role="status" title={texto}>
+    <span className={alerta ? "uma-linha alerta-texto" : "uma-linha explica"} role="status" title={texto}>
       {texto}
     </span>
   );
 }
 
-interface Celula {
-  rotulo: string;
-  forte: string;
-  apoio: string;
-  dica?: string;
-  acao?: { rotulo: string; nome: string; fazer: (() => void) | null };
-}
-
-/** A agenda e, para quem cuida do dinheiro da casa, a semana; para os outros, o resto do dia. As duas caixas não mudam de tamanho. */
-function Dia(p: { lido: Lido; conta: EstadoDaConta; agora: number; abrirLink: (url: string) => void; semWeb: string | null; abrirNoWeb: (rota: string) => void }) {
-  const { eu } = p.conta;
-  const [agenda, depois] = daAgenda(p);
-  const caixas = [agenda, eu && veDinheiro(eu) ? daSemana(p) : depois];
-  return caixas.map((c, n) => (
+/** As duas caixas não mudam de tamanho. */
+function Dia(p: Partes) {
+  return celulasDoDia(p).map((c, n) => (
     <section key={n} className="agora-caixa" data-regiao={n ? "agora-caixa-2" : "agora-caixa-1"} aria-label={c.rotulo}>
       <span className="agora-textos">
         <span className="rotulo-de-campo">{c.rotulo.toUpperCase()}</span>
@@ -291,55 +251,4 @@ function Dia(p: { lido: Lido; conta: EstadoDaConta; agora: number; abrirLink: (u
       ) : null}
     </section>
   ));
-}
-
-type Partes = Parameters<typeof Dia>[0];
-
-const naoLeu = (estado: string, oque: string) =>
-  estado === "carregando" ? { forte: "Lendo…", apoio: "" } : estado === "sem-acesso" ? { forte: `Sem acesso ${oque}`, apoio: "Peça a quem administra." } : { forte: "Sem leitura agora", apoio: "O Tenancy não respondeu." };
-
-function daAgenda(p: Partes): [Celula, Celula] {
-  const f = p.lido.agenda;
-  const vazio: Celula = { rotulo: "Depois", forte: "", apoio: "" };
-  if (!p.conta.eu && p.conta.fase === "fora") return [{ rotulo: "Agenda", forte: "Entre para ver a sua agenda", apoio: "" }, vazio];
-  if (!f.valor) return [{ rotulo: "Agenda", ...naoLeu(p.conta.eu ? f.estado : "carregando", "à agenda") }, vazio];
-  const a = f.valor;
-  const hoje = hojeNaAgenda(a, p.agora);
-  if (!hoje) return [{ rotulo: "Agenda", forte: "Sem leitura de hoje", apoio: "A próxima leitura traz o dia." }, vazio];
-  const prox = proximo(hoje.itens, p.agora);
-  const depois = fraseDoResto(resto(hoje.itens, prox, p.agora), hoje.feriado, a.fuso);
-  const falha = falhaDoGoogle(a.google, a.fuso);
-  const web = p.semWeb === null ? p.abrirNoWeb : null;
-  const naConta = () => web?.("/minha-conta#agenda");
-  const abre = prox ? toque(prox) : null;
-  const acao: Celula["acao"] = abre
-    ? { rotulo: "Abrir", nome: `Abrir ${prox!.titulo}`, fazer: abre.tipo === "link" ? () => p.abrirLink(abre.url) : web ? () => web(abre.rota) : null }
-    : falha?.pedeTroca || a.google.estado === "sem"
-      ? { rotulo: "Minha conta", nome: "Ligar a agenda do Google em Minha conta", fazer: web ? naConta : null }
-      : undefined;
-  return [
-    {
-      rotulo: "Agenda",
-      forte: prox ? `${hora(prox.inicio, a.fuso)} ${prox.titulo}, ${quando(prox, p.agora)}` : semProximo(hoje.itens),
-      apoio: falha?.curta ?? (prox && onde(prox) ? onde(prox) : depois ? `Depois: ${depois}` : a.google.estado === "sem" ? "A agenda do Google não está ligada." : ""),
-      dica: falha?.inteira ?? (depois ? `Depois: ${depois}` : undefined),
-      acao,
-    },
-    { rotulo: "Depois", forte: depois || "Nada mais hoje", apoio: "" },
-  ];
-}
-
-function daSemana(p: Partes): Celula {
-  const { eu, linhas, escolha } = p.conta;
-  const casa = casaDe(eu!);
-  if (escolha !== TODAS && escolha !== casa) return { rotulo: "Semana", forte: `O dinheiro da semana é de ${linhas.find((l) => l.slug === casa)?.nome ?? "outra linha"}`, apoio: "Escolha essa linha ou todas para ver." };
-  const s = p.lido.semana.valor;
-  if (!s) return { rotulo: "Semana", ...naoLeu(p.lido.semana.estado, "ao dinheiro da semana") };
-  const web = p.semWeb === null ? p.abrirNoWeb : null;
-  return {
-    rotulo: "Semana",
-    forte: `Entra ${reais(s.entra)}, sai ${reais(s.sai)}`,
-    apoio: `De ${s.periodo}, termina em ${reais(s.saldoFim)}${s.semPontoZero ? ", saldo estimado" : ""}${s.vencidos ? `, ${s.vencidos === 1 ? "1 vencido" : `${s.vencidos} vencidos`}` : ""}`,
-    acao: { rotulo: "Abrir", nome: "Abrir a Semana", fazer: web ? () => web("/financeiro/semana") : null },
-  };
 }

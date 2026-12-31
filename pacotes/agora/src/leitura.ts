@@ -4,7 +4,7 @@ import { decodificarEnvelope, TODAS, type Pessoa, type Resultado } from "@novasc
 import { lerAgenda, type Agenda } from "./agenda";
 import type { ItemDoAgora } from "./agora";
 import { doHoje, lerHoje, type Hoje } from "./hoje";
-import { aceitaEntregas, dasDevolvidas, dasEntregas, lerDevolvidas, lerEntregas, type Devolvida, type Entrega } from "./review";
+import { aceitaEntregas, cadaEntrega, dasDevolvidas, dasEntregas, lerDevolvidas, lerEntregas, type Devolvida, type Entrega } from "./review";
 import { casaDe, lerSemana, veDinheiro, type Semana } from "./semana";
 
 export type EstadoDaFonte = "carregando" | "ok" | "rede" | "sem-acesso" | "erro" | "nao-pede";
@@ -115,6 +115,12 @@ export function itensDoTenancy(l: Lido, eu: Pessoa): ItemDoAgora[] {
     ...(l.entregas.valor ? dasEntregas(l.entregas.valor, o(l.entregas)) : []),
     ...(l.devolvidas.valor ? dasDevolvidas(l.devolvidas.valor, o(l.devolvidas)) : []),
   ];
+}
+
+/** Os cartões que já vieram nessas mesmas leituras, um a um: os que voltaram para a pessoa e os que ela aceita. */
+export function cartoesDoTenancy(l: Lido, eu: Pessoa): ItemDoAgora[] {
+  const o = (f: Fonte<unknown>) => ({ casa: casaDe(eu), vistoEm: f.lidoEm, semConexao: f.estado === "rede" });
+  return [...(l.devolvidas.valor ? dasDevolvidas(l.devolvidas.valor, o(l.devolvidas)) : []), ...(l.entregas.valor ? cadaEntrega(l.entregas.valor, o(l.entregas)) : [])];
 }
 
 export type EstadoDaLista = "carregando" | "lista" | "vazio" | "sem-rede" | "erro" | "sem-permissao";
