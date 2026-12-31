@@ -1,0 +1,158 @@
+/* A cara nova: letras, cores, medidas e movimentos num lugar só. Quem desenha a janela
+   e o Agora novos usa estes nomes e nunca escreve um valor solto. Só existe a versão clara.
+   Tudo aqui depende de data-cara="nova": sem ele, nada muda no app. */
+
+/* As letras são livres (OFL, em public/letras) e só baixam do disco com a cara ligada. */
+@font-face {
+  font-family: "Inter Tight";
+  font-weight: 400;
+  font-display: block;
+  size-adjust: 97%;
+  src: url("/letras/inter-tight-latin.woff2") format("woff2");
+  unicode-range: U+20-7E, U+A0-FF, U+131, U+152-153, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+2002, U+2009, U+200B, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+202F, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2191, U+2193, U+2212;
+}
+
+@font-face {
+  font-family: "Inter Tight";
+  font-weight: 400;
+  font-display: block;
+  size-adjust: 97%;
+  src: url("/letras/inter-tight-latin-ext.woff2") format("woff2");
+  unicode-range: U+100-130, U+132-148, U+14A-151, U+154-1C3, U+1C5-2BA, U+300-301, U+303-304, U+306-308, U+30B-30C, U+323-326, U+1E00-1EFF, U+20A0-20AB, U+20AD-20BF;
+}
+
+@font-face {
+  font-family: "Instrument Serif";
+  font-style: italic;
+  font-weight: 400;
+  font-display: block;
+  src: url("/letras/instrument-serif-latin-italic.woff2") format("woff2");
+}
+
+.janela[data-cara="nova"] {
+  /* As quatro cores da marca. */
+  --cn-branco: #ffffff;
+  --cn-preto: #060808;
+  --cn-chumbo: #3a4245;
+  --cn-verde: #00666c;
+  /* Os cinzas são o chumbo clareado no branco. */
+  --cn-chao: #f9f9f9;
+  --cn-passa: #f2f3f3;
+  --cn-aberto: #ebecec;
+  --cn-fio: #e3e7e7;
+  --cn-fio-forte: #c9cfd0;
+  --cn-fraco: #656c6e;
+  --cn-verde-claro: #e9f2f2;
+  --cn-repouso: #7e888a;
+
+  --cn-letra: "Inter Tight", "Helvetica Neue", Arial, sans-serif;
+  --cn-destaque: "Instrument Serif", Georgia, serif;
+
+  /* Letra e altura de linha: título, texto e apoio. */
+  --cn-titulo: 30px/39px;
+  --cn-texto: 15px/23px;
+  --cn-apoio: 14px/20px;
+
+  --cn-menu: 254px;
+  --cn-faixa: 44px;
+  --cn-folga: 8px;
+  --cn-item: 32px;
+  --cn-botao: 32px;
+  --cn-linha: 62px;
+  --cn-miolo: 1000px;
+  --cn-raio: 14px;
+  --cn-raio-item: 9px;
+
+  --cn-suave: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --cn-troca: 160ms;
+}
+
+/* Com a janela alta, os itens do menu têm a altura do desenho. */
+@media (min-height: 860px) {
+  .janela[data-cara="nova"] {
+    --cn-item: 36px;
+  }
+}
+
+/* Na janela estreita o menu tem a largura da lateral de hoje, para as páginas de hoje caberem. */
+@media (max-width: 1100px) {
+  .janela[data-cara="nova"] {
+    --cn-menu: 228px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .janela[data-cara="nova"] {
+    --cn-troca: 0ms;
+  }
+}
+
+/* O que já existe e aparece dentro da cara nova (a lista de sessões, Uma por vez, Fechar o dia)
+   troca de cor por aqui: os nomes de hoje passam a apontar para os do molde. */
+.janela[data-cara="nova"] :is(.cara, .agora-fundo) {
+  --nv-fundo: var(--cn-passa);
+  --nv-cartao: var(--cn-branco);
+  --nv-folha: var(--cn-branco);
+  --nv-selecao: var(--cn-aberto);
+  --nv-tinta: var(--cn-preto);
+  --nv-tinta-2: var(--cn-chumbo);
+  --nv-cinza: var(--cn-fraco);
+  --nv-sutil: var(--cn-fraco);
+  --nv-linha: var(--cn-fio);
+  --nv-linha-2: var(--cn-fio-forte);
+  --nv-acento: var(--cn-verde);
+  --nv-acento-forte: var(--cn-verde);
+  --nv-suave: var(--cn-verde-claro);
+  --nv-sobre-acento: var(--cn-branco);
+  --nv-alerta: var(--cn-verde);
+  --nv-perigo: var(--cn-preto);
+  --nv-ok: var(--cn-verde);
+  --nv-mono: var(--cn-letra);
+  --nv-raio: var(--cn-raio-item);
+  --nv-raio-cartao: var(--cn-raio);
+  --nv-troca: var(--cn-troca);
+  font: 400 var(--cn-texto) var(--cn-letra);
+  font-variant-numeric: tabular-nums;
+  color: var(--cn-preto);
+}
+
+.janela[data-cara="nova"] :is(.cara, .agora-fundo) :is(h1, h2, h3, strong) {
+  font-weight: 400;
+}
+
+.janela[data-cara="nova"] .cara em {
+  font-family: var(--cn-destaque);
+  font-style: italic;
+  font-size: 1.06em;
+  line-height: 0;
+  letter-spacing: -0.03em;
+}
+
+/* Os botões da cara nova, em pílula, também nas telas que o Agora novo abre por cima dele. */
+.janela[data-cara="nova"] :is(.cara, .agora-fundo) :is(.primario, .secundario) {
+  height: var(--cn-botao);
+  padding: 0 13px;
+  border: 0;
+  border-radius: 16px;
+  white-space: nowrap;
+}
+
+.janela[data-cara="nova"] :is(.cara, .agora-fundo) .secundario {
+  background: var(--cn-branco);
+  box-shadow: inset 0 0 0 1px var(--cn-fio);
+  transition: box-shadow var(--cn-troca) var(--cn-suave);
+}
+
+.janela[data-cara="nova"] :is(.cara, .agora-fundo) .secundario:hover:not(:disabled) {
+  box-shadow: inset 0 0 0 1px var(--cn-verde);
+}
+
+.janela[data-cara="nova"] :is(.cara, .agora-fundo) .primario {
+  background: var(--cn-verde);
+  color: var(--cn-branco);
+  transition: box-shadow var(--cn-troca) var(--cn-suave);
+}
+
+.janela[data-cara="nova"] :is(.cara, .agora-fundo) .primario:hover:not(:disabled) {
+  box-shadow: 0 0 0 3px var(--cn-aberto);
+}

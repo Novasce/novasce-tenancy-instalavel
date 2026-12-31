@@ -1,0 +1,220 @@
+/* A janela da cara nova: o menu no chão claro e a página num cartão branco ao lado.
+   As páginas que ainda não mudaram abrem no mesmo cartão, inteiras e com as cores de hoje. */
+.janela[data-cara="nova"] {
+  grid-template: var(--cn-faixa) minmax(0, 1fr) / var(--cn-menu) minmax(0, 1fr);
+  background: var(--cn-chao);
+}
+
+.janela[data-cara="nova"] > .conteudo {
+  grid-area: 2 / 2;
+  margin: 0 var(--cn-folga) var(--cn-folga) 0;
+  border: 1px solid var(--cn-fio);
+  border-radius: var(--cn-raio);
+  background: var(--nv-fundo);
+}
+
+.janela[data-cara="nova"] > .conteudo.clara {
+  background: var(--cn-branco);
+}
+
+.cn-faixa {
+  grid-area: 1 / 2;
+  padding: 0 14px;
+  line-height: var(--cn-faixa) !important;
+}
+
+/* Na janela estreita, os três botões da sessão cabem: sai o que a dica e a lista já dizem. */
+@media (max-width: 1100px) {
+  .janela[data-cara="nova"] .cabeca-da-sessao {
+    gap: 6px;
+    padding: 0 12px;
+  }
+
+  .janela[data-cara="nova"] .cabeca-da-sessao .programa {
+    display: none;
+  }
+}
+
+/* Os avisos do pé continuam por cima da página, agora dentro do cartão. */
+.janela[data-cara="nova"] > .pe-da-janela {
+  left: var(--cn-menu);
+  right: var(--cn-folga);
+  bottom: var(--cn-folga);
+  border-radius: 0 0 var(--cn-raio) var(--cn-raio);
+  overflow: hidden;
+}
+
+/* O menu. */
+.cn-menu {
+  grid-area: 1 / 1 / 3 / 2;
+  display: grid;
+  grid-template-rows: 48px auto auto minmax(0, 1fr) auto;
+  min-height: 0;
+  padding: 0 var(--cn-folga) var(--cn-folga);
+}
+
+.cn-marca {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 10px;
+  font-size: 17px;
+  letter-spacing: -0.03em;
+}
+
+.cn-marca img {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  box-shadow: 0 0 0 1px var(--cn-fio);
+}
+
+.cn-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: var(--cn-item);
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--cn-raio-item);
+  color: var(--cn-chumbo);
+  text-align: left;
+}
+
+.cn-item:hover {
+  background: var(--cn-passa);
+  color: var(--cn-preto);
+}
+
+.cn-item[aria-current] {
+  background: var(--cn-aberto);
+  color: var(--cn-preto);
+}
+
+.cn-item > svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.cn-item > span:first-of-type {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* O número tem o lugar dele mesmo vazio, e a cor que se lê também no item aberto. */
+.cn-numero {
+  flex: none;
+  width: 28px;
+  height: 20px;
+  font-size: 14px;
+  line-height: 20px;
+  text-align: right;
+  color: var(--cn-chumbo);
+}
+
+.cn-nova {
+  height: 36px;
+  margin-bottom: 6px;
+  background: var(--cn-branco);
+  color: var(--cn-preto);
+  box-shadow: inset 0 0 0 1px var(--cn-fio);
+}
+
+.cn-nova:hover,
+.cn-nova[aria-current] {
+  background: var(--cn-branco);
+  box-shadow: inset 0 0 0 1px var(--cn-fio-forte);
+}
+
+.cn-sessoes {
+  position: relative;
+  display: grid;
+  grid-template-rows: 28px auto minmax(0, 1fr);
+  min-height: 0;
+}
+
+.cn-sessoes > h2 {
+  align-self: end;
+  padding: 0 10px 2px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--cn-fraco);
+}
+
+.cn-lista {
+  min-height: 0;
+  padding-top: 6px;
+}
+
+.cn-pe {
+  padding-top: var(--cn-folga);
+}
+
+.cn-conta {
+  width: 100%;
+  height: 44px;
+  margin-top: 6px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 11px;
+  background: var(--cn-branco);
+  box-shadow: inset 0 0 0 1px var(--cn-fio);
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cn-conta:hover,
+.cn-conta[aria-current] {
+  box-shadow: inset 0 0 0 1px var(--cn-fio-forte);
+}
+
+/* A lista de sessões é a de hoje, com as medidas dela: a rolagem conta 32 px por linha. */
+.cn-lista .busca {
+  border-color: var(--cn-fio);
+  background: var(--cn-branco);
+  font-size: 14px;
+}
+
+.cn-lista .busca::placeholder {
+  color: var(--cn-fraco);
+  opacity: 1;
+}
+
+.cn-lista :is(.contagem, .direita, .faixa-do-grupo, .lote, .lote button) {
+  font-size: 13px;
+}
+
+.cn-lista .cabeca-da-lista {
+  grid-template-columns: minmax(0, 1fr) 70px 24px;
+}
+
+.cn-lista .linha-da-sessao:hover {
+  background: var(--cn-passa);
+}
+
+.cn-lista .linha-da-sessao.ativa {
+  background: var(--cn-aberto);
+}
+
+.cn-lista .linha-da-sessao.ativa :is(.nome-da-sessao, .direita) {
+  font-weight: 400;
+  color: var(--cn-preto);
+}
+
+/* Só a frequência se mexe na cara nova: o ponto de quem trabalha fica parado. */
+.janela[data-cara="nova"] .cara .ponto[data-estado="trabalhando"] {
+  animation: none;
+  border-color: var(--cn-verde);
+}

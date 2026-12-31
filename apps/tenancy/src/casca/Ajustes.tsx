@@ -113,12 +113,19 @@ export function Ajustes(p: { escolhas: Escolhas; mudar: (e: Escolhas) => void; b
               type="button"
               className={p.escolhas.tema === t.id ? "chip ativo" : "chip"}
               aria-pressed={p.escolhas.tema === t.id}
+              disabled={p.escolhas.caraNova}
+              title={p.escolhas.caraNova ? "A cara nova só tem a versão clara." : undefined}
               onClick={() => p.mudar({ ...p.escolhas, tema: t.id })}
             >
               {t.rotulo}
             </button>
           ))}
         </div>
+        <button type="button" role="switch" className="interruptor" aria-checked={p.escolhas.caraNova} onClick={() => p.mudar({ ...p.escolhas, caraNova: !p.escolhas.caraNova })}>
+          <span className="interruptor-trilho" aria-hidden="true" />
+          Cara nova
+        </button>
+        <p className="explica">O desenho novo da janela e do Agora, só neste computador. As outras páginas seguem como estão. Liga e desliga na hora, sem fechar nenhuma sessão. Só tem a versão clara: o seu tema volta quando você desligar.</p>
       </section>
       <section className="grupo">
         <h2>Sessões</h2>

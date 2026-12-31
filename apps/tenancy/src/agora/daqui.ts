@@ -1,7 +1,8 @@
 // O que é deste computador no Agora: as sessões que esperam e o Fechar o dia.
 // Nada daqui fala com o Tenancy.
-import { item, PEDIDO_DE_PASSAGEM, planoDoFecho, type ItemDoAgora, type LinhaDoFecho, type PlanoDoFecho, type SessaoNoFecho } from "@novasce/agora";
+import { item, itensDoTenancy, leituraInteira, PEDIDO_DE_PASSAGEM, planoDoFecho, visiveis, type ItemDoAgora, type Lido, type LinhaDoFecho, type PlanoDoFecho, type SessaoNoFecho } from "@novasce/agora";
 import { pastasEm } from "@novasce/pastas";
+import type { EstadoDaConta } from "@novasce/tenancy";
 import { viva, type Bancada, type SessaoDaBancada } from "../bancada/bancada";
 import { listarForaDaMain } from "../bancada/guardas";
 import { ehMotor, NOME_DA_IA } from "../bancada/modelo";
@@ -24,6 +25,14 @@ export function itensDaqui(bancada: Bancada, telas: Pick<Telas, "pedidos">): Ite
       local: true,
     });
   });
+}
+
+/** O que o Agora conta: `todos`, em qualquer linha, e `itens`, os da linha escolhida. A tela e o menu saem daqui. */
+export function oQueEspera(p: { lido: Lido; conta: EstadoDaConta; bancada: Bancada; telas: Pick<Telas, "pedidos">; comSessoes: boolean }): { todos: ItemDoAgora[]; itens: ItemDoAgora[]; inteiro: boolean } {
+  const { eu, fase, escolha } = p.conta;
+  const todos = [...(eu ? itensDoTenancy(p.lido, eu) : []), ...(p.comSessoes ? itensDaqui(p.bancada, p.telas) : [])];
+  // Fora da conta não há empresa a ler: as sessões são tudo.
+  return { todos, itens: visiveis(todos, escolha), inteiro: eu ? leituraInteira(p.lido) : fase === "fora" || fase === "entrando" };
 }
 
 async function situacaoDe(bancada: Bancada, s: SessaoDaBancada): Promise<SessaoNoFecho["situacao"]> {
