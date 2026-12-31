@@ -4,6 +4,8 @@
   grid-template-columns: 268px minmax(0, 1fr);
   padding: 0;
   overflow: hidden;
+  /* Quem rola é a lista e a conversa: a página não guarda lugar para a barra. */
+  scrollbar-gutter: auto;
 }
 .pagina.mensagens h1 { margin: 0; }
 .msg-lado {
