@@ -230,7 +230,11 @@ export function App(p: {
     return () => window.removeEventListener("focus", grupos.ler);
   }, [grupos, escolhas.modoAvancado]);
 
-  const atualizarForaDaMain = async () => setForaDaMain(await listarForaDaMain(bancada));
+  // Na cara nova, o que falta juntar olha as mesmas pastas de O que a IA fez.
+  const lerForaDaMain = async () => listarForaDaMain(bancada, nova ? [p.mao.arquivos.brain(), ...(await p.mao.arquivos.repos().catch(() => []))] : []);
+  const lerAgora = useRef(lerForaDaMain);
+  lerAgora.current = lerForaDaMain;
+  const atualizarForaDaMain = async () => setForaDaMain(await lerAgora.current());
 
   // Ao abrir: as sessões do banco voltam (só o shell sobe), os órfãos de uma
   // abertura anterior são achados e o Trabalho fora da main é lido.
@@ -242,7 +246,7 @@ export function App(p: {
       const achados = acharOrfaos(tabela, prot, { marca: MARCA, pacoteDoApp: "com.novasce.Tenancy" });
       if (vivo) setOrfaos(achados);
       await bancada.restaurar();
-      if (vivo) setForaDaMain(await listarForaDaMain(bancada));
+      if (vivo) await atualizarForaDaMain();
     })();
     return () => {
       vivo = false;
@@ -378,6 +382,8 @@ export function App(p: {
 
   const mudar = (e: Escolhas) => {
     if (e.caraNova && !nova) void prepararLetras();
+    // Cada cara olha as suas pastas: a lista se refaz depois da troca.
+    if (e.caraNova !== nova) setTimeout(() => void atualizarForaDaMain());
     p.preferencias.gravar(e);
     setEscolhas(e);
   };
@@ -389,7 +395,7 @@ export function App(p: {
   };
 
   useEffect(() => {
-    if (pagina === "fora-da-main") void atualizarForaDaMain();
+    if (pagina === "fora-da-main" || pagina === "o-que-a-ia-fez") void atualizarForaDaMain();
   }, [pagina]);
 
   useEffect(() => {

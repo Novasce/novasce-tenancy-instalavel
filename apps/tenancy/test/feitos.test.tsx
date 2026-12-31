@@ -80,6 +80,20 @@ describe("o registro", () => {
     expect(m!.raiz.querySelector("[data-regiao=feitos-nota]")?.textContent).toMatch(/^O git não respondeu em .*atelie-api/);
   });
 
+  it("na cara de hoje, o trabalho fora da main segue olhando só as pastas das sessões", async () => {
+    const mao = maoDeEnsaio();
+    mao.ensaio.repos[RAIZ].branches["sessao-1-2026-12-30"] = { commitsForaDaMain: 2, data: AGORA / 1000 - 3600, assunto: "Página de contato" };
+    m = await montar(<App mao={mao} preferencias={preferenciasNaMemoria({ modoAvancado: true })} bancada={new Bancada(mao, () => AGORA)} criarTerminal={criarHeadless} semRelogio />);
+    await m.clicar("Trabalho fora da main");
+    expect(m.textos()).not.toContain("Página de contato");
+    // Ligar traz as pastas do brain; desligar volta a só as das sessões.
+    await m.clicar("Ajustes");
+    for (const quantos of ["1", "0"]) {
+      await m.clicar("Cara nova");
+      await m.ate(`o contador em "${quantos}"`, () => (m!.raiz.querySelector("[data-regiao=contador-fora-da-main]")?.textContent ?? "") === quantos);
+    }
+  });
+
   it("desligada a cara nova, a página não existe e o git não é perguntado por ela", async () => {
     const { mao } = await cena([], {}, false);
     expect([m!.temBotao("O que a IA fez"), m!.temBotao("Rotinas")]).toEqual([false, false]);
@@ -176,7 +190,7 @@ describe("o que falta juntar e as horas", () => {
     const bancada = new Bancada(mao, () => AGORA);
     const repo = Object.values(mao.ensaio.repos).find((r) => r.pasta === RAIZ)!;
     repo.branches["sessao-1-2026-12-30"] = { commitsForaDaMain: 2, data: AGORA / 1000 - 3600, assunto: "Página de contato" };
-    await bancada.abrir({ programa: "shell", pasta: RAIZ, nome: "Terminal" });
+    // Sem nenhuma sessão aberta: o que o Registro diz que falta juntar está mesmo lá.
     m = await montar(<App mao={mao} preferencias={preferenciasNaMemoria({ modoAvancado: true, caraNova: true })} bancada={bancada} criarTerminal={criarHeadless} semRelogio />);
     await m.clicar("O que a IA fez");
     await m.clicar("Aba Por juntar");

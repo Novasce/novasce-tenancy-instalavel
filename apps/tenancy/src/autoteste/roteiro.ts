@@ -14,7 +14,8 @@ import { EstadoDaTela, ESTADOS_DA_TELA } from "../casca/estado";
 import { preferenciasNaMemoria, type Escolhas, type Tema } from "../casca/preferencias";
 import { Atualizacao, type Conferida, type MaoDaAtualizacao } from "@novasce/atualizar";
 import { Conta, type Pedido, type Resposta } from "@novasce/tenancy";
-import { filaDeEnsaio, maoDeEnsaio, novoQuadroDeEnsaio, servidorDeEnsaio } from "../mao/ensaio";
+import { filaDeEnsaio, maoDeEnsaio, novoQuadroDeEnsaio, repoNovo, servidorDeEnsaio } from "../mao/ensaio";
+import { feitosDeEnsaio } from "../mao/feitos-de-ensaio";
 import { registrosDeEnsaio } from "../mao/registros-de-ensaio";
 
 /** O desenho da janela: o de hoje ou o novo, que é só claro. O roteiro inteiro corre nos dois. */
@@ -738,6 +739,91 @@ async function rodarNumaCara(o: OpcoesDeUmaCara): Promise<MedidaDeUmaCara> {
   await nasNotas("procurar no texto", () => nota(".notas-achado"), () => (procurarNota("madeira")(), apertarNasNotas("No texto")()));
   await nasNotas("limpar a busca", () => nota("[role=tree]"), procurarNota(""));
   comNotas.desmontar();
+
+  // O que a IA fez e as Rotinas, que só existem na cara nova: o alto, as abas, a barra e as linhas ficam onde estão.
+  if (o.cara === "nova") {
+    const raizDoRepo = "/home/lia/Brain/repos/atelie-api";
+    const e = feitosDeEnsaio(as14, raizDoRepo);
+    const branch = { "sessao-1-2026-10-27": { commitsForaDaMain: 2, data: as14 / 1000 - 7200, assunto: "Página de contato" } };
+    const dosFeitos = maoDeEnsaio({ repos: [repoNovo("atelie-api", { feitos: e.feitos })], arquivos: e.arquivos });
+    Object.assign(dosFeitos.ensaio.repos[raizDoRepo].branches, branch);
+    const gitDeSempre = dosFeitos.git;
+    let soltarOGit = () => {};
+    const gitPreso = new Promise<void>((f) => (soltarOGit = f));
+    dosFeitos.git = async (p, a) => (await (a.includes("--raw") ? gitPreso : null), gitDeSempre(p, a));
+    const daBancada = new Bancada(dosFeitos, () => as14, undefined, async () => {});
+    await daBancada.abrir({ programa: "shell", pasta: raizDoRepo, nome: "Terminal" });
+    const nova = await montarApp(daBancada, o);
+    const peca = (seletor: string) => nova.raiz.querySelector<HTMLElement>(seletor);
+    /** As peças pelo nome: a linha leva o do feito ou o da rotina, e o que troca de lugar com outra não conta. */
+    const partes = (seletores: string) =>
+      new Map(Array.from(nova.raiz.querySelectorAll<HTMLElement>(seletores)).map((el) => {
+        const dono = el.closest<HTMLElement>("[data-feito], [data-branch], [data-rotina]")?.dataset ?? {};
+        const irmaos = Array.from(el.parentElement!.children).indexOf(el);
+        return [[dono.feito ?? dono.branch ?? dono.rotina ?? "", el.dataset.regiao ?? el.className.split(" ")[0] ?? "", el.tagName, el.parentElement!.className.split(" ")[0], irmaos].join(" "), el.getBoundingClientRect()] as const;
+      }));
+    const MOLDURA = "[data-regiao=lateral], .cn-pg-topo, .cn-pg-topo h1 > *, .cn-pg-abas, .cn-pg-abas > *, .cn-pg-fio";
+    const TUDO = `${MOLDURA}, .cn-pg-barra, .cn-pg-barra .chip, .cn-pg-barra .campo, .cn-pg-nota, .cn-rt-nova, .cn-rt-nova > *, .cn-rt-exemplos, .cn-rt-exemplos > *, .cn-pg-linha, .cn-pg-linha > *, .cn-pg-linha button, .cn-rt-folha, .cn-rt-folha label, .cn-rt-folha fieldset, .cn-rt-folha button, .cn-rt-folha .campo, .cn-rt-falta`;
+    const naNova = async (nome: string, chegou: () => unknown, fazer: () => void | Promise<void>, seletores = TUDO) => {
+      const antes = partes(seletores);
+      await fazer();
+      for (let i = 0; i < 200 && !chegou(); i++) await new Promise((f) => setTimeout(f, 10));
+      await esperar();
+      if (!chegou()) throw new Error(`O que a IA fez e as Rotinas não chegaram a: ${nome}`);
+      const depois = partes(seletores);
+      const mexeu = [...antes].flatMap(([k, a]) => {
+        const d = depois.get(k);
+        return d ? [{ k, px: Math.max(Math.abs(a.x - d.x), Math.abs(a.y - d.y), Math.abs(a.width - d.width), Math.abs(a.height - d.height)) }] : [];
+      });
+      if (mexeu.length < 6) throw new Error(`O que a IA fez e as Rotinas só mediram ${mexeu.length} peças em: ${nome}`);
+      const borda = peca(".cn-miolo")?.getBoundingClientRect().right ?? Infinity;
+      const passou = Array.from(nova.raiz.querySelectorAll<HTMLElement>(".cn-miolo *")).find((el) => el.getBoundingClientRect().right > borda + 0.5);
+      if (passou) throw new Error(`passa ${passou.getBoundingClientRect().right - borda} px da largura em ${nome}: ${passou.tagName} ${passou.className} ${passou.textContent?.slice(0, 30)}`);
+      acoes.push({ nome: `feitos e rotinas: ${nome}`, maior: Math.max(...mexeu.map((m) => m.px)), mexeram: mexeu.filter((m) => m.px > 0).map((m) => m.k), rolagemMudou: false });
+    };
+    const apertar = (nome: string) => () => {
+      const b = botao(peca("[role=dialog]") ?? nova.raiz, nome);
+      if (!b) throw new Error(`O que a IA fez e as Rotinas não têm o botão ${nome}`);
+      flushSync(() => b.click());
+    };
+    const escreverEm = (seletor: string, valor: string) => () => {
+      const campo = peca(seletor) as HTMLInputElement;
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(campo, valor);
+      flushSync(() => campo.dispatchEvent(new Event("input", { bubbles: true })));
+    };
+    apertar("O que a IA fez")();
+    await esperar();
+    await naNova("o registro chega", () => peca("[data-feito]"), soltarOGit);
+    const CAPA = "Troca a cor da capa do caderno";
+    await naNova("foco: Desfazer", () => true, () => botao(nova.raiz, `Desfazer: ${CAPA}`)?.focus({ preventScroll: true }));
+    await naNova("desfazer", () => botao(nova.raiz, `Refazer: ${CAPA}`), apertar(`Desfazer: ${CAPA}`));
+    await naNova("refazer", () => botao(nova.raiz, `Desfazer: ${CAPA}`), apertar(`Refazer: ${CAPA}`));
+    // Filtrar tira linhas do caminho: o que está acima da lista não anda.
+    const ACIMA = `${MOLDURA}, .cn-pg-barra, .cn-pg-barra .chip, .cn-pg-barra .campo, .cn-pg-nota`;
+    for (const f of ["Claude", "Gemini", "Dá para desfazer", "Tudo"]) await naNova(`filtro: ${f}`, () => true, apertar(f), ACIMA);
+    await naNova("nada com a busca", () => !peca("[data-feito]"), escreverEm("[aria-label='Procurar no que foi feito']", "nada disso"), ACIMA);
+    await naNova("limpar a busca", () => peca("[data-feito]"), escreverEm("[aria-label='Procurar no que foi feito']", ""), ACIMA);
+    await naNova("Por juntar", () => peca("[data-branch]"), apertar("Aba Por juntar"), MOLDURA);
+    await naNova("juntar pede o segundo clique", () => botao(nova.raiz, "Cancelar"), apertar("Juntar sessao-1-2026-10-27 sem revisão"));
+    await naNova("cancelar", () => !botao(nova.raiz, "Cancelar"), apertar("Cancelar"));
+    await naNova("Horas e contas", () => peca("[data-regiao=relatorio-contas]"), apertar("Aba Horas e contas"), MOLDURA);
+    await naNova("de volta ao Registro", () => peca("[data-feito]"), apertar("Aba Registro"), MOLDURA);
+
+    apertar("Rotinas")();
+    await esperar();
+    await naNova("um exemplo", () => true, apertar("Toda sexta às 16h, junta o que eu escrevi na semana"));
+    await naNova("o rascunho nasce", () => peca("[data-rotina]"), apertar("Fazer o rascunho"));
+    if (peca("[data-ligada]")) throw new Error("uma rotina nasceu ligada");
+    const NOME = peca("[data-rotina]")!.dataset.rotina!;
+    await naNova("ligar", () => peca("[data-ligada]"), apertar(`Ligar: ${NOME}`));
+    await naNova("desligar", () => !peca("[data-ligada]"), apertar(`Ligar: ${NOME}`));
+    await naNova("a folha abre", () => peca("[role=dialog]"), apertar(`Editar: ${NOME}`));
+    await naNova("um dia a menos", () => true, apertar("sexta"));
+    await naNova("outra IA", () => true, apertar("Gemini"));
+    await naNova("sem hora, diz o que falta", () => peca(".cn-rt-falta")?.textContent, escreverEm("[aria-label='A que horas']", ""));
+    await naNova("a folha fecha", () => !peca("[role=dialog]"), apertar("Cancelar"));
+    nova.desmontar();
+  }
 
   const area = document.createElement("div");
   area.style.cssText = "position:fixed;left:0;top:0;width:600px;height:300px";
