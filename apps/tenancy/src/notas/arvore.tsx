@@ -3,11 +3,13 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import type { LinhaDaTela, Notas } from "./estado";
 
-export const ALTURA_DA_LINHA = 26;
+/** A cara nova tem letra maior, e a linha cresce com ela. */
+const ALTURA = { hoje: 26, nova: 32 };
 const FOLGA = 8;
 
-export function Arvore(p: { notas: Notas; aberta: { raiz: string; caminho: string } | null }) {
+export function Arvore(p: { notas: Notas; aberta: { raiz: string; caminho: string } | null; nova?: boolean }) {
   const { notas } = p;
+  const ALTURA_DA_LINHA = p.nova ? ALTURA.nova : ALTURA.hoje;
   const linhas = notas.linhas();
   const caixa = useRef<HTMLDivElement>(null);
   const [vista, setVista] = useState({ topo: 0, altura: 600 });

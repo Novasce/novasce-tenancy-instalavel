@@ -393,6 +393,17 @@ async function rodarNumaCara(o: OpcoesDeUmaCara): Promise<MedidaDeUmaCara> {
   await naMoldura("abrir o fio", noApp(falas, "Abrir o fio"));
   await naMoldura("voltar do fio", noApp(falas, "Voltar"));
   await naMoldura("de fora da empresa", aConversa("cv-padaria"));
+  if (o.cara === "nova") {
+    // Os Envios são uma aba da mesma página: a frase, as abas e o fio ficam onde estavam, e a conversa espera.
+    const aba = (id: string, chegou: string) => async () => {
+      flushSync(() => falas.daTela().querySelector<HTMLElement>(`[data-regiao=aba-${id}]`)!.click());
+      await assentar();
+      if (!falas.daTela().querySelector(chegou)) throw new Error(`a aba ${id} não abriu`);
+    };
+    const noAlto = (nome: string, fazer: () => Promise<void>) => medir(() => falas.daTela().querySelector(".cn-pagina")!.querySelector(".cn-cabeca")!, `mensagens: ${nome}`, fazer);
+    await noAlto("a aba Envios", aba("envios", "[data-pagina=envios] [data-regiao=corpo-da-fila]"));
+    await noAlto("de volta às Conversas", aba("mensagens", "[data-aberta=cv-padaria]"));
+  }
   falas.tela.desmontar();
 
   const semFalas = await doAgora();
@@ -581,7 +592,7 @@ async function rodarNumaCara(o: OpcoesDeUmaCara): Promise<MedidaDeUmaCara> {
   const comFila = await montarApp(new Bancada(daFila, () => as10, undefined, async () => {}), o);
   const pecas = () =>
     new Map(
-      Array.from(comFila.raiz.querySelectorAll<HTMLElement>(".da-fila > :not(.sobre-a-pagina), [data-regiao=lateral], .da-fila article, .da-fila .grupo-da-fila, .da-fila li.linha-da-fila")).map((el, i) => {
+      Array.from(comFila.raiz.querySelectorAll<HTMLElement>(".da-fila > :not(.sobre-a-pagina), .cn-cabeca [data-regiao], .cn-cabeca > canvas, [data-regiao=lateral], .da-fila article, .da-fila .grupo-da-fila, .da-fila li.linha-da-fila")).map((el, i) => {
         const nome = el.dataset.pasta ?? el.dataset.envio ?? el.dataset.grupo ?? el.dataset.conferir ?? el.dataset.regiao ?? `${el.tagName} ${i}`;
         return [nome, el.getBoundingClientRect()] as const;
       }),
@@ -659,7 +670,7 @@ async function rodarNumaCara(o: OpcoesDeUmaCara): Promise<MedidaDeUmaCara> {
   // A linha leva o nome da nota: outra nota no lugar não é deslocamento.
   const partesDasNotas = () =>
     new Map(
-      Array.from(comNotas.raiz.querySelectorAll<HTMLElement>("[data-regiao=lateral], .notas-lado, .notas-lado > :not(.notas-lista), .notas-lista, .notas-folha, .notas-topo, .notas-topo > *, .notas-texto, .notas-editor .cm-editor, .notas-editor .cm-content > *")).map((el, i) => [
+      Array.from(comNotas.raiz.querySelectorAll<HTMLElement>("[data-regiao=lateral], .cn-cabeca, .cn-cabeca > *, .cn-cabeca button, .notas-lado, .notas-lado > :not(.notas-lista), .notas-lista, .notas-folha, .notas-topo, .notas-topo > *, .notas-texto, .notas-editor .cm-editor, .notas-editor .cm-content > *")).map((el, i) => [
         el.closest(".cm-content") ? `${comNotas.raiz.querySelector(".notas-trilha strong")?.textContent}, linha ${Array.from(el.parentElement!.children).indexOf(el)}` : (el.dataset.regiao ?? (el.className.split(" ")[0] || `${el.tagName} ${i}`)) + (el.tagName === "BUTTON" ? ` ${el.textContent}` : ""),
         el.getBoundingClientRect(),
       ] as const),

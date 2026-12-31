@@ -58,3 +58,20 @@ export function useLeitura(mensagens: Mensagens, quem: string | null, semRelogio
     };
   }, [mensagens, quem, semRelogio]);
 }
+
+/** Só a lista, para o número das Conversas valer também com a aba dos Envios aberta (a cara nova). */
+export function useSoALista(mensagens: Mensagens, quem: string | null, semRelogio?: boolean) {
+  useEffect(() => {
+    if (quem === null) return;
+    const ler = () => {
+      if (document.visibilityState === "visible") void mensagens.lerLista();
+    };
+    void mensagens.lerLista();
+    window.addEventListener("focus", ler);
+    const relogio = semRelogio ? null : setInterval(ler, LER_A_LISTA_MS);
+    return () => {
+      window.removeEventListener("focus", ler);
+      if (relogio) clearInterval(relogio);
+    };
+  }, [mensagens, quem, semRelogio]);
+}

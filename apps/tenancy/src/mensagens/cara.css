@@ -1,0 +1,199 @@
+/* As Conversas na cara nova: a mesma lista e a mesma conversa, com as medidas do desenho. */
+.cn-pagina.mensagens {
+  grid-template: 78px minmax(0, 1fr) / 330px minmax(0, 1fr);
+}
+
+@media (max-width: 1100px) {
+  .cn-pagina.mensagens {
+    grid-template-columns: 280px minmax(0, 1fr);
+  }
+}
+
+/* O que espera a pessoa fica logo acima da lista, com a linha dele mesmo vazia. */
+.cn-pagina .msg-lado {
+  grid-template-rows: 36px var(--cn-botao) 20px minmax(0, 1fr) 40px;
+  padding: 6px 12px 6px;
+  border-right-color: var(--cn-fio);
+}
+
+.cn-pagina .msg-topo {
+  grid-row: 3;
+  padding: 0 12px;
+  font: 400 var(--cn-apoio) var(--cn-letra);
+}
+
+.cn-pagina .msg-lado > .campo {
+  height: 36px;
+}
+
+.cn-pagina .msg-lista {
+  border: 0;
+}
+
+.cn-pagina .msg-lista h2 {
+  height: 32px;
+  padding: 10px 24px 0;
+  color: var(--cn-fraco);
+  font: 400 var(--cn-apoio) var(--cn-letra);
+}
+
+.cn-pagina .msg-nada {
+  padding: 12px 24px;
+}
+
+.cn-pagina .msg-linha {
+  grid-template: 20px 20px / 34px minmax(0, 1fr) 42px;
+  gap: 0 12px;
+  width: calc(100% - 16px);
+  height: 58px;
+  margin-left: 12px;
+  padding: 0 12px;
+  border-radius: 12px;
+  font: 400 var(--cn-apoio) var(--cn-letra);
+}
+
+.cn-pagina .msg-linha > .cn-iniciais {
+  grid-row: 1 / 3;
+}
+
+.cn-pagina .msg-linha strong {
+  font: 400 var(--cn-texto) var(--cn-letra);
+  line-height: 20px;
+}
+
+.cn-pagina .msg-linha:hover {
+  background: var(--cn-passa);
+}
+
+.cn-pagina .msg-linha.ativo {
+  background: var(--cn-aberto);
+}
+
+.cn-pagina .msg-linha.ativo .explica {
+  color: var(--cn-chumbo);
+}
+
+.cn-pagina .msg-quando {
+  font: 400 var(--cn-miudo) var(--cn-letra);
+}
+
+.cn-pagina .msg-linha .contador {
+  padding: 0 6px;
+}
+
+.cn-pagina .msg-pe {
+  padding: 0 12px;
+  line-height: 20px;
+}
+
+/* Duas linhas do aviso cabem na altura do pé. */
+.cn-pagina .msg-leitura {
+  max-height: 36px;
+  font: 400 var(--cn-miudo) var(--cn-letra);
+}
+
+.cn-pagina .msg-esqueleto {
+  gap: 0;
+  padding: 32px 24px 0;
+}
+
+.cn-pagina .msg-esqueleto span {
+  height: 58px;
+  background: linear-gradient(var(--cn-passa), var(--cn-passa)) 46px 50% / 62% 14px no-repeat, radial-gradient(circle 17px at 17px 50%, var(--cn-passa) 16.5px, transparent 17px);
+}
+
+.cn-pagina .msg-aberta {
+  grid-template-rows: 56px 24px minmax(0, 1fr) 172px;
+}
+
+.cn-pagina .msg-cabeca {
+  grid-template-columns: 78px minmax(0, 1fr) auto;
+  padding: 0 24px;
+}
+
+.cn-pagina .msg-cabeca .agora-textos {
+  line-height: 20px;
+}
+
+.cn-pagina .msg-cabeca .explica {
+  font: 400 var(--cn-apoio) var(--cn-letra);
+}
+
+.cn-pagina .msg-situacao {
+  padding: 0 24px;
+  border-bottom-color: var(--cn-fio);
+  font: 400 var(--cn-miudo) var(--cn-letra);
+}
+
+.cn-pagina .msg-rolo {
+  padding: 0 24px 16px;
+}
+
+.cn-pagina :is(.msg-antes, .msg-dia) {
+  font: 400 var(--cn-miudo) var(--cn-letra);
+}
+
+/* Quem fala fica à esquerda; o que é da pessoa fica à direita, numa folha clara. */
+.cn-pagina .msg-uma {
+  max-width: min(620px, 84%);
+  padding: 10px 0 6px;
+  line-height: 23px;
+}
+
+.cn-pagina .msg-uma.minha {
+  display: grid;
+  justify-items: end;
+  margin-left: auto;
+}
+
+.cn-pagina .msg-uma.minha > * {
+  max-width: 100%;
+}
+
+.cn-pagina .msg-uma.minha > .msg-texto {
+  padding: 7px 14px;
+  border-radius: var(--cn-raio);
+  background: var(--cn-passa);
+}
+
+.cn-pagina .msg-uma.minha header strong {
+  color: var(--cn-preto);
+}
+
+.cn-pagina .msg-uma header strong {
+  font-weight: 400;
+}
+
+.cn-pagina .msg-uma header .explica {
+  font: 400 var(--cn-miudo) var(--cn-letra);
+}
+
+.cn-pagina .msg-texto .ligacao {
+  font: 400 var(--cn-texto) var(--cn-letra);
+}
+
+.cn-pagina .msg-gestos {
+  gap: 14px;
+}
+
+.cn-pagina .msg-caixa {
+  grid-template: 20px 72px 40px / minmax(0, 1fr) 112px;
+  padding: 0 24px;
+  border-top-color: var(--cn-fio);
+}
+
+.cn-pagina .msg-citando {
+  font: 400 var(--cn-apoio) var(--cn-letra);
+}
+
+.cn-pagina .msg-caixa textarea {
+  height: 72px;
+  padding: 10px 14px;
+  border-radius: var(--cn-raio);
+  font: 400 var(--cn-texto) var(--cn-letra);
+}
+
+.cn-pagina .msg-aviso {
+  max-height: 36px;
+  font: 400 var(--cn-miudo) var(--cn-letra);
+}

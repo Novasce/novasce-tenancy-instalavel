@@ -28,6 +28,7 @@ import type { Bancada } from "../bancada/bancada";
 import { EstadoDaTela } from "../casca/estado";
 import { useBancada } from "../casca/usar";
 import { agoraAqui, contar, diaCurto, FolhaDaResposta, lerAResposta, LinhaReservada, useLeitura, useUmaPorVez, type PastaDaResposta } from "./comum";
+import "./cara.css";
 
 const ABAS: { id: EstadoDoEnvio; rotulo: string }[] = [
   { id: "a-enviar", rotulo: "Para enviar" },
@@ -239,22 +240,45 @@ function Cartao(p: { bancada: Bancada; envio: Envio; prazo: number; nomeDoBrain:
   );
 }
 
-export function Envios(p: { bancada: Bancada; prazo: number; mudarPrazo: (dias: number) => void; semRelogio?: boolean }) {
+interface DaPagina {
+  bancada: Bancada;
+  prazo: number;
+  mudarPrazo: (dias: number) => void;
+}
+
+/** A leitura das pastas e os números de cada estado. Desligada, não lê nada. */
+export function useEnvios(p: { bancada: Bancada; prazo: number; semRelogio?: boolean; ligada?: boolean }) {
   useBancada(p.bancada);
-  const [aba, setAba] = useState<EstadoDoEnvio>("a-enviar");
-  const [colando, setColando] = useState<PastaDaResposta | null>(null);
-  const ler = useCallback(() => lerEnvios(p.bancada), [p.bancada]);
-  const [leitura, reler] = useLeitura(ler, p.semRelogio);
+  const { bancada, ligada = true } = p;
+  const ler = useCallback(() => lerEnvios(bancada), [bancada]);
+  const [leitura, reler] = useLeitura(ligada ? ler : null, p.semRelogio);
   const lida = leitura.fase === "pronta" ? leitura.valor : null;
-  const hoje = agoraAqui(p.bancada).slice(0, 10);
+  const hoje = agoraAqui(bancada).slice(0, 10);
   const quantos = (id: EstadoDoEnvio) => (!lida ? 0 : id === "enviados" ? lida.lista.quantosEnviados : lida.lista[id].length);
   const paraCobrar = lida?.lista["aguardando-resposta"].filter((e) => cobrar(e.estado, e.enviadaEm, hoje, p.prazo)).length ?? 0;
-  const daAba = lida?.lista[aba] ?? [];
+  return { leitura, reler, lida, quantos, paraCobrar };
+}
+
+export function Envios(p: DaPagina & { semRelogio?: boolean }) {
+  const envios = useEnvios(p);
   return (
     <div className="pagina da-fila envios" data-pagina="envios">
       <h1>Envios</h1>
       <p className="explica">O que precisa sair para alguém. O app copia e guarda; quem manda é você.</p>
-      <div className="segmentado abas-largas" role="tablist" aria-label="Envios">
+      <ListaDosEnvios {...p} envios={envios} />
+    </div>
+  );
+}
+
+/** Os três estados e os envios de cada um: o mesmo nas duas caras. */
+export function ListaDosEnvios(p: DaPagina & { envios: ReturnType<typeof useEnvios>; nova?: boolean }) {
+  const { leitura, reler, lida, quantos, paraCobrar } = p.envios;
+  const [aba, setAba] = useState<EstadoDoEnvio>("a-enviar");
+  const [colando, setColando] = useState<PastaDaResposta | null>(null);
+  const daAba = lida?.lista[aba] ?? [];
+  return (
+    <>
+      <div className="segmentado abas-largas" role="tablist" aria-label={p.nova ? "Quais envios" : "Envios"}>
         {ABAS.map((a) => (
           <button key={a.id} type="button" role="tab" aria-selected={aba === a.id} aria-label={a.rotulo} className={aba === a.id ? "seg ativo" : "seg"} onClick={() => setAba(a.id)}>
             <span className="rotulo-reservado" data-rotulo={a.rotulo}>
@@ -303,8 +327,9 @@ export function Envios(p: { bancada: Bancada; prazo: number; mudarPrazo: (dias: 
             ))}
           </div>
         )}
+        {p.nova && lida ? <p className="cn-rodape">Nada sai sozinho: o app copia e guarda, e quem manda é você.</p> : null}
       </div>
       {colando ? <FolhaDaResposta bancada={p.bancada} alvo={colando} destino="Fica no resposta.txt desta pasta. Fechar o envio é o seu Respondeu." fechar={() => setColando(null)} mudou={reler} /> : null}
-    </div>
+    </>
   );
 }

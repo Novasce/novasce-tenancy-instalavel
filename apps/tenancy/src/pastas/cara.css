@@ -1,0 +1,160 @@
+/* Para continuar e Envios na cara nova: os cartões viram linhas de uma lista, com um fio entre elas. */
+.cn-pagina.da-fila {
+  grid-template: 78px 38px 36px minmax(0, 1fr) / minmax(0, 1fr);
+}
+
+.cn-pagina .abas-largas {
+  max-width: none;
+  margin: 0;
+  padding: 6px 24px 0;
+}
+
+.cn-pagina .rotulo-reservado::after {
+  font-weight: 400;
+}
+
+.cn-pagina.da-fila > .linha-reservada {
+  height: 36px;
+  padding: 0 24px;
+  line-height: 36px;
+}
+
+.janela[data-cara="nova"] .cn-pagina .linha-reservada.prazo button {
+  width: 26px;
+  padding: 0;
+  height: 26px;
+  border-radius: 13px;
+}
+
+.cn-pagina .corpo-da-fila {
+  margin: 4px 0 0;
+  padding: 0 14px 48px 24px;
+}
+
+.cn-pagina :is(.cartoes-continuar, .parte-da-fila) {
+  max-width: var(--cn-miolo);
+}
+
+.cn-pagina .cartoes-continuar {
+  gap: 0;
+  border-top: 1px solid var(--cn-fio);
+}
+
+.cn-pagina .cartao-continuar {
+  gap: 4px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--cn-fio);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+/* O que este envio não diz não deixa um vão. */
+.cn-pagina .cartao-continuar > .linha-reservada:empty {
+  display: none;
+}
+
+.cn-pagina .cartao-continuar .linha {
+  min-height: var(--cn-botao);
+  gap: 6px;
+}
+
+.cn-pagina .cartao-continuar .botoes {
+  margin-top: 6px;
+}
+
+.cn-pagina .cartao-continuar .linha > .campo {
+  height: var(--cn-botao);
+  padding: 0 10px;
+}
+
+.cn-pagina .cartao-continuar .titulo {
+  overflow-wrap: anywhere;
+}
+
+.cn-pagina .cartao-continuar .espera {
+  color: var(--cn-chumbo);
+  font: 400 var(--cn-apoio) var(--cn-letra);
+}
+
+.cn-pagina .topo-do-cartao .uma-linha {
+  color: var(--cn-chumbo);
+}
+
+.cn-pagina .cartao-continuar .mono {
+  color: var(--cn-fraco);
+  font: 400 var(--cn-apoio) var(--cn-letra);
+}
+
+/* A fila numa olhada: cada parte com o nome dela em cima. */
+.cn-pagina .parte-da-fila {
+  gap: 0;
+  margin-bottom: 20px;
+}
+
+.cn-pagina .parte-da-fila h2 {
+  height: 32px;
+  color: var(--cn-fraco);
+  font: 400 var(--cn-apoio) var(--cn-letra);
+  line-height: 32px;
+}
+
+.cn-pagina .parte-da-fila > article {
+  border-top: 1px solid var(--cn-fio);
+}
+
+.cn-pagina .linhas-da-fila {
+  gap: 0;
+  border-top: 1px solid var(--cn-fio);
+}
+
+.cn-pagina .linhas-da-fila > li {
+  border-bottom: 1px solid var(--cn-fio);
+}
+
+.cn-pagina .linha-da-fila {
+  height: 48px;
+  padding: 0 8px 0 0;
+}
+
+.cn-pagina li.linha-da-fila {
+  height: 49px;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.cn-pagina .linha-da-fila .quando {
+  color: var(--cn-fraco);
+  font: 400 var(--cn-apoio) var(--cn-letra);
+}
+
+.cn-pagina .linha-da-fila .quando.alerta-texto {
+  color: var(--cn-verde);
+}
+
+.cn-pagina .grupo-da-fila {
+  padding: 0 8px;
+  border: 0;
+  border-radius: 0;
+}
+
+.cn-pagina .grupo-da-fila:hover {
+  background: var(--cn-passa);
+}
+
+.cn-pagina .linhas-da-fila .cartoes-continuar {
+  padding: 0 0 4px 25px;
+  border-top: 0;
+}
+
+.cn-pagina .linhas-da-fila .cartoes-continuar > article:last-child {
+  border-bottom: 0;
+}
+
+.cn-pagina .folha-da-resposta textarea.campo {
+  height: 220px;
+  padding: 10px 14px;
+  border-radius: var(--cn-raio);
+  line-height: 23px;
+}
