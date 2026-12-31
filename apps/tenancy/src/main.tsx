@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import { rodarAutoteste } from "./autoteste/roteiro";
 import { criarTerminalXterm } from "./bancada/terminal";
+import { prepararLetras } from "./cara/letras";
 import { preferenciasDoNavegador } from "./casca/preferencias";
 import { maoDoApp } from "./mao";
 import { EstadoDaTela } from "./casca/estado";
@@ -38,9 +39,11 @@ async function iniciar() {
       const { mao, banco, aviso } = await maoDoApp();
       const bancada = new Bancada(mao, undefined, banco);
       if (aviso) bancada.recado(aviso, true);
+      const preferencias = preferenciasDoNavegador();
+      if (preferencias.ler().caraNova) await prepararLetras();
       raiz.render(
         <StrictMode>
-          <App mao={mao} bancada={bancada} preferencias={preferenciasDoNavegador()} />
+          <App mao={mao} bancada={bancada} preferencias={preferencias} />
         </StrictMode>,
       );
     } catch (e) {

@@ -4,7 +4,7 @@ import { decodificarEnvelope, TODAS, type Pessoa, type Resultado } from "@novasc
 import { lerAgenda, type Agenda } from "./agenda";
 import type { ItemDoAgora } from "./agora";
 import { doHoje, lerHoje, type Hoje } from "./hoje";
-import { aceitaEntregas, dasDevolvidas, dasEntregas, lerDevolvidas, lerEntregas, type Devolvida, type Entrega } from "./review";
+import { aceitaEntregas, cadaEntrega, dasDevolvidas, dasEntregas, lerDevolvidas, lerEntregas, type Devolvida, type Entrega } from "./review";
 import { casaDe, lerSemana, veDinheiro, type Semana } from "./semana";
 
 export type EstadoDaFonte = "carregando" | "ok" | "rede" | "sem-acesso" | "erro" | "nao-pede";
@@ -117,6 +117,12 @@ export function itensDoTenancy(l: Lido, eu: Pessoa): ItemDoAgora[] {
   ];
 }
 
+/** Os cartões que já vieram nessas mesmas leituras, um a um: os que voltaram para a pessoa e os que ela aceita. */
+export function cartoesDoTenancy(l: Lido, eu: Pessoa): ItemDoAgora[] {
+  const o = (f: Fonte<unknown>) => ({ casa: casaDe(eu), vistoEm: f.lidoEm, semConexao: f.estado === "rede" });
+  return [...(l.devolvidas.valor ? dasDevolvidas(l.devolvidas.valor, o(l.devolvidas)) : []), ...(l.entregas.valor ? cadaEntrega(l.entregas.valor, o(l.entregas)) : [])];
+}
+
 export type EstadoDaLista = "carregando" | "lista" | "vazio" | "sem-rede" | "erro" | "sem-permissao";
 
 /** O que a lista mostra. "Nada espera você" só quando tudo o que se pede respondeu. */
@@ -128,6 +134,9 @@ export function estadoDaLista(l: Lido, quantos: number): EstadoDaLista {
   if (estados.includes("carregando")) return "carregando";
   return l.hoje.estado === "sem-acesso" ? "sem-permissao" : "vazio";
 }
+
+/** Tudo o que se pede para a lista já respondeu ao menos uma vez. Sem isto, contar os itens não dá o total. */
+export const leituraInteira = (l: Lido): boolean => [l.hoje, l.entregas, l.devolvidas].every((f) => f.valor !== null || f.estado === "sem-acesso" || f.estado === "nao-pede");
 
 /** A mais antiga leitura que ainda está na tela depois de uma falha; null quando tudo está em dia. */
 export function desatualizado(l: Lido): { motivo: "rede" | "erro"; desde: number | null } | null {

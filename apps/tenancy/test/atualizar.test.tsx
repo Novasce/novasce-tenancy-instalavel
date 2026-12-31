@@ -190,6 +190,7 @@ describe("autoteste de geometria (E9)", () => {
     ]);
     expect(r.escalas).toEqual([1, 1.25]);
     expect(r.temas).toEqual(["claro", "escuro"]);
+    expect(r.caras).toEqual(["hoje", "nova"]);
     for (const p of ["agora", "quadro", "mensagens", "notas", "agentes", "ajustes", "bancada", "nova-sessao", "para-continuar", "fora-da-main", "relatorio"]) expect(r.paginas).toContain(p);
     for (const e of ["abrindo", "trabalhando", "livre", "pediu-permissao", "terminou", "parada", "sem-resposta", "encerrada"]) expect(r.estados).toContain(e);
     for (const e of ["carregando", "vazio", "erro", "sem-permissao", "offline", "desatualizado"]) expect(r.estadosDaTela).toContain(e);
@@ -208,6 +209,11 @@ describe("autoteste de geometria (E9)", () => {
     expect(saida.terminal10k.linhas).toBe(10_000);
     expect(typeof saida.terminal10k.ms).toBe("number");
     expect(saida.maiorDeslocamento).toBe(0);
-    // São 192 ações com o app inteiro montado: no CI passa de 4 s, perto do prazo padrão de 5.
-  }, 20_000);
+    // O mesmo roteiro inteiro com a cara nova, e os passos que só ela tem.
+    const nova = saida.caraNova;
+    const passos = (x: { acoes: { nome: string }[] }) => x.acoes.map((a) => a.nome);
+    expect([saida.cara, nova.cara, nova.maiorDeslocamento]).toEqual(["hoje", "nova", 0]);
+    expect(passos(nova).filter((n) => !passos(saida).includes(n))).toEqual(["agora: uma sessão termina", "agora: a lista inteira", "agora: uma sessão trabalha", "agora: uma sessão volta a perguntar"]);
+    expect(passos(saida).filter((n) => !passos(nova).includes(n))).toEqual([]);
+  }, 30_000);
 });

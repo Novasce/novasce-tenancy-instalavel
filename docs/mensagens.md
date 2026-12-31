@@ -51,6 +51,12 @@ A marca sai quando as três coisas valem: a página mostra a conversa, o fim del
 
 Entra na tela só como texto do React. Só `https`, sem usuário antes do host, vira link, e o que se vê é o endereço inteiro: `[banco](https://…)` aparece como foi escrito. Clicar abre o navegador. O endereço do anexo é assinado e vence em minutos: só abre no clique e nunca aparece na tela. Nada daqui vai para uma sessão nem para uma IA.
 
+## Armadilhas
+
+- **O efeito do filho corre antes do efeito do pai:** a página lê no `useEffect` dela, e quem diz à fonte quem está na conta (no App) precisa ser `useLayoutEffect`; com `useEffect`, a conta que só se confirma quando a rede volta deixa a página vazia.
+- **A pasta `rascunhos/` tem dois donos,** as Notas e as Mensagens (`mensagens.rascunho`): cada um filtra o seu (`mensagens/guarda.ts`). Quem lê tudo sem filtrar põe de lado o arquivo do outro como ilegível.
+- **O CSS de página perde para o `estilo.css`,** que o `main.tsx` importa depois do App: regra que muda o que `.pagina` já define precisa das duas classes (`.pagina.mensagens`).
+
 ## Provas
 
 - `npm test -w pacotes/mensagens` (os casos e as ordens sorteadas, com a rede caindo e o app fechando no meio) e `test/mensagens.test.tsx`.

@@ -9,6 +9,8 @@ export interface Escolhas {
   /** De fábrica desligado (IN04): sem Bancada. */
   modoAvancado: boolean;
   tema: Tema;
+  /** O desenho novo da janela e do Agora, só neste computador. De fábrica desligado. */
+  caraNova: boolean;
   /** As contas do Claude além da de sempre: o nome e a pasta de cada uma. */
   contasDoClaude: ContaDoClaude[];
   /** Os grupos de sessões recolhidos na lateral, pelo nome. */
@@ -19,7 +21,7 @@ export interface Escolhas {
   diasParaCobrar: number;
 }
 
-export const DE_FABRICA: Escolhas = { modoAvancado: false, tema: "claro", contasDoClaude: [], gruposRecolhidos: [], temaDasFerramentas: "desligado", diasParaCobrar: 3 };
+export const DE_FABRICA: Escolhas = { modoAvancado: false, tema: "claro", caraNova: false, contasDoClaude: [], gruposRecolhidos: [], temaDasFerramentas: "desligado", diasParaCobrar: 3 };
 
 export interface Preferencias {
   ler(): Escolhas;
@@ -33,6 +35,7 @@ function validas(bruto: unknown): Escolhas {
   return {
     modoAvancado: e.modoAvancado === true,
     tema: e.tema === "escuro" || e.tema === "sistema" ? e.tema : "claro",
+    caraNova: e.caraNova === true,
     contasDoClaude: contasValidas(e.contasDoClaude),
     gruposRecolhidos: Array.isArray(e.gruposRecolhidos) ? e.gruposRecolhidos.filter((n) => typeof n === "string") : [],
     temaDasFerramentas: e.temaDasFerramentas === "ligado" || e.temaDasFerramentas === "saindo" ? e.temaDasFerramentas : "desligado",

@@ -5,5 +5,6 @@ export default defineConfig({
   plugins: [react()],
   clearScreen: false,
   server: { port: 1432, strictPort: true, fs: { allow: ["../.."] } },
-  test: { environment: "jsdom" },
+  // Só o molde da cara nova chega aos testes como texto: o contraste se mede nele.
+  test: { environment: "jsdom", css: { include: [/molde\.css/] } },
 });

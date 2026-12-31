@@ -1,7 +1,7 @@
 // A leitura com um servidor falso: papéis, linhas, falhas e o que nunca sai do computador.
 import { describe, expect, it } from "vitest";
 import { Conta, TODAS, type Pedido, type Pessoa, type Resposta } from "@novasce/tenancy";
-import { desatualizado, estadoDaLista, itensDoTenancy, LeituraDoAgora, lerSemana, reais, veDinheiro, aceitaEntregas } from "../src";
+import { cartoesDoTenancy, desatualizado, estadoDaLista, itensDoTenancy, LeituraDoAgora, lerSemana, reais, veDinheiro, aceitaEntregas } from "../src";
 import { linhas } from "./cena";
 
 const AGORA = Date.parse("2026-11-20T08:10:00-03:00");
@@ -92,6 +92,13 @@ describe("a leitura do Agora", () => {
     ]);
     expect(itens.every((i) => i.vistoEm === AGORA && !i.esperaConexao)).toBe(true);
     expect(desatualizado(c.leitura.ver())).toBeNull();
+    // As mesmas leituras, um cartão por linha.
+    expect(cartoesDoTenancy(c.leitura.ver(), c.eu()).map((i) => [i.id, i.linha, i.titulo, i.leva])).toEqual([
+      ["voltou-d", "LOJA", "Voltou da Review: Peça d", { tipo: "web", rota: "/tarefas/d" }],
+      ["entrega-a", "LOJA", "Peça a", { tipo: "web", rota: "/tarefas/a" }],
+      ["entrega-b", "LOJA", "Peça b", { tipo: "web", rota: "/tarefas/b" }],
+      ["entrega-c", "ATELIE", "Peça c", { tipo: "web", rota: "/tarefas/c" }],
+    ]);
   });
 
   it("sem o papel, o pedido do dinheiro e o da Review nem saem", async () => {

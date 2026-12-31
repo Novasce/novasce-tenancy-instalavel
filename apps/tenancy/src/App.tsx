@@ -26,6 +26,8 @@ import { TelaDaSessao } from "./bancada/sessao";
 import { Telas } from "./bancada/telas";
 import { LER_A_CADA_MS } from "./bancada/tela";
 import { criarTerminalXterm, type CriarTerminal } from "./bancada/terminal";
+import { prepararLetras } from "./cara/letras";
+import { Menu, NOME_DA_PAGINA } from "./cara/Menu";
 import { Ajustes } from "./casca/Ajustes";
 import { useTemaSaindo } from "./casca/TemaDasFerramentas";
 import { enderecoDosAgentes, estadoPelaUrl, type EstadoDosAgentes } from "./agentes/agentes";
@@ -84,10 +86,12 @@ export function App(p: {
   const [escolhas, setEscolhas] = useState<Escolhas>(() => p.preferencias.ler());
   const [pagina, setPagina] = useState<Pagina>("agora");
   const [ativa, setAtiva] = useState<string | null>(null);
-  const escuro = escuroAgora(escolhas.tema);
+  // A cara nova só existe clara; o tema escolhido fica guardado e volta com a cara de hoje.
+  const nova = escolhas.caraNova;
+  const escuro = !nova && escuroAgora(escolhas.tema);
   bancada.escuro = escuro;
   bancada.comTema = escolhas.temaDasFerramentas === "ligado";
-  const telas = useMemo(() => new Telas(bancada, p.criarTerminal ?? criarTerminalXterm, () => escuro), [bancada, p.criarTerminal]);
+  const telas = useMemo(() => new Telas(bancada, p.criarTerminal ?? criarTerminalXterm, () => bancada.escuro), [bancada, p.criarTerminal]);
   const [, redesenhar] = useReducer((n: number) => n + 1, 0);
   const [foraDaMain, setForaDaMain] = useState<ForaDaMain[]>([]);
   const [orfaos, setOrfaos] = useState<Orfao[]>([]);
@@ -338,8 +342,8 @@ export function App(p: {
   useEffect(() => bancada.ouvir(redesenhar), [bancada]);
 
   useEffect(() => {
-    document.documentElement.dataset.tema = escolhas.tema;
-  }, [escolhas.tema]);
+    document.documentElement.dataset.tema = nova ? "claro" : escolhas.tema;
+  }, [escolhas.tema, nova]);
 
   useEffect(() => {
     const ler = () => telas.ler(pagina === "bancada" ? ativa : null);
@@ -352,6 +356,7 @@ export function App(p: {
   }, [telas, pagina, ativa, p.semRelogio]);
 
   const mudar = (e: Escolhas) => {
+    if (e.caraNova && !nova) void prepararLetras();
     p.preferencias.gravar(e);
     setEscolhas(e);
   };
@@ -381,29 +386,31 @@ export function App(p: {
   const sessoesVisiveis = escolhas.modoAvancado;
   const atual: Pagina = !sessoesVisiveis && !["agora", "quadro", "mensagens", "agentes", "notas", "ajustes", "novidades", "conta"].includes(pagina) ? "agora" : pagina;
 
-  return (
-    <div className="janela">
-      <Lateral
-        pagina={atual}
-        ir={setPagina}
-        modoAvancado={escolhas.modoAvancado}
+  const daLateral = {
+    pagina: atual,
+    ir: setPagina,
+    modoAvancado: escolhas.modoAvancado,
+    bancada,
+    conta: rotuloDaConta(daConta),
+    foraDaMain: foraDaMain.length,
+    sessoes: (
+      <ListaDeSessoes
         bancada={bancada}
-        espaco="Brain"
-        conta={rotuloDaConta(daConta)}
-        foraDaMain={foraDaMain.length}
-        sessoes={
-          <ListaDeSessoes
-            bancada={bancada}
-            grupos={grupos}
-            ativa={atual === "bancada" ? ativa : null}
-            ir={irPara}
-            recolhidos={escolhas.gruposRecolhidos}
-            recolher={(gruposRecolhidos) => mudar({ ...escolhas, gruposRecolhidos })}
-            abrirAjustes={() => setPagina("ajustes")}
-          />
-        }
+        grupos={grupos}
+        ativa={atual === "bancada" ? ativa : null}
+        ir={irPara}
+        recolhidos={escolhas.gruposRecolhidos}
+        recolher={(gruposRecolhidos) => mudar({ ...escolhas, gruposRecolhidos })}
+        abrirAjustes={() => setPagina("ajustes")}
       />
-      <main className="conteudo">
+    ),
+  };
+
+  // A página fica no mesmo lugar da árvore nas duas caras: trocar de cara não a desmonta.
+  return (
+    <div className="janela" data-cara={nova ? "nova" : undefined}>
+      {nova ? <Menu {...daLateral} leitura={leitura} daConta={daConta} telas={telas} /> : <Lateral {...daLateral} espaco="Brain" />}
+      <main className={nova && atual === "agora" ? "conteudo clara" : "conteudo"}>
         {atual === "ajustes" ? (
           <Ajustes escolhas={escolhas} mudar={mudar} bancada={bancada} grupos={grupos} versao={<BlocoDaVersao atualizacao={atualizacao} novidades={() => setPagina("novidades")} />} regras={escolhas.modoAvancado ? <RegrasSempre bancada={bancada} /> : null} />
         ) : atual === "novidades" ? (
@@ -422,6 +429,7 @@ export function App(p: {
             irParaSessao={irPara}
             entrar={() => setPagina("conta")}
             semRelogio={p.semRelogio}
+            nova={nova}
           />
         ) : atual === "quadro" ? (
           <PaginaDoQuadro conta={conta} leitura={quadro} abertos={abertos} bancada={bancada} lugar={noQuadro} ir={setNoQuadro} entrar={() => setPagina("conta")} semRelogio={p.semRelogio} />
@@ -449,6 +457,11 @@ export function App(p: {
           </div>
         )}
       </main>
+      {nova ? (
+        <div className="cn-faixa cara" data-regiao="faixa" aria-hidden="true">
+          {NOME_DA_PAGINA[atual]}
+        </div>
+      ) : null}
       <footer className="pe-da-janela">
         {sair ? (
           <FaixaDeSair
