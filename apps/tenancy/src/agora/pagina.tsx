@@ -2,14 +2,14 @@
 // do web que resolve, ou a sessão deste computador. Todo lugar que muda de conteúdo
 // tem altura reservada: carregar, falhar e voltar não movem nada.
 import { useEffect, useReducer, useState, useSyncExternalStore } from "react";
-import { agrupar, estadoDaLista, foraDaLinha, itensDoTenancy, LIMITE_DA_LISTA, porEtapa, primario, ROTULO_DA_ETAPA, titulo, UmaPorVez, visiveis, type EstadoDaLista, type ItemDoAgora, type LeituraDoAgora } from "@novasce/agora";
+import { agrupar, estadoDaLista, foraDaLinha, LIMITE_DA_LISTA, porEtapa, primario, ROTULO_DA_ETAPA, titulo, UmaPorVez, type EstadoDaLista, type ItemDoAgora, type LeituraDoAgora } from "@novasce/agora";
 import { seletorAparece, TODAS, type Conta } from "@novasce/tenancy";
 import type { Bancada } from "../bancada/bancada";
 import type { Telas } from "../bancada/telas";
 import { useBancada } from "../casca/usar";
 import { EstadoDaTela } from "../casca/estado";
 import { useConta } from "../conta/usar";
-import { itensDaqui } from "./daqui";
+import { oQueEspera } from "./daqui";
 import { FecharODia } from "./fechar";
 import { AgoraNovo } from "./nova";
 import { avisoDaLeitura, celulasDoDia, dataPorExtenso, TITULO, VAZIOS, type Partes } from "./partes";
@@ -89,8 +89,7 @@ export function PaginaDoAgora(p: {
   /** O que impede o botão de um item, ou null. */
   const pode = (i: ItemDoAgora) => (i.leva.tipo !== "web" ? null : (semWeb ?? (i.esperaConexao ? SEM_REDE : null)));
 
-  const todos = [...(eu ? itensDoTenancy(lido, eu) : []), ...(p.comSessoes ? itensDaqui(p.bancada, p.telas) : [])];
-  const itens = visiveis(todos, escolha);
+  const { todos, itens } = oQueEspera({ lido, conta, bancada: p.bancada, telas: p.telas, comSessoes: p.comSessoes });
   const nomeDaLinha = (slug: string | null) => (slug === null ? "" : (linhas.find((l) => l.slug === slug)?.nome ?? ""));
   const daLista: EstadoDaLista | "fora" = itens.length ? "lista" : eu ? estadoDaLista(lido, 0) : conta.fase === "fora" || conta.fase === "entrando" ? "fora" : conta.semRede ? "sem-rede" : conta.recado ? "erro" : "carregando";
   const ler = () => void (eu ? p.leitura.ler(eu) : p.conta.atualizar());

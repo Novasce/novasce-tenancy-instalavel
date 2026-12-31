@@ -66,7 +66,8 @@ export function AgoraNovo(p: {
   const aviso = avisoDaLeitura({ lido: p.lido, conta, agora: p.agora, semWeb: p.semEndereco });
   const cheio = primario(itens.filter((i) => p.pode(i) === null));
   const escondidos = Math.max(0, itens.length - LINHAS_A_VISTA);
-  const cartoes = eu ? visiveis(cartoesDoTenancy(p.lido, eu), escolha) : [];
+  const emTodas = eu ? cartoesDoTenancy(p.lido, eu) : [];
+  const cartoes = visiveis(emTodas, escolha);
 
   const linha = (i: ItemDoAgora, comAssunto: boolean) => {
     const impede = p.pode(i);
@@ -195,7 +196,7 @@ export function AgoraNovo(p: {
           <h2 className="cn-parte" data-regiao="agora-cartoes">
             Do Quadro
           </h2>
-          {cartoes.length ? <ul>{cartoes.map((i) => linha(i, false))}</ul> : <p className="cn-sem-cartao">{eu ? semCartoes(p.lido) : conta.fase === "fora" || conta.fase === "entrando" ? "Entre para ver os seus cartões." : conta.semRede || conta.recado ? SEM_LEITURA : LENDO_OS_CARTOES}</p>}
+          {cartoes.length ? <ul>{cartoes.map((i) => linha(i, false))}</ul> : <p className="cn-sem-cartao">{eu ? semCartoes(p.lido, foraDaLinha(emTodas, escolha, linhas)) : conta.fase === "fora" || conta.fase === "entrando" ? "Entre para ver os seus cartões." : conta.semRede || conta.recado ? SEM_LEITURA : LENDO_OS_CARTOES}</p>}
         </section>
       </div>
     </div>
@@ -205,12 +206,13 @@ export function AgoraNovo(p: {
 const LENDO_OS_CARTOES = "Lendo os cartões…";
 const SEM_LEITURA = "Os cartões não vieram nesta leitura.";
 
-/** Só diz que não há cartão quando as duas leituras responderam. */
-function semCartoes(l: Lido): string {
+/** Só diz que não há cartão quando as duas leituras responderam. `fora`: os que há em outra linha. */
+function semCartoes(l: Lido, fora: string | null): string {
   const estados = [l.entregas.estado, l.devolvidas.estado];
   if (estados.includes("carregando")) return LENDO_OS_CARTOES;
   if (estados.some((e) => e === "rede" || e === "erro")) return SEM_LEITURA;
   if (estados.includes("sem-acesso")) return "Sem acesso aos cartões da Review.";
+  if (fora) return `Nenhum cartão nesta linha. ${fora}`;
   return "Nenhum cartão espera o seu aceite, e nenhum voltou para você.";
 }
 

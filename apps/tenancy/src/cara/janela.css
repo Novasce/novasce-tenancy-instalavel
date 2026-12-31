@@ -114,7 +114,7 @@
 /* O número tem o lugar dele mesmo vazio, e a cor que se lê também no item aberto. */
 .cn-numero {
   flex: none;
-  width: 24px;
+  width: 28px;
   height: 20px;
   font-size: 14px;
   line-height: 20px;

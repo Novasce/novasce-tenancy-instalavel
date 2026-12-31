@@ -135,6 +135,9 @@ export function estadoDaLista(l: Lido, quantos: number): EstadoDaLista {
   return l.hoje.estado === "sem-acesso" ? "sem-permissao" : "vazio";
 }
 
+/** Tudo o que se pede para a lista já respondeu ao menos uma vez. Sem isto, contar os itens não dá o total. */
+export const leituraInteira = (l: Lido): boolean => [l.hoje, l.entregas, l.devolvidas].every((f) => f.valor !== null || f.estado === "sem-acesso" || f.estado === "nao-pede");
+
 /** A mais antiga leitura que ainda está na tela depois de uma falha; null quando tudo está em dia. */
 export function desatualizado(l: Lido): { motivo: "rede" | "erro"; desde: number | null } | null {
   const falhas = Object.values(l).filter((f: Fonte<unknown>) => f.estado === "rede" || f.estado === "erro");

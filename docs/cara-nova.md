@@ -23,6 +23,8 @@ O desenho novo da janela e do Agora, atrás do interruptor **Cara nova** (Ajuste
 - **Uma frequência por tela, e nada mais se mexe.** Ela acorda com quem trabalha (ou com a leitura, quando não há sessão à vista) e para de se redesenhar quando descansa. Não responde a tecla nem a ponteiro.
 - **O que muda de conteúdo tem altura guardada;** o que cresce, como os cartões do Quadro, fica no fim da página.
 - **O que ainda não tem dado não aparece,** nem apagado. O lugar da página Mensagens no menu está marcado em `Menu.tsx`, entre Notas e Agentes.
+- **O número ao lado de Agora e a tela contam a mesma coisa** (`oQueEspera`, em `agora/daqui.ts`): as sessões e o que é da empresa, na linha escolhida. Enquanto a empresa não respondeu inteira, ele sai com um `+` ("pelo menos 2") e, sem nada contado, fica vazio.
+- **"Nenhum cartão" só quando não há em linha nenhuma.** Se há em outra, a parte Do Quadro diz que não há nesta e onde estão.
 - **Contraste:** o `cara.test.tsx` mede cada par de letra e fundo nas cores do molde e exige 4,5.
 
 ## Como se prova

@@ -400,7 +400,7 @@ export function App(p: {
   // A página fica no mesmo lugar da árvore nas duas caras: trocar de cara não a desmonta.
   return (
     <div className="janela" data-cara={nova ? "nova" : undefined}>
-      {nova ? <Menu {...daLateral} /> : <Lateral {...daLateral} espaco="Brain" />}
+      {nova ? <Menu {...daLateral} leitura={leitura} daConta={daConta} telas={telas} /> : <Lateral {...daLateral} espaco="Brain" />}
       <main className={nova && atual === "agora" ? "conteudo clara" : "conteudo"}>
         {atual === "ajustes" ? (
           <Ajustes escolhas={escolhas} mudar={mudar} bancada={bancada} grupos={grupos} versao={<BlocoDaVersao atualizacao={atualizacao} novidades={() => setPagina("novidades")} />} regras={escolhas.modoAvancado ? <RegrasSempre bancada={bancada} /> : null} />

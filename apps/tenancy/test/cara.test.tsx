@@ -24,9 +24,10 @@ const rotaDe = (p: Pedido) => p.url.slice(API_DE_ENSAIO.length).split("?")[0];
 const ok = (data: unknown): Resposta => ({ status: 200, corpo: JSON.stringify({ data, message: "ok" }) });
 const VAZIO = { "/hoje/fecho": ok({ dia: "2026-11-20", itens: [] }), "/tasks": ok([]), "/tasks/review/blocos": ok({ devolvidos: [] }) };
 
-async function cena(o: { trocas?: Record<string, Resposta>; sessoes?: [string, EstadoDaSessao][]; escolhas?: Partial<Escolhas> } = {}) {
+type Troca = Resposta | Promise<Resposta>;
+async function cena(o: { trocas?: Record<string, Troca>; sessoes?: [string, EstadoDaSessao][]; escolhas?: Partial<Escolhas> } = {}) {
   const mao = maoDeEnsaio();
-  const trocas: Record<string, Resposta> = { ...o.trocas };
+  const trocas: Record<string, Troca> = { ...o.trocas };
   mao.ensaio.conta.responder = (p) => trocas[rotaDe(p)] ?? trocas["*"] ?? servidorDeEnsaio(p, AGORA);
   const bancada = new Bancada(mao, () => AGORA, undefined, async () => {});
   for (const [nome, estado] of o.sessoes ?? []) bancada.mudarEstado((await bancada.abrir({ programa: "claude", pasta: BRAIN, nome })).id, estado);
@@ -43,6 +44,15 @@ const q = (s: string) => m!.raiz.querySelector(s);
 const todos = (s: string) => Array.from(m!.raiz.querySelectorAll(s));
 const frases = () => todos("h1 .uma-linha").map((x) => x.textContent);
 const itens = () => todos("[data-item]").map((x) => x.getAttribute("data-item"));
+const numero = () => q("[data-regiao=contador-agora]")?.textContent;
+const escolherLinha = async (slug: string) => {
+  const seletor = q("select[aria-label=Linha]") as HTMLSelectElement;
+  await act(async () => {
+    seletor.value = slug;
+    seletor.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await m!.esperar();
+};
 
 describe("o interruptor", () => {
   it("nasce desligado, fica guardado neste computador e um valor torto conta como desligado", () => {
@@ -163,12 +173,7 @@ describe("o Agora na cara nova", () => {
 
   it("Uma por vez, Fechar o dia e a linha escolhida seguem funcionando", async () => {
     await cena();
-    const seletor = q("select[aria-label=Linha]") as HTMLSelectElement;
-    await act(async () => {
-      seletor.value = "LOJA";
-      seletor.dispatchEvent(new Event("change", { bubbles: true }));
-    });
-    await m!.esperar();
+    await escolherLinha("LOJA");
     expect(itens()).toEqual(["review-LOJA", "hoje-chamados", "hoje-cartoes"]);
     expect(q(".agora-fora")?.textContent).toBe("Fora de Loja, 2 esperam você: Ateliê 2.");
     expect(todos("[data-cartao]")).toHaveLength(2);
@@ -177,6 +182,22 @@ describe("o Agora na cara nova", () => {
     await m!.clicar("Sair");
     await m!.clicar("Fechar o dia");
     expect(q("[data-modo=fechar-o-dia]")).not.toBeNull();
+  });
+
+  it("cartões só em outra linha: diz que não há nesta e onde estão, nunca que nenhum espera", async () => {
+    const { trocas, ler } = await cena({ trocas: { "/tasks": ok([]) } });
+    await escolherLinha("LOJA");
+    const semCartao = () => [todos("[data-cartao]").length, q(".cn-sem-cartao")?.textContent];
+    expect(semCartao()).toEqual([0, "Nenhum cartão nesta linha. Fora de Loja, 1 espera você: Ateliê 1."]);
+    // Com uma das leituras em falta, não dá para dizer nem isso.
+    trocas["/tasks"] = { status: 500, corpo: "" };
+    await ler();
+    expect(semCartao()).toEqual([0, "Os cartões não vieram nesta leitura."]);
+    Object.assign(trocas, VAZIO);
+    await ler();
+    expect(semCartao()).toEqual([0, "Nenhum cartão espera o seu aceite, e nenhum voltou para você."]);
+    await escolherLinha("ATELIE");
+    expect(semCartao()[1]).toBe("Nenhum cartão espera o seu aceite, e nenhum voltou para você.");
   });
 
   it("sair da conta tira da tela o que veio dela", async () => {
@@ -195,6 +216,51 @@ describe("o Agora na cara nova", () => {
     await cena({ trocas: { ...VAZIO, "/hoje/fecho": ok({ dia: "2026-11-20", itens: [{ id: "fila", titulo: "<img src=x onerror=alert(1)>", texto: "fica: <b>1</b>" }] }) } });
     expect(m!.textos()).toContain("<img src=x onerror=alert(1)>");
     expect(q("main img, main b")).toBeNull();
+  });
+});
+
+describe("o número ao lado de Agora", () => {
+  const duas: [string, EstadoDaSessao][] = [["Peça A", "trabalhando"], ["Peça B", "pediu-permissao"], ["Peça C", "terminou"]];
+
+  it("conta o mesmo que a tela: as sessões e as coisas da empresa, na linha escolhida", async () => {
+    await cena({ sessoes: duas });
+    expect([numero(), q("[data-regiao=agora-espera] span")?.textContent]).toEqual(["7", "Esperam você: duas sessões e cinco coisas da empresa"]);
+    await escolherLinha("LOJA");
+    expect([numero(), itens().length]).toEqual(["5", 5]);
+    await m!.clicar("Quadro");
+    expect(numero()).toBe("5");
+  });
+
+  it("sem o modo avançado conta só a empresa, como a tela", async () => {
+    await cena({ sessoes: duas, escolhas: { modoAvancado: false } });
+    expect([numero(), itens().length]).toEqual(["5", 5]);
+  });
+
+  it("enquanto a empresa não respondeu inteira, não finge que é o total", async () => {
+    let soltar: (r: Resposta) => void = () => {};
+    await cena({ sessoes: duas, trocas: { ...VAZIO, "/tasks": new Promise((f) => (soltar = f)) } });
+    expect([numero(), q("[data-regiao=contador-agora]")?.getAttribute("title")]).toEqual(["2+", "Pelo menos 2: a leitura da empresa ainda não veio inteira."]);
+    await act(async () => soltar(ok([])));
+    await m!.esperar();
+    expect([numero(), q("[data-regiao=contador-agora]")?.getAttribute("title")]).toEqual(["2", null]);
+    m!.desmontar();
+    // Sem nada contado, o lugar fica vazio: não há zero que se possa afirmar.
+    await cena({ trocas: { "*": { falhaDeRede: "x" }, "/auth/me": ok({ id: "p-lia", name: "Lia Pereira", email: "lia@exemplo.invalid", role: "ADMIN", casaAccess: true, linhas: [] }) } });
+    expect(numero()).toBe("");
+  });
+
+  it("a rede cai depois de lida: o número segue o que está na tela", async () => {
+    const { trocas, ler } = await cena({ sessoes: duas });
+    trocas["*"] = { falhaDeRede: "x" };
+    await ler();
+    expect([numero(), frases()[0]]).toEqual(["7", "Uma sessão pergunta."]);
+  });
+
+  it("fora da conta não há empresa a esperar: conta as sessões", async () => {
+    await cena({ sessoes: duas });
+    await m!.clicar("Lia Pereira");
+    await m!.clicar("Sair da conta");
+    expect(numero()).toBe("2");
   });
 });
 
