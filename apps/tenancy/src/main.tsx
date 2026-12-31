@@ -5,6 +5,7 @@ import { rodarAutoteste } from "./autoteste/roteiro";
 import { criarTerminalXterm } from "./bancada/terminal";
 import { prepararLetras } from "./cara/letras";
 import { preferenciasDoNavegador } from "./casca/preferencias";
+import { rotinasDoNavegador } from "./rotinas/estado";
 import { maoDoApp } from "./mao";
 import { EstadoDaTela } from "./casca/estado";
 import { Bancada } from "./bancada/bancada";
@@ -43,7 +44,7 @@ async function iniciar() {
       if (preferencias.ler().caraNova) await prepararLetras();
       raiz.render(
         <StrictMode>
-          <App mao={mao} bancada={bancada} preferencias={preferencias} />
+          <App mao={mao} bancada={bancada} preferencias={preferencias} guardaDasRotinas={rotinasDoNavegador()} />
         </StrictMode>,
       );
     } catch (e) {

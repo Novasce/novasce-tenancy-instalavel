@@ -96,7 +96,9 @@ describe("a janela nova", () => {
     for (const [nome, id] of Object.entries(paginas)) {
       await m!.clicar(nome);
       expect(q("[data-pagina]")?.getAttribute("data-pagina")).toBe(id);
-      expect([q("main")!.className, todos("main .cara").length, todos(".cn-menu [aria-current]").length]).toEqual(["conteudo", 0, 1]);
+      // O que falta juntar e as horas são abas de O que a IA fez, já na cara nova.
+      const daNova = id === "fora-da-main" || id === "relatorio";
+      expect([q("main")!.className, todos("main .cara").length, todos(".cn-menu [aria-current]").length]).toEqual(daNova ? ["conteudo clara", 1, 1] : ["conteudo", 0, 1]);
     }
     await m!.clicar("Agora");
     expect(q("main")!.className).toBe("conteudo clara");
@@ -113,7 +115,7 @@ describe("a janela nova", () => {
   it("não promete o que ainda não existe, e o nome do app é o de hoje", async () => {
     await cena();
     expect(q(".cn-marca")?.textContent).toBe("Tenancy");
-    for (const t of ["Cérebros", "Habilidades", "em breve", "O que a IA fez"]) expect(m!.textos()).not.toContain(t);
+    for (const t of ["Cérebros", "Habilidades", "em breve"]) expect(m!.textos()).not.toContain(t);
   });
 });
 

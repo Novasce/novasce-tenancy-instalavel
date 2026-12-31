@@ -1,5 +1,6 @@
 // A mão de ensaio: um host de mentira com dados fictícios, a pessoa `lia`. É a
 // que o CI, o autoteste e o `npm run dev` usam. Nada aqui toca a máquina.
+import { gitDosFeitos, type FeitoDeEnsaio } from "./feitos-de-ensaio";
 import type { Conferida, MaoDaAtualizacao, Modo } from "@novasce/atualizar";
 import { notasNaMemoria, rascunhosNaMemoria } from "@novasce/notas";
 import { ArquivosNaMemoria, type RespostaDaAjuda } from "@novasce/pastas";
@@ -59,6 +60,8 @@ export interface RepoDeEnsaio extends PastaDeTrabalho {
   branches: Record<string, BranchDeEnsaio>;
   /** Os worktrees, pelo caminho. */
   worktrees: Record<string, PastaDeTrabalho>;
+  /** O que a IA fez aqui, para O que a IA fez. */
+  feitos?: FeitoDeEnsaio[];
 }
 
 export interface ClisDeEnsaio {
@@ -511,7 +514,8 @@ export function maoDeEnsaio(o: OpcoesDoEnsaio = {}): MaoDeEnsaio {
     },
     async git(pasta, args) {
       ensaio.gits.push({ pasta, args });
-      return gitDeEnsaio(ensaio.repos, pasta, args);
+      const dosFeitos = ensaio.repos[pasta] ? await gitDosFeitos(ensaio.repos[pasta].feitos ?? [], ensaio.arquivos, pasta, args) : null;
+      return dosFeitos ?? gitDeEnsaio(ensaio.repos, pasta, args);
     },
     atualizacao: {
       montagem: async () => ({ modo: ensaio.atualizacao.modo, instalada: ensaio.atualizacao.instalada }),
