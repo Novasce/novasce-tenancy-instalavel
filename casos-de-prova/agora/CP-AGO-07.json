@@ -149,7 +149,7 @@
       {
         "gravacoes": 0,
         "fase": "nao",
-        "aviso": "O pedido já foi recusado. Nada foi enviado.",
+        "aviso": "Folga de Rui Prado. O pedido já foi recusado. Nada foi enviado.",
         "aoLerDeNovo": null,
         "saiDaLista": false
       },
@@ -163,28 +163,28 @@
       {
         "gravacoes": 0,
         "fase": "nao",
-        "aviso": "Sem conexão: nada foi enviado.",
+        "aviso": "Folga de Rui Prado. Sem conexão: nada foi enviado.",
         "aoLerDeNovo": null,
         "saiDaLista": false
       },
       {
         "gravacoes": 1,
         "fase": "duvida",
-        "aviso": "Não dá para saber se a resposta foi gravada: a volta do Tenancy não chegou. Leia de novo antes de responder outra vez.",
+        "aviso": "Folga de Rui Prado. Não dá para saber se a resposta foi gravada: a volta do Tenancy não chegou. Leia de novo antes de responder outra vez.",
         "aoLerDeNovo": "A folga de Rui Prado foi aprovada.",
         "saiDaLista": true
       },
       {
         "gravacoes": 1,
         "fase": "duvida",
-        "aviso": "Não dá para saber se a resposta foi gravada: a volta do Tenancy não chegou. Leia de novo antes de responder outra vez.",
-        "aoLerDeNovo": "A resposta não foi gravada. Pode responder de novo.",
+        "aviso": "Folga de Rui Prado. Não dá para saber se a resposta foi gravada: a volta do Tenancy não chegou. Leia de novo antes de responder outra vez.",
+        "aoLerDeNovo": "Folga de Rui Prado. A resposta não foi gravada. Pode responder de novo.",
         "saiDaLista": false
       },
       {
         "gravacoes": 1,
         "fase": "nao",
-        "aviso": "O seu papel não alcança isso. Nada foi alterado.",
+        "aviso": "Folga de Rui Prado. O seu papel não alcança isso. Nada foi alterado.",
         "aoLerDeNovo": null,
         "saiDaLista": false
       },
@@ -198,14 +198,14 @@
       {
         "gravacoes": 0,
         "fase": "nao",
-        "aviso": "Você já respondeu esta enquete no Tenancy web. Nada foi enviado.",
+        "aviso": "Onde vai ser? Você já respondeu esta enquete no Tenancy web. Nada foi enviado.",
         "aoLerDeNovo": null,
         "saiDaLista": false
       },
       {
         "gravacoes": 0,
         "fase": "nao",
-        "aviso": "A enquete já fechou. Nada foi enviado.",
+        "aviso": "Onde vai ser? A enquete já fechou. Nada foi enviado.",
         "aoLerDeNovo": null,
         "saiDaLista": false
       },
@@ -219,21 +219,21 @@
       {
         "gravacoes": 0,
         "fase": "nao",
-        "aviso": "O cartão não está mais na Review. Nada foi enviado.",
+        "aviso": "Página de contato. O cartão não está mais na Review. Nada foi enviado.",
         "aoLerDeNovo": null,
         "saiDaLista": false
       },
       {
         "gravacoes": 0,
         "fase": "nao",
-        "aviso": "A entrega mudou depois que você viu. Nada foi enviado.",
+        "aviso": "Página de contato. A entrega mudou depois que você viu. Nada foi enviado.",
         "aoLerDeNovo": null,
         "saiDaLista": false
       },
       {
         "gravacoes": 1,
         "fase": "nao",
-        "aviso": "Recusado pelo Tenancy. Nada foi alterado.",
+        "aviso": "Página de contato. Recusado pelo Tenancy. Nada foi alterado.",
         "aoLerDeNovo": null,
         "saiDaLista": false
       }

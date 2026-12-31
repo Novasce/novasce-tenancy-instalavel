@@ -68,14 +68,14 @@ describe("pagamento e cobrança", () => {
     let sair = () => {};
     const avisos: string[] = [];
     const r = new Respostas(async (m, rota) => (m === "GET" ? ok(cartao("a", { sourceKey: "invoice_overdue:9" })) : (gravou.push(rota), ok({}))), (f) => ((sair = f), () => {}), (t) => avisos.push(t), () => {});
-    r.responder({ rotulo: "Aceitar", vai: "Aceita", feito: "x", resposta: { tipo: "aceite", id: "a", enviadaEm: null } });
+    r.responder({ rotulo: "Aceitar", oque: "Cartão a", vai: "Aceita", feito: "x", resposta: { tipo: "aceite", id: "a", enviadaEm: null } });
     sair();
     for (let i = 0; i < 20; i++) await Promise.resolve();
-    expect([gravou, avisos]).toEqual([[], ["Este cartão se resolve no Tenancy web. Nada foi enviado."]]);
+    expect([gravou, avisos]).toEqual([[], ["Cartão a. Este cartão se resolve no Tenancy web. Nada foi enviado."]]);
   });
 
   it("uma resposta posta à mão num item de dinheiro não entra", () => {
-    const opcao = { rotulo: "Pagar", vai: "Paga", feito: "x", resposta: { tipo: "aceite", id: "a", enviadaEm: null } } as const;
+    const opcao = { rotulo: "Pagar", oque: "x", vai: "Paga", feito: "x", resposta: { tipo: "aceite", id: "a", enviadaEm: null } } as const;
     expect(item({ id: "x", tipo: "dinheiro", linha: null, respostas: [opcao] }).respostas).toEqual([]);
     const tipos: TipoDoAgora[] = ["mesclar", "pergunta", "sessao", "dinheiro", "mensagem", "chamado", "folga", "enquete", "envio", "destravou", "review", "cartao"];
     expect(ETAPAS.length).toBe(3);

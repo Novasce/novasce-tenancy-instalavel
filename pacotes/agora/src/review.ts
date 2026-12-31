@@ -43,7 +43,7 @@ function aceitar(e: Entrega, eu: QuemFecha | null): Opcao[] {
   if (!e.simples || !eu || eu.fechaEmFeito === "nenhuma") return [];
   const naLinha = papelDoRegistro(eu, { id: e.id, product: e.linha === null ? null : { line: { slug: e.linha } } });
   if (eu.fechaEmFeito !== "todas" && naLinha !== "ADMIN") return [];
-  return [{ rotulo: "Aceitar", vai: "Aceita", feito: `Entrega aceita: ${e.titulo}.`, resposta: { tipo: "aceite", id: e.id, enviadaEm: e.enviadaEm ?? null } }];
+  return [{ rotulo: "Aceitar", oque: e.titulo, vai: "Aceita", feito: `Entrega aceita: ${e.titulo}.`, resposta: { tipo: "aceite", id: e.id, enviadaEm: e.enviadaEm ?? null } }];
 }
 
 function cartao(b: unknown, estados: string[]): (Entrega & { dono: string | null }) | null {

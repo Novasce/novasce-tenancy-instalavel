@@ -70,7 +70,7 @@ for (const nova of [false, true]) {
       const { passar, gravacoes, naWeb, bancada } = await abrir();
       const antes = itens().length;
       await m!.clicar(`Aprovar: ${FOLGA}`);
-      expect([apoio("folga-f-1"), botoes("folga-f-1"), gravacoes(), itens().length]).toEqual(["Aprova em 10 segundos. Até lá, dá para desfazer.", ["Desfazer"], [], antes]);
+      expect([apoio("folga-f-1"), botoes("folga-f-1"), gravacoes(), itens().length]).toEqual(["Aprova em 10 segundos.", ["Desfazer"], [], antes]);
       await passar(9_900);
       expect(gravacoes()).toEqual([]);
       await passar(200);
@@ -129,6 +129,8 @@ for (const nova of [false, true]) {
       await passar(10_000);
       expect([itens().includes("enquete-e-1"), gravacoes().length]).toEqual([true, 1]);
       expect(apoio("enquete-e-1")).toBe("Sem conexão: nada foi enviado.");
+      await m!.clicar(/^Ler de novo$/);
+      expect([apoio("folga-f-1"), apoio("enquete-e-1")]).toEqual(["2 dias corridos. Detalhes na web.", "Enquete de Ana Luz. Fecha em 23/11 às 18h00."]);
     });
 
     it("outra pessoa decidiu enquanto esperava: nada sai, e a lista se acerta", async () => {
@@ -136,7 +138,7 @@ for (const nova of [false, true]) {
       await m!.clicar(`Aprovar: ${FOLGA}`);
       await mao.conta.http.pedir({ metodo: "PATCH", url: `${API_DE_ENSAIO}/absences/f-1/decide`, cabecalhos: {}, corpo: '{"approve":false}' });
       await passar(10_000);
-      expect([gravacoes().length, bancada.recadoAtual?.texto, itens().includes("folga-f-1")]).toEqual([1, "O pedido já foi recusado. Nada foi enviado.", false]);
+      expect([gravacoes().length, bancada.recadoAtual?.texto, itens().includes("folga-f-1")]).toEqual([1, "Folga de Rui Prado. O pedido já foi recusado. Nada foi enviado.", false]);
     });
 
     it("o foco segue no lugar: quem respondeu pelo teclado cai no Desfazer", async () => {
@@ -162,11 +164,11 @@ for (const nova of [false, true]) {
       await passar(10_000);
       expect([gravacoes().length, bancada.recadoAtual?.texto]).toEqual([1, "A folga de Rui Prado foi aprovada."]);
       await m!.clicar("Agora");
-      await m!.clicar("Na sede: O encontro do mês: onde vai ser?");
+      await m!.clicar("Aprovar: Férias de Ana Luz: 20/12 a 29/12");
       await m!.clicar("Lia Pereira");
       await m!.clicar("Sair da conta");
       await passar(10_000);
-      expect([gravacoes().length, bancada.recadoAtual?.texto]).toEqual([1, "Você saiu antes de a resposta sair: nada foi enviado."]);
+      expect([gravacoes().length, bancada.recadoAtual?.texto]).toEqual([1, "A sua conta saiu antes de a resposta sair: nada foi enviado."]);
     });
 
     it("fechar o app no meio da espera manda agora; sem confirmação, a janela fica", async () => {
@@ -180,6 +182,7 @@ for (const nova of [false, true]) {
       await pedirParaSair();
       expect([gravacoes().length, sair.mock.calls.length, bancada.recadoAtual?.erro]).toEqual([1, 0, true]);
       delete trocas["PATCH /absences/f-1/decide"];
+      await m!.clicar(`Ler de novo: ${FOLGA}`);
       await m!.clicar("Na sede: O encontro do mês: onde vai ser?");
       await pedirParaSair();
       expect([gravacoes().length, sair.mock.calls.length]).toEqual([2, 1]);

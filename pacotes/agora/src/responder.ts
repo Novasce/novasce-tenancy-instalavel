@@ -22,6 +22,8 @@ export type Resposta =
 /** Um botão que resolve daqui. */
 export interface Opcao {
   rotulo: string;
+  /** O que se responde, para o aviso de quem já está em outra página. */
+  oque: string;
   /** "Aprova", para dizer o que vai sair. */
   vai: string;
   /** A frase de quando o servidor confirmou. */
@@ -150,7 +152,7 @@ export class Respostas {
       chave,
       this.depoisDe(() => this.sair(chave), ESPERA_MS),
     );
-    this.por(chave, { fase: "espera", texto: `${opcao.vai} em ${ESPERA_MS / 1000} segundos. Até lá, dá para desfazer.`, opcao });
+    this.por(chave, { fase: "espera", texto: `${opcao.vai} em ${ESPERA_MS / 1000} segundos.`, opcao });
   }
 
   /** Só enquanto espera: como nada saiu, o que está no Tenancy segue como estava. */
@@ -159,6 +161,11 @@ export class Respostas {
     this.parar.get(chave)?.();
     this.parar.delete(chave);
     this.por(chave, null);
+  }
+
+  /** A pessoa pediu para ler de novo: a frase do que não foi dá lugar ao que o item diz. */
+  esquecerRecusas() {
+    for (const [chave, a] of this.andamentos) if (a.fase === "nao") this.por(chave, null);
   }
 
   private sair(chave: string) {
@@ -191,13 +198,19 @@ export class Respostas {
     if (!fases.length) return;
     this.andamentos = new Map();
     for (const f of [...this.ouvintes]) f();
-    if (fases.includes("indo") || fases.includes("duvida")) this.avisar("Você saiu antes de o Tenancy confirmar a sua resposta. Entre de novo e confira o Agora.", true);
-    else if (fases.includes("espera")) this.avisar("Você saiu antes de a resposta sair: nada foi enviado.", true);
+    if (fases.includes("indo") || fases.includes("duvida")) this.avisar("A sua conta saiu antes de o Tenancy confirmar a resposta. Entre de novo e confira o Agora.", true);
+    else if (fases.includes("espera")) this.avisar("A sua conta saiu antes de a resposta sair: nada foi enviado.", true);
+  }
+
+  /** O que não foi, na linha e no aviso; no aviso, com o nome do que era. */
+  private falhou(chave: string, a: Andamento, fase: "nao" | "duvida", texto: string) {
+    this.por(chave, { ...a, fase, texto });
+    const { oque } = a.opcao;
+    this.avisar(`${oque}${/[.!?]$/.test(oque) ? "" : "."} ${texto}`, true);
   }
 
   private nao(chave: string, a: Andamento, texto: string, reler = false) {
-    this.por(chave, { ...a, fase: "nao", texto });
-    this.avisar(texto, true);
+    this.falhou(chave, a, "nao", texto);
     if (reler) this.mudou(chave, false);
   }
 
@@ -234,8 +247,7 @@ export class Respostas {
     if (this.volta !== volta) return;
     if (r.tipo === "ok") return this.acabou(chave, a);
     if (!incerto(r)) return this.nao(chave, a, porQueNao(r), true);
-    this.por(chave, { ...a, fase: "duvida", texto: DUVIDA });
-    this.avisar(DUVIDA, true);
+    this.falhou(chave, a, "duvida", DUVIDA);
   }
 
   /** A dúvida só acaba com uma leitura que diz como ficou. */

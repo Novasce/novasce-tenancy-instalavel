@@ -113,15 +113,15 @@ export function dasFolgas(folgas: Folga[], o: Leitura): ItemDoAgora[] {
       tipo: "folga",
       linha: o.casa,
       titulo: `${oque}: ${f.de === f.ate ? ddmm(f.de) : `${ddmm(f.de)} a ${ddmm(f.ate)}`}`,
-      apoio: `${f.dias === null ? "" : f.dias === 1 ? "1 dia. " : `${f.dias} dias corridos. `}O pedido inteiro está no Tenancy web.`,
+      apoio: `${f.dias === null ? "" : f.dias === 1 ? "1 dia. " : `${f.dias} dias corridos. `}Detalhes na web.`,
       verbo: "Abrir o pedido",
       leva: { tipo: "web", rota: `/time?ausencia=${encodeURIComponent(f.id)}` },
       desde: f.quando,
       esperaConexao: o.semConexao,
       vistoEm: o.vistoEm,
       respostas: [
-        { rotulo: "Aprovar", vai: "Aprova", feito: feito("aprovada"), resposta: resposta(true) },
-        { rotulo: "Recusar", vai: "Recusa", feito: feito("recusada"), resposta: resposta(false) },
+        { rotulo: "Aprovar", oque, vai: "Aprova", feito: feito("aprovada"), resposta: resposta(true) },
+        { rotulo: "Recusar", oque, vai: "Recusa", feito: feito("recusada"), resposta: resposta(false) },
       ],
     });
   });
@@ -144,6 +144,7 @@ export function dasEnquetes(enquetes: Enquete[], o: Leitura): ItemDoAgora[] {
       vistoEm: o.vistoEm,
       respostas: (e.toque?.opcoes ?? []).map((x) => ({
         rotulo: x.rotulo,
+        oque: titulo,
         vai: `Responde “${x.rotulo}”`,
         feito: `Enquete respondida: ${x.rotulo}.`,
         resposta: { tipo: "enquete", id: e.id, pergunta: e.toque!.id, opcao: x.id, rotulo: x.rotulo } as const,

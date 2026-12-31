@@ -91,9 +91,9 @@ describe("CP-AGO", () => {
   it(`CP-AGO-07: ${caso(7).regra}`, async () => {
     const c = caso(7);
     const opcoes: Record<string, Opcao> = {
-      folga: { rotulo: "Aprovar", vai: "Aprova", feito: "A folga de Rui Prado foi aprovada.", resposta: { tipo: "folga", id: "f1", aprovar: true, de: "2027-01-07", ate: "2027-01-08" } },
-      enquete: { rotulo: "Na sede", vai: "Responde “Na sede”", feito: "Enquete respondida: Na sede.", resposta: { tipo: "enquete", id: "e1", pergunta: "q1", opcao: "o1", rotulo: "Na sede" } },
-      aceite: { rotulo: "Aceitar", vai: "Aceita", feito: "Entrega aceita: Página de contato.", resposta: { tipo: "aceite", id: "a", enviadaEm: "2027-01-05T10:00:00.000Z" } },
+      folga: { rotulo: "Aprovar", oque: "Folga de Rui Prado", vai: "Aprova", feito: "A folga de Rui Prado foi aprovada.", resposta: { tipo: "folga", id: "f1", aprovar: true, de: "2027-01-07", ate: "2027-01-08" } },
+      enquete: { rotulo: "Na sede", oque: "Onde vai ser?", vai: "Responde “Na sede”", feito: "Enquete respondida: Na sede.", resposta: { tipo: "enquete", id: "e1", pergunta: "q1", opcao: "o1", rotulo: "Na sede" } },
+      aceite: { rotulo: "Aceitar", oque: "Página de contato", vai: "Aceita", feito: "Entrega aceita: Página de contato.", resposta: { tipo: "aceite", id: "a", enviadaEm: "2027-01-05T10:00:00.000Z" } },
     };
     const como = (tipo: string, e: string): Resultado => {
       const ok = (data: unknown): Resultado => ({ tipo: "ok", status: 200, corpo: JSON.stringify({ data, message: "ok" }) });

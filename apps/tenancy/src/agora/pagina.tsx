@@ -99,7 +99,10 @@ export function PaginaDoAgora(p: {
   const { todos, itens } = oQueEspera({ lido, conta, bancada: p.bancada, telas: p.telas, comSessoes: p.comSessoes });
   const nomeDaLinha = (slug: string | null) => (slug === null ? "" : (linhas.find((l) => l.slug === slug)?.nome ?? ""));
   const daLista: EstadoDaLista | "fora" = itens.length ? "lista" : eu ? estadoDaLista(lido, 0) : conta.fase === "fora" || conta.fase === "entrando" ? "fora" : conta.semRede ? "sem-rede" : conta.recado ? "erro" : "carregando";
-  const ler = () => void (eu ? p.leitura.ler(eu) : p.conta.atualizar());
+  const ler = () => {
+    p.respostas.esquecerRecusas();
+    void (eu ? p.leitura.ler(eu) : p.conta.atualizar());
+  };
 
   if (p.passada) {
     return <TelaUmaPorVez passada={p.passada} itens={itens} agora={() => p.bancada.agora()} nomeDaLinha={nomeDaLinha} pode={pode} levar={levar} sair={() => p.mudarPassada(null)} />;
