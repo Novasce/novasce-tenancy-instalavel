@@ -1,7 +1,8 @@
 // A prova das Notas no app de verdade, no Linux: o binário aberto pelo WebKitWebDriver numa
 // casa temporária, com um brain inventado de milhares de notas. Precisa do mesmo que o
 // `p3-app.mjs`. Com CASA_EM=<pasta num disco pequeno> prova também o disco cheio; como root,
-// a parte da permissão não vale (o root passa por ela).
+// a parte da permissão não vale (o root passa por ela). Com `CARA=nova`, a mesma prova corre com
+// a cara nova ligada.
 //
 //   xvfb-run -a -s "-screen 0 1700x1100x24" node scripts/linux/notas-app.mjs <pasta das fotos>
 import { spawn } from "node:child_process";
@@ -119,6 +120,13 @@ try {
   await http("POST", `/session/${s}/window/rect`, { width: 1200, height: 800 }).catch(() => {});
   await ate("a janela", () => js(`return !!document.querySelector(".janela, .estado-da-tela");`));
 
+  const nova = process.env.CARA === "nova";
+  if (nova) {
+    await clicar("Ajustes");
+    await clicar("Cara nova");
+    await ate("a cara nova", () => js(`return !!document.querySelector(".cn-menu");`));
+  }
+
   // Abrir: do clique em Notas até a árvore com a conta.
   let ms = await jsDepois(`const fim = arguments[arguments.length - 1]; const t = performance.now(); [...document.querySelectorAll("button")].find((b) => b.textContent === "Notas").click(); const o = () => document.querySelector(".notas-total")?.textContent ? requestAnimationFrame(() => setTimeout(() => fim(performance.now() - t), 0)) : setTimeout(o, 5); o();`);
   const total = Number(await js(`return document.querySelector(".notas-total").textContent;`));
@@ -143,6 +151,8 @@ try {
   // CRLF e BOM: só o que a pessoa digitou muda.
   await abrir("CRLF");
   await digitarNoFim("quatro ção");
+  // "Gravada" pode ser a do começo da digitação: vale quando a última letra chegou ao disco.
+  await ate("a última letra", () => ler("CRLF.md").endsWith("ção"), 3_000).catch(() => {});
   await gravada();
   passa("CRLF e BOM ficam", ler("CRLF.md") === "\uFEFFum\r\ndois\r\ntrês\r\nquatro ção", JSON.stringify(ler("CRLF.md")));
 
@@ -284,12 +294,13 @@ try {
   passa("a nota grande chegou inteira ao disco", ler("Grande.md").includes("abcdefghijç") && ler("Grande.md").split("\n").length === 20_003);
   await foto("15-grande");
 
-  await js(`localStorage.setItem("tenancy.escolhas", JSON.stringify({ modoAvancado: true, tema: "escuro" })); location.reload();`);
+  await js(`localStorage.setItem("tenancy.escolhas", JSON.stringify({ modoAvancado: true, tema: "escuro", caraNova: arguments[0] })); location.reload();`, nova);
   await espera(500);
   await clicar("Notas");
   await abrir("Vitrine de novembro");
   await campo("[aria-label='Procurar nas notas']", "");
   await foto("16-escuro");
+  passa("a página é a da cara pedida", (await js(`return !!document.querySelector(".notas.cara.cn-pagina");`)) === nova);
   passa("nenhum arquivo temporário sobrou", semSobra());
   passa("nada foi gravado fora das notas", readFileSync(join(casa, "segredo.md"), "utf8") === "reservado");
 } catch (e) {

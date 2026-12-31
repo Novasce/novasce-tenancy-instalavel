@@ -69,6 +69,10 @@
   background: var(--cn-aberto);
 }
 
+.cn-pagina .msg-linha.ativo .cn-iniciais {
+  background: var(--cn-branco);
+}
+
 .cn-pagina .msg-linha.ativo .explica {
   color: var(--cn-chumbo);
 }

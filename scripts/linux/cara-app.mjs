@@ -6,7 +6,7 @@
 //   xvfb-run -a -s "-screen 0 1700x1100x24" dbus-run-session -- node scripts/linux/cara-app.mjs <pasta das fotos>
 import { spawn } from "node:child_process";
 import { createServer } from "node:http";
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -16,7 +16,10 @@ const fotos = resolve(process.argv[2] ?? join(tmpdir(), "cara-fotos"));
 const PORTA = Number(process.env.PORTA ?? 4458);
 const casa = mkdtempSync(join(tmpdir(), "casa da Lia "));
 mkdirSync(fotos, { recursive: true });
-mkdirSync(join(casa, "Brain"), { recursive: true });
+const porEnviar = join(casa, "Brain/envios/a-enviar/2026-11-26 Oficina - as medidas");
+mkdirSync(porEnviar, { recursive: true });
+writeFileSync(join(porEnviar, "mensagem.txt"), "As medidas seguem em anexo.\n");
+writeFileSync(join(porEnviar, "LEIA.txt"), "PARA QUEM: Oficina\nPOR ONDE: e-mail\nPRECISA VOLTAR: a confirmação\n");
 
 const parte = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
 const chave = `${parte({ alg: "none" })}.${parte({ sub: "p-lia", exp: Math.floor(Date.now() / 1000) + 3600 })}.prova`;
@@ -114,7 +117,22 @@ try {
     await clicar(nome, ".cn-menu");
     await ate(nome, () => ha(pagina ? `[data-pagina=${pagina}]` : "[data-regiao=cabeca-da-sessao]"));
   }
-  passa("as páginas de hoje abrem na janela nova", true);
+  passa("as páginas abrem na janela nova", true);
+
+  // Os Envios são uma aba das Mensagens: o Enviei move a pasta de verdade, e o Desfazer a traz de volta.
+  await clicar("Mensagens", ".cn-menu");
+  await ate("a aba dos Envios", () => js(`const b = document.querySelector("[data-regiao=aba-envios]"); if (b) b.click(); return !!b;`));
+  await ate("o envio", () => ha("[data-pagina=envios].cara [data-envio]"));
+  const naAba = () => js(`return document.querySelector("[data-numero=envios]").textContent;`);
+  const antesDoEnvio = await naAba();
+  await clicar("Enviei", ".conteudo");
+  await ate("a pasta andar", () => existsSync(join(casa, "Brain/envios/aguardando-resposta/2026-11-26 Oficina - as medidas/enviado-em.txt")));
+  await ate("o número acertar", async () => (await naAba()) === "");
+  await clicar("Desfazer");
+  await ate("a pasta voltar", () => existsSync(join(porEnviar, "mensagem.txt")) && !existsSync(join(porEnviar, "enviado-em.txt")));
+  passa("na aba dos Envios, Enviei move a pasta e Desfazer a traz de volta", antesDoEnvio === "1", antesDoEnvio);
+  await foto("3-envios");
+  await clicar("Agora", ".cn-menu");
   await ate("a lista do Agora", () => ha("[data-item=review-ATELIE]"));
   await espera(1500);
   const conta = await js(`return [document.querySelector("[data-regiao=contador-agora]").textContent, String(document.querySelectorAll("[data-item]").length)];`);

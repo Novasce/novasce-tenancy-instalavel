@@ -404,11 +404,22 @@ describe("o molde", () => {
     const pares = [
       ["preto", "branco"], ["preto", "chao"], ["preto", "aberto"], ["preto", "passa"],
       ["chumbo", "branco"], ["chumbo", "chao"], ["chumbo", "passa"], ["chumbo", "aberto"],
-      ["fraco", "branco"], ["fraco", "chao"], ["fraco", "passa"],
+      ["fraco", "branco"], ["fraco", "chao"], ["fraco", "passa"], ["fraco", "aberto"], ["chumbo", "verde-claro"],
       ["verde", "branco"], ["verde", "chao"], ["verde", "passa"], ["verde", "aberto"], ["verde", "verde-claro"],
       ["branco", "verde"],
     ];
     expect(pares.map(([a, b]) => `${a} em ${b}: ${contraste(a, b).toFixed(2)}`).filter((x) => Number(x.split(": ")[1]) < 4.5)).toEqual([]);
+  });
+  it("as páginas de lista só usam os nomes dele: nenhuma cor nem letra solta, e nada fora da cara nova", () => {
+    const folhas = import.meta.glob(["../src/*/cara.css", "../src/cara/pagina.css"], { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+    expect(Object.keys(folhas).sort()).toEqual(["../src/cara/pagina.css", "../src/mensagens/cara.css", "../src/notas/cara.css", "../src/pastas/cara.css"]);
+    for (const [nome, texto] of Object.entries(folhas)) {
+      const limpo = texto.replace(/\/\*[\s\S]*?\*\//g, "");
+      expect([nome, limpo.length > 500, limpo.match(/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(|font-family:/gi)]).toEqual([nome, true, null]);
+      // Todo seletor parte de uma classe que só existe com a cara nova ligada.
+      const seletores = [...limpo.matchAll(/([^{}]+)\{/g)].map((x) => x[1].trim()).filter((x) => !x.startsWith("@"));
+      expect(seletores.flatMap((x) => x.split(/,(?![^(]*\))/)).filter((x) => !/\.cn-/.test(x))).toEqual([]);
+    }
   });
   it("as quatro cores são as da marca, e as letras vêm do pacote com a licença ao lado", () => {
     expect(["branco", "preto", "chumbo", "verde"].map(cor)).toEqual(["#ffffff", "#060808", "#3a4245", "#00666c"]);

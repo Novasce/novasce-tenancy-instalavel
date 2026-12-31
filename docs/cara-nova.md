@@ -1,6 +1,6 @@
 # A cara nova
 
-O desenho novo da janela e do Agora, atrás do interruptor **Cara nova** (Ajustes, Aparência). Nasce desligado, fica guardado neste computador (`caraNova`, nas escolhas da pessoa) e vale na hora, sem fechar sessão.
+O desenho novo da janela, do Agora, das Notas, das Mensagens, dos Envios e do Para continuar, atrás do interruptor **Cara nova** (Ajustes, Aparência). Nasce desligado, fica guardado neste computador (`caraNova`, nas escolhas da pessoa) e vale na hora, sem fechar sessão.
 
 ![O Agora com a cara nova](cara-nova/agora.png)
 
@@ -12,6 +12,10 @@ O desenho novo da janela e do Agora, atrás do interruptor **Cara nova** (Ajuste
 | A janela e o menu | `cara/janela.css` e `cara/Menu.tsx` |
 | O Agora | `agora/nova.tsx` (a forma), `agora/frase.ts` (as duas frases do alto) e `cara/agora.css` |
 | O que as duas caras do Agora dividem | `agora/partes.ts`; as leituras e os botões continuam em `agora/pagina.tsx` |
+| O alto das páginas de lista, as abas e as folhas | `cara/Pagina.tsx` e `cara/pagina.css` |
+| As Notas | `notas/cara.css`; a página é a mesma nas duas caras (`notas/pagina.tsx`, com `nova`) |
+| As Mensagens, com as Conversas e os Envios em abas | `mensagens/nova.tsx`, que junta `Conversas` (`mensagens/pagina.tsx`) e `ListaDosEnvios` (`pastas/Envios.tsx`); `mensagens/cara.css` |
+| O Para continuar e a lista dos Envios | `pastas/cara.css`; as páginas são as mesmas nas duas caras |
 | A frequência | `cara/Frequencia.tsx` |
 | As letras livres e as licenças | `apps/tenancy/public/letras/` (Inter Tight e Instrument Serif, OFL) |
 
@@ -27,6 +31,21 @@ O desenho novo da janela e do Agora, atrás do interruptor **Cara nova** (Ajuste
 - **"Nenhum cartão" só quando não há em linha nenhuma.** Se há em outra, a parte Do Quadro diz que não há nesta e onde estão.
 - **Contraste:** o `cara.test.tsx` mede cada par de letra e fundo nas cores do molde e exige 4,5.
 
+## As Notas, as Mensagens e a fila
+
+- **Muda a forma, e só ela.** As leituras, os botões, as escritas e o texto que volta são os de hoje, no mesmo código. Botão novo nasce nas duas caras.
+- **Os Envios são uma aba das Mensagens,** e a aba é uma página do app: `mensagens` e `envios` abrem a mesma tela, e o item Envios do menu leva à aba. Sem o modo avançado não há aba, como hoje não há a página.
+- **O número da aba:** nas Conversas, o que espera a pessoa; nos Envios, o que está para enviar mais o que já é hora de cobrar. O lugar dele é guardado. Com os Envios abertos, a lista das Conversas ainda se lê, uma vez por minuto; nenhuma conversa se lê nem se marca.
+- **A frequência acorda com a primeira leitura,** nunca com a tecla: o desenho move a linha enquanto a pessoa escreve, e a regra daqui não deixa.
+- **Na nota, o negrito é de quem escreveu,** e código continua em letra de largura fixa (`--cn-codigo`).
+- **A linha da árvore tem 32 px na cara nova e 26 na de hoje:** o `Arvore` conta a rolagem por essa altura, então ela muda junto no CSS e no `ALTURA`.
+
+| As Notas | Os Envios |
+|---|---|
+| ![As Notas](cara-nova/notas.png) | ![Os Envios](cara-nova/envios.png) |
+
 ## Como se prova
 
-O autoteste de geometria corre o roteiro inteiro duas vezes, uma em cada cara, e o `autoteste-conferir.mjs` cobra as duas. No app de verdade, no Linux: `scripts/linux/cara-app.mjs` liga e desliga com uma sessão aberta, confere os processos e reabre o app.
+`apps/tenancy/test/na-cara-nova/` corre outra vez, com a cara nova ligada, as provas inteiras das Notas, das Mensagens, da fila e do Para continuar. No app de verdade, `CARA=nova` faz o mesmo no `notas-app.mjs`, no `rascunho-app.mjs` e no `mensagens-app.mjs`.
+
+O autoteste de geometria corre o roteiro inteiro duas vezes, uma em cada cara, e o `autoteste-conferir.mjs` cobra as duas. No app de verdade, no Linux: `scripts/linux/cara-app.mjs` liga e desliga com uma sessão aberta, confere os processos, envia e desfaz pela aba dos Envios e reabre o app.
