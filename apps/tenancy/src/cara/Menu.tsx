@@ -9,8 +9,6 @@ import { Icone, type NomeDoIcone } from "./icones";
 import "./molde.css";
 import "./janela.css";
 
-export const LARGURA_DO_MENU = 254;
-
 export const NOME_DA_PAGINA: Record<Pagina, string> = {
   agora: "Agora",
   quadro: "Quadro",
@@ -43,7 +41,7 @@ export function Menu(p: { pagina: Pagina; ir: (pagina: Pagina) => void; modoAvan
     </button>
   );
   return (
-    <aside className="cn-menu cara" data-regiao="lateral" data-largura={LARGURA_DO_MENU}>
+    <aside className="cn-menu cara" data-regiao="lateral">
       <div className="cn-marca">
         <img src={icone} alt="" />
         <span>Tenancy</span>

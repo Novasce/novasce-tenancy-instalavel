@@ -1,0 +1,255 @@
+// A cara nova: nasce desligada, troca na hora sem fechar sessão, e o Agora novo diz só o
+// que as leituras de hoje dizem. O contraste sai das cores do próprio molde.
+import { act } from "react";
+import { afterEach, describe, expect, it } from "vitest";
+import type { Pedido, Resposta } from "@novasce/tenancy";
+import { App } from "../src/App";
+import { frasesDoAgora, resumoDaLista, type OQueHa } from "../src/agora/frase";
+import { Bancada, type EstadoDaSessao } from "../src/bancada/bancada";
+import { altura } from "../src/cara/Frequencia";
+import css from "../src/cara/molde.css?raw";
+import { DE_FABRICA, preferenciasDoNavegador, preferenciasNaMemoria, type Escolhas } from "../src/casca/preferencias";
+import { API_DE_ENSAIO, BRAIN, maoDeEnsaio, servidorDeEnsaio, WEB_DE_ENSAIO } from "../src/mao/ensaio";
+import { criarHeadless, montar, type Montado } from "./montar";
+
+const AGORA = Date.parse("2026-11-20T14:05:00-03:00");
+let m: Montado | null = null;
+afterEach(() => {
+  m?.desmontar();
+  m = null;
+  localStorage.clear();
+});
+
+const rotaDe = (p: Pedido) => p.url.slice(API_DE_ENSAIO.length).split("?")[0];
+const ok = (data: unknown): Resposta => ({ status: 200, corpo: JSON.stringify({ data, message: "ok" }) });
+const VAZIO = { "/hoje/fecho": ok({ dia: "2026-11-20", itens: [] }), "/tasks": ok([]), "/tasks/review/blocos": ok({ devolvidos: [] }) };
+
+async function cena(o: { trocas?: Record<string, Resposta>; sessoes?: [string, EstadoDaSessao][]; escolhas?: Partial<Escolhas> } = {}) {
+  const mao = maoDeEnsaio();
+  const trocas: Record<string, Resposta> = { ...o.trocas };
+  mao.ensaio.conta.responder = (p) => trocas[rotaDe(p)] ?? trocas["*"] ?? servidorDeEnsaio(p, AGORA);
+  const bancada = new Bancada(mao, () => AGORA, undefined, async () => {});
+  for (const [nome, estado] of o.sessoes ?? []) bancada.mudarEstado((await bancada.abrir({ programa: "claude", pasta: BRAIN, nome })).id, estado);
+  const preferencias = preferenciasNaMemoria({ modoAvancado: true, caraNova: true, ...o.escolhas });
+  m = await montar(<App mao={mao} bancada={bancada} preferencias={preferencias} criarTerminal={criarHeadless} semRelogio abrirJanelaDosAgentes={async () => {}} />);
+  const ler = async () => {
+    await act(async () => void window.dispatchEvent(new Event("online")));
+    await m!.esperar();
+  };
+  return { mao, bancada, preferencias, trocas, ler };
+}
+
+const q = (s: string) => m!.raiz.querySelector(s);
+const todos = (s: string) => Array.from(m!.raiz.querySelectorAll(s));
+const frases = () => todos("h1 .uma-linha").map((x) => x.textContent);
+const itens = () => todos("[data-item]").map((x) => x.getAttribute("data-item"));
+
+describe("o interruptor", () => {
+  it("nasce desligado, fica guardado neste computador e um valor torto conta como desligado", () => {
+    expect(DE_FABRICA.caraNova).toBe(false);
+    const p = preferenciasDoNavegador();
+    expect(p.ler().caraNova).toBe(false);
+    p.gravar({ ...DE_FABRICA, caraNova: true });
+    expect(preferenciasDoNavegador().ler().caraNova).toBe(true);
+    localStorage.setItem("tenancy.escolhas", '{"caraNova":"sim"}');
+    expect(p.ler().caraNova).toBe(false);
+  });
+
+  it("desligado, a janela é a de hoje, sem nenhuma peça da nova", async () => {
+    await cena({ escolhas: { caraNova: false } });
+    expect(q(".janela")!.outerHTML.startsWith('<div class="janela">')).toBe(true);
+    expect([!!q(".lateral"), !!q(".agora"), todos(".cara, [class^=cn-], [class*=' cn-'], canvas").length]).toEqual([true, true, 0]);
+  });
+
+  it("liga e desliga na hora: as sessões, os terminais e a página seguem os mesmos", async () => {
+    const { mao, bancada, preferencias } = await cena({ sessoes: [["Peça A", "trabalhando"]], escolhas: { caraNova: false, tema: "escuro" } });
+    const terminal = bancada.sessoes()[0].terminal!.id;
+    await m!.clicar("Ajustes");
+    const pagina = q("[data-pagina=ajustes]");
+    expect(document.documentElement.dataset.tema).toBe("escuro");
+    await m!.clicar("Cara nova");
+    expect([!!q(".cn-menu"), !!q(".lateral"), preferencias.ler().caraNova]).toEqual([true, false, true]);
+    expect(q("[data-pagina=ajustes]")).toBe(pagina);
+    // Só há a versão clara: o tema escolhido espera, sem se perder.
+    expect([document.documentElement.dataset.tema, preferencias.ler().tema, bancada.escuro, m!.botao("Escuro").disabled]).toEqual(["claro", "escuro", false, true]);
+    await m!.clicar("Cara nova");
+    expect([!!q(".cn-menu"), !!q(".lateral"), document.documentElement.dataset.tema, bancada.escuro]).toEqual([false, true, "escuro", true]);
+    expect(q("[data-pagina=ajustes]")).toBe(pagina);
+    expect([bancada.sessoes()[0].terminal!.id, mao.ensaio.vivo(terminal), mao.ensaio.sinais]).toEqual([terminal, true, []]);
+  });
+});
+
+describe("a janela nova", () => {
+  it("leva a todas as páginas de hoje, e cada uma abre com o desenho de hoje", async () => {
+    await cena();
+    const paginas = { Quadro: "quadro", Notas: "notas", Agentes: "agentes", "Para continuar": "para-continuar", Envios: "envios", "Trabalho fora da main": "fora-da-main", Relatório: "relatorio", Ajustes: "ajustes", "Lia Pereira": "conta" };
+    for (const [nome, id] of Object.entries(paginas)) {
+      await m!.clicar(nome);
+      expect(q("[data-pagina]")?.getAttribute("data-pagina")).toBe(id);
+      expect([q("main")!.className, todos("main .cara").length, todos(".cn-menu [aria-current]").length]).toEqual(["conteudo", 0, 1]);
+    }
+    await m!.clicar("Agora");
+    expect(q("main")!.className).toBe("conteudo clara");
+  });
+
+  it("sem o modo avançado, nem o menu nem o Agora falam de sessão", async () => {
+    await cena({ sessoes: [["Peça A", "pediu-permissao"]], escolhas: { modoAvancado: false } });
+    expect(todos("[data-regiao=navegacao] button").map((b) => b.getAttribute("aria-label"))).toEqual(["Agora", "Quadro", "Notas", "Agentes"]);
+    expect(m!.temBotao("Nova sessão")).toBe(false);
+    expect(frases()).toEqual(["Cinco coisas esperam você.", "Sexta-feira, 20 de novembro."]);
+    expect(q("main")!.textContent).not.toMatch(/sess(ão|ões)|Peça A/);
+  });
+
+  it("não promete o que ainda não existe, e o nome do app é o de hoje", async () => {
+    await cena();
+    expect(q(".cn-marca")?.textContent).toBe("Tenancy");
+    for (const t of ["Mensagens", "Cérebros", "Habilidades", "em breve", "O que a IA fez"]) expect(m!.textos()).not.toContain(t);
+  });
+});
+
+describe("o Agora na cara nova", () => {
+  it("junta as sessões, o que espera a pessoa e os cartões, com as mesmas leituras e a mesma ordem", async () => {
+    const { mao } = await cena({ sessoes: [["Peça A", "trabalhando"], ["Peça B", "pediu-permissao"], ["Peça C", "terminou"]] });
+    expect(frases()).toEqual(["Uma sessão pergunta.", "Uma trabalha, e uma terminou."]);
+    expect(q("h1 em")?.textContent).toBe("Uma");
+    expect(todos(".cn-fios li").map((x) => x.textContent)).toEqual(["Peça Atrabalhando", "Peça Bpergunta", "Peça Cterminou"]);
+    expect(q("[data-regiao=agora-espera]")?.textContent).toBe("Esperam você: duas sessões e cinco coisas da empresaVer mais 2");
+    expect(itens().slice(2)).toEqual(["hoje-dinheiro", "review-LOJA", "voltou-t-3"]);
+    await m!.clicar("Ver mais 2");
+    expect(itens().slice(2)).toEqual(["hoje-dinheiro", "review-LOJA", "voltou-t-3", "hoje-chamados", "hoje-cartoes"]);
+    expect(todos("[data-cartao] strong").map((x) => x.textContent)).toHaveLength(3);
+    expect(m!.raiz.querySelectorAll(".cn-agora .primario")).toHaveLength(1);
+    const pedidos = mao.ensaio.conta.pedidos.map((p) => `${p.metodo} ${rotaDe(p)}`);
+    expect([...new Set(pedidos)].sort()).toEqual(["GET /agenda/compromissos", "GET /auth/me", "GET /finance/semanas", "GET /hoje/fecho", "GET /tasks", "GET /tasks/review/blocos"]);
+  });
+
+  it("os botões levam aonde levam hoje, e nada além de GET sai para a API", async () => {
+    const { mao } = await cena();
+    for (const b of todos(".cn-dia button, .cn-linha button") as HTMLButtonElement[]) await act(async () => b.click());
+    expect(mao.ensaio.abertos.slice(0, 7)).toEqual(["/tarefas/t-oficina", "/financeiro/semana", "/financeiro/semana", "/tarefas/review", "/tarefas/t-3", "/support", "/tarefas?pessoa=eu&de=hoje"].map((r) => WEB_DE_ENSAIO + r));
+    expect(mao.ensaio.abertos.slice(7).every((u) => u.startsWith(`${WEB_DE_ENSAIO}/tarefas/`))).toBe(true);
+    expect(new Set(mao.ensaio.conta.pedidos.map((p) => p.metodo))).toEqual(new Set(["GET"]));
+  });
+
+  it("o clique no fio e no cartão abre a sessão", async () => {
+    const { bancada } = await cena({ sessoes: [["Peça A", "livre"], ["Peça B", "pediu-permissao"]] });
+    await m!.clicar("Abrir a sessão Peça B, pergunta");
+    expect([q("[data-regiao=cabeca-da-sessao] .nome")?.textContent, bancada.sessoes().length]).toEqual(["Peça B", 2]);
+    await m!.clicar("Agora");
+    await m!.clicar("Abrir a sessão Peça A");
+    expect(q("[data-regiao=cabeca-da-sessao] .nome")?.textContent).toBe("Peça A");
+  });
+
+  it("'Nada espera você' só quando tudo respondeu", async () => {
+    const de = async (trocas: Record<string, Resposta>) => {
+      m?.desmontar();
+      await cena({ trocas });
+      return [frases()[0], q("[data-regiao=estado]")?.getAttribute("data-estado"), q(".cn-sem-cartao")?.textContent];
+    };
+    expect(await de(VAZIO)).toEqual(["Nada espera você.", "vazio", "Nenhum cartão espera o seu aceite, e nenhum voltou para você."]);
+    expect(await de({ ...VAZIO, "/tasks": { status: 500, corpo: "" } })).toEqual(["O Tenancy não respondeu.", "erro", "Os cartões não vieram nesta leitura."]);
+    expect(await de({ ...VAZIO, "/hoje/fecho": { falhaDeRede: "x" } })).toEqual(["Sem conexão.", "offline", "Nenhum cartão espera o seu aceite, e nenhum voltou para você."]);
+    expect((await de({ ...VAZIO, "/hoje/fecho": { status: 403, corpo: "{}" } })).slice(0, 2)).toEqual(["O que é daqui.", "sem-permissao"]);
+  });
+
+  it("a rede cai com a lista na tela: tudo fica, com a hora, e os botões do web esperam", async () => {
+    const { trocas, ler } = await cena();
+    trocas["*"] = { falhaDeRede: "x" };
+    await ler();
+    expect(itens()).toHaveLength(5);
+    expect(q("[data-regiao=agora-aviso] [role=status]")?.textContent).toBe("Sem conexão. O que aparece foi visto às 14h05.");
+    expect((todos(".cn-linha button") as HTMLButtonElement[]).every((b) => b.disabled)).toBe(true);
+  });
+
+  it("Uma por vez, Fechar o dia e a linha escolhida seguem funcionando", async () => {
+    await cena();
+    const seletor = q("select[aria-label=Linha]") as HTMLSelectElement;
+    await act(async () => {
+      seletor.value = "LOJA";
+      seletor.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await m!.esperar();
+    expect(itens()).toEqual(["review-LOJA", "hoje-chamados", "hoje-cartoes"]);
+    expect(q(".agora-fora")?.textContent).toBe("Fora de Loja, 2 esperam você: Ateliê 2.");
+    expect(todos("[data-cartao]")).toHaveLength(2);
+    await m!.clicar("Uma por vez");
+    expect(q("[data-modo=uma-por-vez] h1")?.textContent).toBe("2 entregas para aceitar");
+    await m!.clicar("Sair");
+    await m!.clicar("Fechar o dia");
+    expect(q("[data-modo=fechar-o-dia]")).not.toBeNull();
+  });
+
+  it("sair da conta tira da tela o que veio dela", async () => {
+    await cena();
+    await m!.clicar("Lia Pereira");
+    await m!.clicar("Sair da conta");
+    await m!.clicar("Agora");
+    expect([frases()[0], itens(), todos("[data-cartao]").length]).toEqual(["Entre para ver o seu dia.", [], 0]);
+    for (const dela of ["R$", "Oficina", "entregas"]) expect(m!.textos()).not.toContain(dela);
+  });
+
+  it("texto da API entra como texto, nunca como marcação", async () => {
+    await cena({ trocas: { ...VAZIO, "/hoje/fecho": ok({ dia: "2026-11-20", itens: [{ id: "fila", titulo: "<img src=x onerror=alert(1)>", texto: "fica: <b>1</b>" }] }) } });
+    expect(m!.textos()).toContain("<img src=x onerror=alert(1)>");
+    expect(q("main img, main b")).toBeNull();
+  });
+});
+
+describe("as frases do alto", () => {
+  const de = (o: Partial<OQueHa>) => {
+    const f = frasesDoAgora({ estado: o.itens ? "lista" : "vazio", itens: 0, daqui: 0, sessoes: [], ...o });
+    return `${f.primeira.join("")} | ${f.segunda}`;
+  };
+  it("dizem em palavras o que há, no singular e no plural", () => {
+    expect(de({})).toBe("Nada espera você. | Nenhuma sessão aberta.");
+    expect(de({ sessoes: ["livre", "terminal"] })).toBe("Nada espera você. | Nenhuma sessão trabalha agora.");
+    expect(de({ itens: 1, sessoes: ["trabalhando"] })).toBe("Uma coisa espera você. | Uma sessão trabalha.");
+    expect(de({ itens: 3, daqui: 2, sessoes: ["terminou", "terminou"] })).toBe("Três coisas esperam você. | Duas sessões terminaram.");
+    expect(de({ itens: 12, daqui: 1, sessoes: ["trabalhando", "abrindo", "terminou"] })).toBe("12 coisas esperam você. | Duas sessões trabalham, e uma terminou.");
+    expect(de({ itens: 6, daqui: 1, sessoes: ["pediu-permissao"] })).toBe("Uma sessão pergunta. | Da empresa, cinco coisas esperam você.");
+    expect(de({ itens: 2, daqui: 2, sessoes: ["pediu-permissao", "pediu-permissao", "trabalhando"] })).toBe("Duas sessões perguntam. | Uma trabalha.");
+    expect(de({ itens: 1, daqui: 1, sessoes: ["pediu-permissao"] })).toBe("Uma sessão pergunta. | ");
+    expect(de({ itens: 2, sessoes: null })).toBe("Duas coisas esperam você. | ");
+    expect([resumoDaLista(0, 0), resumoDaLista(1, 1), resumoDaLista(2, 0)]).toEqual(["O que espera você", "Espera você: uma sessão", "Esperam você: duas coisas da empresa"]);
+  });
+  it("sem resposta, nenhuma diz que nada espera", () => {
+    for (const estado of ["carregando", "sem-rede", "erro", "sem-permissao", "fora"] as const) expect(de({ estado })).not.toContain("Nada");
+  });
+});
+
+describe("a frequência", () => {
+  it("deitada quando descansa, e dentro da linha dela quando acorda", () => {
+    for (let n = 0; n < 120; n++) {
+      expect(altura(n, 120, 3.7, 0, 0, 7) + 0).toBe(0);
+      for (const t of [0, 1.3, 40]) expect(Math.abs(altura(n, 120, t, 2, 1, 7))).toBeLessThanOrEqual(7);
+    }
+  });
+});
+
+describe("o molde", () => {
+  const cor = (nome: string) => new RegExp(`--cn-${nome}: (#[0-9a-f]{6});`).exec(css)![1];
+  const luz = (hex: string) => {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const contraste = (a: string, b: string) => {
+    const [x, y] = [luz(cor(a)), luz(cor(b))].sort((m, n) => n - m);
+    return (x + 0.05) / (y + 0.05);
+  };
+  it("todo par de letra e fundo passa de 4,5", () => {
+    const pares = [
+      ["preto", "branco"], ["preto", "chao"], ["preto", "aberto"], ["preto", "passa"],
+      ["chumbo", "branco"], ["chumbo", "chao"], ["chumbo", "passa"], ["chumbo", "aberto"],
+      ["fraco", "branco"], ["fraco", "chao"], ["fraco", "passa"],
+      ["verde", "branco"], ["verde", "chao"], ["verde", "passa"], ["verde", "aberto"], ["verde", "verde-claro"],
+      ["branco", "verde"],
+    ];
+    expect(pares.map(([a, b]) => `${a} em ${b}: ${contraste(a, b).toFixed(2)}`).filter((x) => Number(x.split(": ")[1]) < 4.5)).toEqual([]);
+  });
+  it("as quatro cores são as da marca, e as letras vêm do pacote com a licença ao lado", () => {
+    expect(["branco", "preto", "chumbo", "verde"].map(cor)).toEqual(["#ffffff", "#060808", "#3a4245", "#00666c"]);
+    const letras = Object.keys(import.meta.glob("../public/letras/*", { query: "?url" })).map((x) => x.replace("../public", ""));
+    const usadas = [...css.matchAll(/url\("([^"]+)"\)/g)].map((x) => x[1]);
+    expect([...usadas, "/letras/OFL-instrument-serif.txt", "/letras/OFL-inter-tight.txt"].sort()).toEqual(letras.sort());
+  });
+});

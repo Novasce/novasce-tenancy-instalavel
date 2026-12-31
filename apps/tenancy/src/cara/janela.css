@@ -23,6 +23,18 @@
   line-height: var(--cn-faixa) !important;
 }
 
+/* Na janela estreita, os três botões da sessão cabem: sai o que a dica e a lista já dizem. */
+@media (max-width: 1100px) {
+  .janela[data-cara="nova"] .cabeca-da-sessao {
+    gap: 6px;
+    padding: 0 12px;
+  }
+
+  .janela[data-cara="nova"] .cabeca-da-sessao .programa {
+    display: none;
+  }
+}
+
 /* Os avisos do pé continuam por cima da página, agora dentro do cartão. */
 .janela[data-cara="nova"] > .pe-da-janela {
   left: var(--cn-menu);
@@ -103,7 +115,9 @@
 .cn-numero {
   flex: none;
   width: 24px;
+  height: 20px;
   font-size: 14px;
+  line-height: 20px;
   text-align: right;
   color: var(--cn-chumbo);
 }

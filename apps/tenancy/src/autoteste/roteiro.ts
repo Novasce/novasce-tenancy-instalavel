@@ -9,12 +9,16 @@ import { comparar, esperarQuadros, retratar, rolagemHorizontal, type ResultadoDa
 import { App } from "../App";
 import { Bancada, type EstadoDaSessao } from "../bancada/bancada";
 import type { CriarTerminal } from "../bancada/terminal";
+import { prepararLetras } from "../cara/letras";
 import { EstadoDaTela, ESTADOS_DA_TELA } from "../casca/estado";
 import { preferenciasNaMemoria, type Escolhas, type Tema } from "../casca/preferencias";
 import { Atualizacao, type Conferida, type MaoDaAtualizacao } from "@novasce/atualizar";
 import { Conta, type Pedido, type Resposta } from "@novasce/tenancy";
 import { filaDeEnsaio, maoDeEnsaio, novoQuadroDeEnsaio, servidorDeEnsaio } from "../mao/ensaio";
 import { registrosDeEnsaio } from "../mao/registros-de-ensaio";
+
+/** O desenho da janela: o de hoje ou o novo, que é só claro. O roteiro inteiro corre nos dois. */
+export type Cara = "hoje" | "nova";
 
 export function roteiroDoAutoteste() {
   return {
@@ -24,6 +28,7 @@ export function roteiroDoAutoteste() {
     ],
     escalas: [1, 1.25],
     temas: ["claro", "escuro"] as Tema[],
+    caras: ["hoje", "nova"] as Cara[],
     paginas: ["agora", "quadro", "notas", "agentes", "conta", "ajustes", "bancada", "nova-sessao", "para-continuar", "envios", "fora-da-main", "relatorio"],
     estados: ["abrindo", "trabalhando", "livre", "pediu-permissao", "terminou", "parada", "sem-resposta", "encerrada"] as EstadoDaSessao[],
     estadosDaTela: [...ESTADOS_DA_TELA],
@@ -32,8 +37,14 @@ export function roteiroDoAutoteste() {
   };
 }
 
-export interface SaidaDoAutoteste {
+export interface SaidaDoAutoteste extends MedidaDeUmaCara {
+  /** O mesmo roteiro com a cara nova ligada. */
+  caraNova: MedidaDeUmaCara;
+}
+
+interface MedidaDeUmaCara {
   mao: string;
+  cara: Cara;
   tema: Tema;
   janela: { largura: number; altura: number };
   escala: number;
@@ -52,13 +63,15 @@ interface Opcoes {
   tema: Tema;
 }
 
+type OpcoesDeUmaCara = Opcoes & { cara: Cara };
+
 function botao(raiz: ParentNode, nome: string): HTMLButtonElement | null {
   return (
     Array.from(raiz.querySelectorAll<HTMLButtonElement>("button")).find((b) => (b.getAttribute("aria-label") ?? b.textContent ?? "").trim() === nome) ?? null
   );
 }
 
-async function montarApp(bancada: Bancada, o: Opcoes, conta?: Conta, atualizacao?: Atualizacao, escolhas: Partial<Escolhas> = {}) {
+async function montarApp(bancada: Bancada, o: OpcoesDeUmaCara, conta?: Conta, atualizacao?: Atualizacao, escolhas: Partial<Escolhas> = {}) {
   const raiz = document.createElement("div");
   raiz.className = "autoteste-raiz";
   document.body.appendChild(raiz);
@@ -67,7 +80,7 @@ async function montarApp(bancada: Bancada, o: Opcoes, conta?: Conta, atualizacao
     root.render(
       createElement(App, {
         mao: bancada.mao,
-        preferencias: preferenciasNaMemoria({ modoAvancado: true, tema: o.tema, ...escolhas }),
+        preferencias: preferenciasNaMemoria({ modoAvancado: true, tema: o.tema, caraNova: o.cara === "nova", ...escolhas }),
         bancada,
         conta,
         atualizacao,
@@ -86,6 +99,12 @@ async function montarApp(bancada: Bancada, o: Opcoes, conta?: Conta, atualizacao
 }
 
 export async function rodarAutoteste(o: Opcoes): Promise<SaidaDoAutoteste> {
+  const hoje = await rodarNumaCara({ ...o, cara: "hoje" });
+  await prepararLetras();
+  return { ...hoje, caraNova: await rodarNumaCara({ ...o, cara: "nova" }) };
+}
+
+async function rodarNumaCara(o: OpcoesDeUmaCara): Promise<MedidaDeUmaCara> {
   const esperar = o.esperar ?? esperarQuadros;
   const r = roteiroDoAutoteste();
   const acoes: ResultadoDaAcao[] = [];
@@ -229,6 +248,21 @@ export async function rodarAutoteste(o: Opcoes): Promise<SaidaDoAutoteste> {
   await noAgora("sem rede, com o que já leu", () => cheio.ler(() => ({ falhaDeRede: "ensaio" })));
   await noAgora("a rede volta", () => cheio.ler((p) => servidorDeEnsaio(p, as14)));
   await noAgora("foco: Fechar o dia", () => botao(cheio.tela.raiz, "Fechar o dia")?.focus());
+  if (o.cara === "nova") {
+    await noAgora("uma sessão termina", () => flushSync(() => cheio.b.mudarEstado(trabalhando.id, "terminou")));
+    // Pedir a lista inteira é a pessoa que faz a página crescer: o que está acima e ela mesma não andam.
+    const acima = () => cheio.daTela().querySelector(".cn-topo")!.parentElement!;
+    const partes = () => ["topo", "aviso", "dia", "fios", "espera"].map((x) => acima().querySelector(`[data-regiao=agora-${x}]`)!.getBoundingClientRect());
+    const antes = partes();
+    await clicar("Ver mais 1")();
+    await esperar();
+    const mexeu = partes().map((d, i) => Math.max(Math.abs(d.x - antes[i].x), Math.abs(d.y - antes[i].y), Math.abs(d.width - antes[i].width), Math.abs(d.height - antes[i].height)));
+    acoes.push({ nome: "agora: a lista inteira", maior: Math.max(...mexeu), mexeram: mexeu.some((x) => x > 0) ? ["o alto do Agora"] : [], rolagemMudou: false });
+    await clicar("Ver menos")();
+    await esperar();
+    await noAgora("uma sessão trabalha", () => flushSync(() => cheio.b.mudarEstado(trabalhando.id, "trabalhando")));
+    await noAgora("uma sessão volta a perguntar", () => flushSync(() => cheio.b.mudarEstado(trabalhando.id, "pediu-permissao")));
+  }
   await clicar("Uma por vez")();
   await esperar();
   for (const nome of ["Deixar para depois", "Abrir a Semana", "Continuar", "Descartar de hoje", "Deixar para depois"]) await noAgora(`uma por vez: ${nome}`, clicar(nome));
@@ -702,6 +736,7 @@ export async function rodarAutoteste(o: Opcoes): Promise<SaidaDoAutoteste> {
 
   return {
     mao: mao.tipo,
+    cara: o.cara,
     tema: o.tema,
     janela,
     escala: devicePixelRatio,

@@ -191,24 +191,25 @@ export function AgoraNovo(p: {
           </section>
         ) : null}
 
-        {eu ? (
-          <section className="cn-cartoes">
-            <h2 className="cn-parte" data-regiao="agora-cartoes">
-              Do Quadro
-            </h2>
-            {cartoes.length ? <ul>{cartoes.map((i) => linha(i, false))}</ul> : <p className="cn-sem-cartao">{semCartoes(p.lido)}</p>}
-          </section>
-        ) : null}
+        <section className="cn-cartoes">
+          <h2 className="cn-parte" data-regiao="agora-cartoes">
+            Do Quadro
+          </h2>
+          {cartoes.length ? <ul>{cartoes.map((i) => linha(i, false))}</ul> : <p className="cn-sem-cartao">{eu ? semCartoes(p.lido) : estado === "fora" ? "Entre para ver os seus cartões." : estado === "carregando" ? LENDO_OS_CARTOES : SEM_LEITURA}</p>}
+        </section>
       </div>
     </div>
   );
 }
 
+const LENDO_OS_CARTOES = "Lendo os cartões…";
+const SEM_LEITURA = "Os cartões não vieram nesta leitura.";
+
 /** Só diz que não há cartão quando as duas leituras responderam. */
 function semCartoes(l: Lido): string {
   const estados = [l.entregas.estado, l.devolvidas.estado];
-  if (estados.includes("carregando")) return "Lendo os cartões…";
-  if (estados.some((e) => e === "rede" || e === "erro")) return "Os cartões não vieram nesta leitura.";
+  if (estados.includes("carregando")) return LENDO_OS_CARTOES;
+  if (estados.some((e) => e === "rede" || e === "erro")) return SEM_LEITURA;
   if (estados.includes("sem-acesso")) return "Sem acesso aos cartões da Review.";
   return "Nenhum cartão espera o seu aceite, e nenhum voltou para você.";
 }

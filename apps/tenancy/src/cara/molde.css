@@ -74,6 +74,13 @@
   }
 }
 
+/* Na janela estreita o menu tem a largura da lateral de hoje, para as páginas de hoje caberem. */
+@media (max-width: 1100px) {
+  .janela[data-cara="nova"] {
+    --cn-menu: 228px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .janela[data-cara="nova"] {
     --cn-troca: 0ms;
