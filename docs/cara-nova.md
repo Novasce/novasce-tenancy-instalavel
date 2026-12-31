@@ -11,6 +11,7 @@ O desenho novo da janela e do Agora, atrás do interruptor **Cara nova** (Ajuste
 | Letras, cores, medidas e movimentos | `apps/tenancy/src/cara/molde.css`, e só lá. Nenhum outro arquivo escreve cor ou letra solta |
 | A janela e o menu | `cara/janela.css` e `cara/Menu.tsx` |
 | O Agora | `agora/nova.tsx` (a forma), `agora/frase.ts` (as duas frases do alto) e `cara/agora.css` |
+| Dentro da sessão | `bancada/dentro.tsx` (a cabeça, só as falas e a folha) e `cara/sessao.css`, com o porquê em [dentro-da-sessao.md](dentro-da-sessao.md) |
 | O que as duas caras do Agora dividem | `agora/partes.ts`; as leituras e os botões continuam em `agora/pagina.tsx` |
 | A frequência | `cara/Frequencia.tsx` |
 | As letras livres e as licenças | `apps/tenancy/public/letras/` (Inter Tight e Instrument Serif, OFL) |
@@ -29,4 +30,6 @@ O desenho novo da janela e do Agora, atrás do interruptor **Cara nova** (Ajuste
 
 ## Como se prova
 
-O autoteste de geometria corre o roteiro inteiro duas vezes, uma em cada cara, e o `autoteste-conferir.mjs` cobra as duas. No app de verdade, no Linux: `scripts/linux/cara-app.mjs` liga e desliga com uma sessão aberta, confere os processos e reabre o app.
+O autoteste de geometria corre o roteiro inteiro duas vezes, uma em cada cara, e o `autoteste-conferir.mjs` cobra as duas. No app de verdade, no Linux: `scripts/linux/cara-app.mjs` liga e desliga com uma sessão aberta, confere os processos e reabre o app; `scripts/linux/dentro-app.mjs` lê a mesma sessão nas duas vistas e nas duas caras, e cobra que o jeito só mude no clique.
+
+Camada que entra por cima (a folha, as falas) não leva `data-regiao`: o medidor conta a região que some como deslocamento. Quem leva é o que fica na tela e poderia ser empurrado.

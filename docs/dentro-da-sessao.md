@@ -1,11 +1,38 @@
 # Dentro da sessão, na cara nova
 
-A sessão da frente no desenho novo: o que ela deixou para a pessoa, as falas sem as etapas no meio, e o jeito dela (pergunta antes ou segue sozinha). Só existe com a cara nova ligada; desligada, a tela é a de hoje.
+A sessão da frente no desenho novo: o que ela deixou para a pessoa, as falas sem as etapas no meio, e o jeito dela (pergunta antes ou segue sozinha). Só existe com a cara nova ligada; desligada, a tela é a de antes.
 
-## O que já existia neste app, e o que faltava
+A sessão é a CLI de verdade num terminal, e o app nunca lê do disco o texto de uma conversa. As três coisas saem do que a CLI já desenhou e do que apareceu nas pastas.
 
-| Coisa | O que havia | O que faltava |
-|---|---|---|
-| Desta sessão | Ao fechar, a faixa diz o que apareceu em Para continuar desde que a sessão abriu. O commit fora da principal aparece no worktree. | Ver isso com a sessão aberta, junto do que há para mandar e para olhar |
-| As etapas | A tela da CLI inteira, no terminal. O app lê as 24 últimas linhas para saber o estado. | Separar a fala da etapa |
-| O jeito | A CLI abre com a configuração da pessoa. As regras "Sempre" se veem e se revogam nos Ajustes. | Dizer em que jeito ela está, e trocar |
+![Só as falas](dentro-da-sessao/so-as-falas.png)
+
+## Só as falas
+
+- **Onde:** `separarFalas`, em `pacotes/sessoes/src/falas.ts`; a tela é `SoAsFalas`, em `bancada/dentro.tsx`.
+- **Nada se perde:** cada linha do terminal cai num trecho, e só num. O teste junta os trechos de todas as telas dos casos, e de telas sorteadas, e cobra a tela inteira de volta.
+- **Na dúvida é fala.** Uma etapa à vista só ocupa espaço; uma fala recolhida some de quem lê. O que o app não conhece aparece como está.
+- **O pedido de permissão nunca se recolhe.**
+- **O terminal continua por baixo, do mesmo tamanho:** trocar de vista não manda nada à CLI, nem o tamanho. Para escrever, volta-se a ele.
+- **IA de tela cheia** (o buffer alternativo do terminal) só guarda a tela de agora, e a vista diz isso.
+
+## O jeito
+
+- **Quem sabe é a CLI.** O app lê a linha do modo no rodapé dela (`lerJeito`, em `pacotes/sessoes/src/jeito.ts`) e não guarda nada. Modo que ele não conhece aparece como desconhecido, nunca como Pergunta antes.
+- **Só muda no clique da pessoa.** O app manda o Shift+Tab da própria CLI, uma vez, lê o rodapé e repete até o modo pedido aparecer. Se não confirma, para e diz em que jeito ela ficou.
+- **Segue sozinha é o `accept edits`:** muda arquivo da pasta sem perguntar, e o resto segue as regras dela. O app nunca procura os modos que não perguntam nada.
+- **Só com a CLI parada e a caixa vazia:** a tecla não cai no meio de um trabalho, de um pedido ou de um texto.
+- **Reabrir volta ao de fábrica da CLI:** nenhuma opção de permissão vai na linha de comando.
+- Só no Claude. No ChatGPT e no Gemini não há uma tecla que troque e confirme no rodapé.
+
+## Desta sessão
+
+`bancada/deixou.ts` compara com o que havia quando a sessão abriu (o campo `antes`, anotado só com a cara nova ligada):
+
+| Grupo | De onde sai |
+|---|---|
+| Para mandar | pasta nova em `envios/a-enviar` |
+| Para olhar | arquivo novo de abrir (página, PDF, imagem, planilha, documento, vídeo), solto no git ou já num commit |
+| Para continuar depois | pasta nova em `continuar/`, a mesma conta da passagem ao fechar |
+| Para juntar | commits fora da principal, na sessão em worktree |
+
+Pode ter vindo de outra sessão aberta ao mesmo tempo, e a folha diz isso. Pasta sem git, pasta com arquivos demais e sessão aberta antes da cara nova: a folha diz que não dá para separar.
