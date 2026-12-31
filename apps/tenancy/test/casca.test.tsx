@@ -17,9 +17,9 @@ function navegacao(raiz: HTMLElement): string[] {
 }
 
 describe("casca do app (E1, IN04, UC53)", () => {
-  it("de fábrica a navegação mostra Agora, Quadro, Notas, Agentes e Ajustes, sem Sessões, e abre no Agora", async () => {
+  it("de fábrica a navegação mostra Agora, Quadro, Mensagens, Notas, Agentes e Ajustes, sem Sessões, e abre no Agora", async () => {
     m = await montar(<App mao={maoDeEnsaio()} preferencias={preferenciasNaMemoria()} criarTerminal={criarHeadless} />);
-    expect(navegacao(m.raiz)).toEqual(["Agora", "Quadro", "Notas", "Agentes", "Ajustes"]);
+    expect(navegacao(m.raiz)).toEqual(["Agora", "Quadro", "Mensagens", "Notas", "Agentes", "Ajustes"]);
     expect(m.raiz.querySelector("[data-regiao=sessoes]")).toBeNull();
     expect(m.raiz.querySelector("[data-pagina]")?.getAttribute("data-pagina")).toBe("agora");
     expect(m.raiz.querySelector("[data-regiao=lateral]")?.getAttribute("data-largura")).toBe("228");
@@ -35,7 +35,7 @@ describe("casca do app (E1, IN04, UC53)", () => {
     m = await montar(<App mao={maoDeEnsaio()} preferencias={preferencias} criarTerminal={criarHeadless} />);
     await m.clicar("Ajustes");
     await m.clicar(/Modo avançado/);
-    expect(navegacao(m.raiz)).toEqual(["Agora", "Quadro", "Notas", "Agentes", "Sessões", "Ajustes"]);
+    expect(navegacao(m.raiz)).toEqual(["Agora", "Quadro", "Mensagens", "Notas", "Agentes", "Sessões", "Ajustes"]);
     expect(m.raiz.querySelector("[data-regiao=sessoes]")).not.toBeNull();
     expect(m.textos()).toContain("SESSÕES");
     expect(m.temBotao("Para continuar")).toBe(true);
@@ -53,9 +53,9 @@ describe("casca do app (E1, IN04, UC53)", () => {
     await m.clicar("Ajustes");
     await m.clicar(/Modo avançado/);
     expect(m.textos()).toMatch(/continua aberta|continuam abertas/);
-    expect(navegacao(m.raiz)).toEqual(["Agora", "Quadro", "Notas", "Agentes", "Sessões", "Ajustes"]);
+    expect(navegacao(m.raiz)).toEqual(["Agora", "Quadro", "Mensagens", "Notas", "Agentes", "Sessões", "Ajustes"]);
     await m.clicar("Esconder as Sessões");
-    expect(navegacao(m.raiz)).toEqual(["Agora", "Quadro", "Notas", "Agentes", "Ajustes"]);
+    expect(navegacao(m.raiz)).toEqual(["Agora", "Quadro", "Mensagens", "Notas", "Agentes", "Ajustes"]);
     expect(mao.ensaio.sinais).toEqual([]);
     expect(mao.ensaio.vivo(aberta.terminal!.id)).toBe(true);
     expect(bancada.abertas().map((x) => x.id)).toEqual([aberta.id]);

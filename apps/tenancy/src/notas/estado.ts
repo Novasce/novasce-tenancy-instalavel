@@ -27,6 +27,7 @@ import {
 import { diaDaCasa, tituloDaNota } from "@novasce/vault";
 import type { Aviso, Editor } from "@novasce/editor";
 import type { Bancada } from "../bancada/bancada";
+import { soDasNotas } from "../mensagens/guarda";
 import { motivoDe, type Leitura } from "../pastas/comum";
 
 export const CONFERIR_A_NOTA_MS = 3_000;
@@ -99,7 +100,7 @@ export class Notas {
     this.caderno = new Caderno(
       { arquivos: arquivos.arquivos(), mao: arquivos.notas(), sistema },
       {
-        mao: bancada.mao.rascunhos,
+        mao: soDasNotas(bancada.mao.rascunhos),
         agora: () => bancada.agora(),
         nomeNovo: () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, "0")).join(""),
         esperar: (ms) => new Promise((f) => setTimeout(f, ms)),

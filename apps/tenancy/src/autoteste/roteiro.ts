@@ -24,7 +24,7 @@ export function roteiroDoAutoteste() {
     ],
     escalas: [1, 1.25],
     temas: ["claro", "escuro"] as Tema[],
-    paginas: ["agora", "quadro", "notas", "agentes", "conta", "ajustes", "bancada", "nova-sessao", "para-continuar", "envios", "fora-da-main", "relatorio"],
+    paginas: ["agora", "quadro", "mensagens", "notas", "agentes", "conta", "ajustes", "bancada", "nova-sessao", "para-continuar", "envios", "fora-da-main", "relatorio"],
     estados: ["abrindo", "trabalhando", "livre", "pediu-permissao", "terminou", "parada", "sem-resposta", "encerrada"] as EstadoDaSessao[],
     estadosDaTela: [...ESTADOS_DA_TELA],
     sessoesNaLista: 300,
@@ -109,6 +109,7 @@ export async function rodarAutoteste(o: Opcoes): Promise<SaidaDoAutoteste> {
   const rotulos: Record<string, string> = {
     agora: "Agora",
     quadro: "Quadro",
+    mensagens: "Mensagens",
     notas: "Notas",
     agentes: "Agentes",
     conta: "Lia Pereira",
@@ -121,7 +122,7 @@ export async function rodarAutoteste(o: Opcoes): Promise<SaidaDoAutoteste> {
     relatorio: "Relatório",
   };
   for (const p of r.paginas) await medir(lateral, `pagina: ${p}`, () => flushSync(() => botao(app.raiz, rotulos[p])?.click()));
-  for (const nome of ["Agora", "Quadro", "Notas", "Agentes", "Sessões", "Ajustes", "Para continuar", "Envios", "Trabalho fora da main", "Relatório", "Nova sessão"]) {
+  for (const nome of ["Agora", "Quadro", "Mensagens", "Notas", "Agentes", "Sessões", "Ajustes", "Para continuar", "Envios", "Trabalho fora da main", "Relatório", "Nova sessão"]) {
     await medir(lateral, `foco: ${nome}`, () => botao(app.raiz, nome)?.focus());
   }
 
@@ -319,6 +320,58 @@ export async function rodarAutoteste(o: Opcoes): Promise<SaidaDoAutoteste> {
     ["sem permissão", so({ status: 403, corpo: "{}" })],
   ] as const) await medir(semCartoes.daTela, `quadro sem lista: ${nome}`, () => semCartoes.ler(r));
   semCartoes.tela.desmontar();
+
+  // As Mensagens: a lista chega, cai e volta; a conversa, o fio, citar, escrever, a dúvida e cada estado sem lista.
+  const falas = await doAgora();
+  await noApp(falas, "Mensagens")();
+  await esperar();
+  const nasMensagens = (nome: string, fazer: () => void | Promise<void>) => medir(falas.daTela, `mensagens: ${nome}`, fazer);
+  /** As partes fixas: a conversa que se abre traz outras linhas, que não estavam lá. */
+  const naMoldura = (nome: string, fazer: () => void | Promise<void>) => medir(() => falas.daTela().querySelector("[data-regiao=msg-lado]")!, `mensagens: ${nome}`, fazer);
+  const aConversa = (id: string) => async () => {
+    const c = falas.daTela().querySelector<HTMLElement>(`[data-conversa="${id}"]`);
+    if (!c) throw new Error(`as Mensagens não mostram a conversa ${id}`);
+    flushSync(() => c.click());
+    await assentar();
+  };
+  await nasMensagens("a lista chega", () => falas.ler());
+  await naMoldura("abrir uma conversa", aConversa("cv-atelie"));
+  if (!falas.daTela().querySelector("[data-mensagem]")) throw new Error("a conversa de ensaio não chegou");
+  await naMoldura("outra conversa", aConversa("cv-ana"));
+  await nasMensagens("sem rede, com o que já leu", () => falas.ler(caiu));
+  await nasMensagens("a rede volta", () => falas.ler(falas.servir));
+  await nasMensagens("foco: a conversa", () => falas.daTela().querySelector<HTMLElement>("[data-regiao=msg-rolo]")!.focus({ preventScroll: true }));
+  const escreverNaCaixa = (texto: string) => () => {
+    const t = falas.daTela().querySelector("textarea")!;
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(t, texto);
+    flushSync(() => t.dispatchEvent(new Event("input", { bubbles: true })));
+  };
+  await nasMensagens("responder", noApp(falas, "Responder"));
+  await nasMensagens("escrever", escreverNaCaixa("Combinado. <Amanhã> eu passo aí."));
+  await falas.ler((p) => (p.metodo === "GET" ? falas.servir(p) : caiu()));
+  await esperar();
+  await nasMensagens("não sabe se gravou", noApp(falas, "Enviar"));
+  await nasMensagens("Ler de novo", noApp(falas, "Ler de novo"));
+  await falas.ler(falas.servir);
+  await esperar();
+  await naMoldura("enviar", noApp(falas, "Enviar"));
+  if (falas.daTela().querySelector("textarea")!.value !== "") throw new Error("a mensagem de ensaio não gravou");
+  await naMoldura("abrir o fio", noApp(falas, "Abrir o fio"));
+  await naMoldura("voltar do fio", noApp(falas, "Voltar"));
+  await naMoldura("de fora da empresa", aConversa("cv-padaria"));
+  falas.tela.desmontar();
+
+  const semFalas = await doAgora();
+  await noApp(semFalas, "Mensagens")();
+  await esperar();
+  const nenhuma = (p: Pedido): Resposta => (p.url.endsWith("/conversas") ? { status: 200, corpo: JSON.stringify({ data: { conversas: [], menu: 0 } }) } : servidorDeEnsaio(p, as14));
+  for (const [nome, r] of [
+    ["sem rede", so({ falhaDeRede: "ensaio" })],
+    ["erro", so({ status: 500, corpo: "{}" })],
+    ["vazio", nenhuma],
+    ["sem permissão", so({ status: 403, corpo: "{}" })],
+  ] as const) await medir(semFalas.daTela, `mensagens sem lista: ${nome}`, () => semFalas.ler(r));
+  semFalas.tela.desmontar();
 
   // A versão nova, nos dois sistemas: cada ponto cabe no mesmo lugar dos Ajustes, e a faixa entra por cima.
   for (const modo of ["ao-lado", "ao-fechar"] as const) {

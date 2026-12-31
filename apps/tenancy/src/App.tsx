@@ -9,6 +9,8 @@ import { FolhaNova } from "./bancada/folha-nova";
 import { Grupos } from "./bancada/grupos";
 import { Envios } from "./pastas/Envios";
 import { ParaContinuar } from "./pastas/ParaContinuar";
+import { PaginaDasMensagens } from "./mensagens/pagina";
+import { useMensagens } from "./mensagens/usar";
 import { PaginaDasNotas } from "./notas/pagina";
 import { NaoGravou } from "@novasce/notas";
 import { CONFERIR_A_NOTA_MS, Notas } from "./notas/estado";
@@ -74,6 +76,7 @@ export function App(p: {
   const leitura = useMemo(() => new LeituraDoAgora((rota, linha) => conta.pedir("GET", rota, undefined, linha), () => bancada.agora()), [conta, bancada]);
   const quadro = useMemo(() => new LeituraDoQuadro((rota, linha) => conta.pedir("GET", rota, undefined, linha), () => bancada.agora()), [conta, bancada]);
   const abertos = useMemo(() => new CartoesAbertos((...a) => conta.pedir(...a), () => bancada.agora(), () => void quadro.reler()), [conta, bancada, quadro]);
+  const mensagens = useMensagens(conta, bancada);
   const relatorio = useMemo(() => new LeituraDoRelatorio(p.mao.registros, () => bancada.agora()), [p.mao, bancada]);
   const [noQuadro, setNoQuadro] = useState<LugarNoQuadro>({ aba: "cartoes", cartao: null });
   const [passada, setPassada] = useState<Passada | null>(null);
@@ -89,7 +92,7 @@ export function App(p: {
   const [foraDaMain, setForaDaMain] = useState<ForaDaMain[]>([]);
   const [orfaos, setOrfaos] = useState<Orfao[]>([]);
   const [sair, setSair] = useState<string | null>(null);
-  const [naoGravou, setNaoGravou] = useState<{ motivo: string; nota: boolean; comCopia?: boolean } | null>(null);
+  const [naoGravou, setNaoGravou] = useState<{ motivo: string; nota: boolean; comCopia?: boolean; mensagem?: boolean } | null>(null);
   const saindo = useRef(false);
   const [impacto, setImpacto] = useState<Impacto | null>(null);
   const [agentes, setAgentes] = useState<EstadoDosAgentes>("abrindo");
@@ -275,6 +278,12 @@ export function App(p: {
         saindo.current = false;
         return setNaoGravou({ motivo: e instanceof Error ? e.message : String(e), nota: true, comCopia: e instanceof NaoGravou && e.comCopia });
       }
+      try {
+        await mensagens.despejar();
+      } catch (e) {
+        saindo.current = false;
+        return setNaoGravou({ motivo: e instanceof Error ? e.message : String(e), nota: true, mensagem: true });
+      }
     }
     try {
       if (bancada.abertas().length) bancada.recado("Encerrando as sessões…", false);
@@ -370,7 +379,7 @@ export function App(p: {
   }, [escolhas.modoAvancado]);
 
   const sessoesVisiveis = escolhas.modoAvancado;
-  const atual: Pagina = !sessoesVisiveis && !["agora", "quadro", "agentes", "notas", "ajustes", "novidades", "conta"].includes(pagina) ? "agora" : pagina;
+  const atual: Pagina = !sessoesVisiveis && !["agora", "quadro", "mensagens", "agentes", "notas", "ajustes", "novidades", "conta"].includes(pagina) ? "agora" : pagina;
 
   return (
     <div className="janela">
@@ -416,6 +425,8 @@ export function App(p: {
           />
         ) : atual === "quadro" ? (
           <PaginaDoQuadro conta={conta} leitura={quadro} abertos={abertos} bancada={bancada} lugar={noQuadro} ir={setNoQuadro} entrar={() => setPagina("conta")} semRelogio={p.semRelogio} />
+        ) : atual === "mensagens" ? (
+          <PaginaDasMensagens conta={conta} mensagens={mensagens} bancada={bancada} entrar={() => setPagina("conta")} semRelogio={p.semRelogio} />
         ) : atual === "notas" ? (
           <PaginaDasNotas notas={notas} semRelogio={p.semRelogio} />
         ) : atual === "agentes" ? (

@@ -12,6 +12,8 @@ export interface MensagemDeEnsaio {
   parentId: string | null;
   citacao: { id: string; autor: string; texto: string; apagada: boolean } | null;
   clientKey?: string;
+  /** Menciona quem usa o ensaio. */
+  mencionada?: boolean;
   [mais: string]: unknown;
 }
 export interface ConversaDeEnsaio {
@@ -54,7 +56,7 @@ export class ServidorDasMensagens {
     const u = doCanal.at(-1);
     return {
       linha: null, arquivada: false, online: null, nivel: "MENCOES", silenciadaAte: null, ...c, lidoAte, naoLidas: novas.length,
-      mencoes: novas.filter((m) => m.texto.includes(`](${this.eu.id})`)).length,
+      mencoes: novas.filter((m) => m.mencionada === true).length,
       ultima: u ? { id: u.id, kind: u.kind, texto: u.texto.replace(/@\[([^\]]+)\]\([^)]+\)/g, "@$1").slice(0, 140), autor: u.autor?.name ?? null, em: u.em } : null,
     };
   }

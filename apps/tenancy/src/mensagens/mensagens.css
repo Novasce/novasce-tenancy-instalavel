@@ -1,0 +1,88 @@
+/* As Mensagens. As medidas são fixas: situação, citação e aviso têm lugar guardado; só a lista e a conversa rolam. */
+.pagina.mensagens {
+  display: grid;
+  grid-template-columns: 268px minmax(0, 1fr);
+  padding: 0;
+  overflow: hidden;
+}
+.pagina.mensagens h1 { margin: 0; }
+.msg-lado {
+  display: grid;
+  grid-template-rows: 28px 28px 28px minmax(0, 1fr) 40px;
+  gap: 8px;
+  min-height: 0;
+  padding: 12px 12px 6px;
+  border-right: 1px solid var(--nv-linha);
+}
+.msg-topo { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 12px; white-space: nowrap; }
+.msg-lado > .campo { width: 100%; height: 28px; }
+.msg-lado .chip { flex: 1; }
+.msg-lista { min-height: 0; margin: 0 -12px; overflow-y: scroll; border-block: 1px solid var(--nv-linha); }
+.msg-lista ul { padding: 0; list-style: none; }
+.msg-lista h2 { height: 28px; padding: 8px 12px 0; font-size: 11px; font-weight: 600; line-height: 16px; color: var(--nv-cinza); }
+.msg-nada { padding: 12px; }
+.msg-linha {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 40px;
+  grid-template-rows: 18px 18px;
+  align-content: center;
+  align-items: center;
+  gap: 0 8px;
+  width: 100%;
+  height: 48px;
+  padding: 0 12px;
+  border-radius: 0;
+  font-size: 12px;
+  text-align: left;
+}
+.msg-linha strong { font-size: 13px; font-weight: 500; }
+.msg-linha[data-novas] strong { font-weight: 650; }
+.msg-linha:hover { background: var(--nv-cartao); }
+.msg-linha.ativo { background: var(--nv-selecao); }
+.msg-linha:focus-visible { outline-offset: -2px; }
+.msg-quando { font-size: 11px; text-align: right; font-variant-numeric: tabular-nums; }
+.msg-linha .contador { justify-self: end; }
+.msg-linha[data-novas] .contador:not(.ambar) { background: var(--nv-linha); color: var(--nv-tinta-2); }
+.msg-pe { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; font-size: 11px; line-height: 15px; }
+.msg-leitura { max-height: 30px; overflow: hidden; }
+.msg-esqueleto { display: grid; gap: 1px; padding-top: 28px; }
+.msg-esqueleto span { height: 47px; background: var(--nv-cartao); }
+
+.msg-lugar { min-width: 0; min-height: 0; background: var(--nv-folha); }
+.msg-aberta { display: grid; grid-template-rows: 52px 20px minmax(0, 1fr) 156px; height: 100%; min-width: 0; }
+.msg-cabeca { display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 0 16px; }
+.msg-cabeca .explica { font-size: 12px; line-height: 16px; }
+.msg-situacao { padding: 0 16px; border-bottom: 1px solid var(--nv-linha); font-size: 11px; line-height: 16px; }
+.msg-corpo { position: relative; min-height: 0; }
+.msg-rolo { height: 100%; padding: 0 16px 12px; overflow-y: scroll; overflow-anchor: none; }
+.msg-rolo:focus-visible { outline: 2px solid var(--nv-acento); outline-offset: -2px; }
+.msg-antes { height: 32px; padding-top: 8px; text-align: center; font-size: 12px; }
+.msg-dia { height: 26px; padding-top: 6px; font-size: 11px; text-align: center; }
+.msg-abaixo { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); }
+
+.msg-uma { max-width: 680px; padding: 8px 0 6px; line-height: 19px; }
+.msg-uma header { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.msg-uma header strong { overflow-wrap: anywhere; font-weight: 600; }
+.msg-uma header .explica { flex: none; font-size: 11px; font-variant-numeric: tabular-nums; }
+.msg-uma.minha header strong { color: var(--nv-acento); }
+.msg-texto { white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; unicode-bidi: plaintext; }
+.msg-texto .ligacao { height: auto; max-width: 100%; padding: 0; line-height: 19px; text-align: left; white-space: normal; overflow-wrap: anywhere; user-select: text; }
+.msg-cita { margin: 2px 0 4px; padding-left: 10px; border-left: 2px solid var(--nv-linha-2); }
+.msg-anexo { display: block; max-width: 100%; }
+.msg-gestos { display: flex; gap: 12px; height: 20px; font-size: 11px; }
+.msg-gestos .ligacao { padding: 0; }
+
+.msg-caixa {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 104px;
+  grid-template-rows: 20px 64px 36px;
+  align-items: center;
+  align-content: center;
+  gap: 4px 12px;
+  padding: 0 16px;
+  border-top: 1px solid var(--nv-linha);
+}
+.msg-citando { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; height: 20px; font-size: 12px; line-height: 20px; }
+.msg-caixa textarea { height: 64px; padding: 8px 10px; resize: none; }
+.msg-caixa > .primario[type="submit"] { align-self: end; }
+.msg-aviso { max-height: 34px; overflow: hidden; font-size: 12px; line-height: 17px; }

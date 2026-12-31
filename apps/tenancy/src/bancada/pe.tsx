@@ -37,12 +37,12 @@ export function FaixaDeSair(p: { texto: string; ficar: () => void; sair: () => v
 }
 
 /** A última gravação falhou: a pessoa escolhe, em vez de perder a lista calada. */
-export function FaixaDoNaoGravou(p: { motivo: string; nota?: boolean; comCopia?: boolean; tentar: () => void; sair: () => void }) {
+export function FaixaDoNaoGravou(p: { motivo: string; nota?: boolean; comCopia?: boolean; mensagem?: boolean; tentar: () => void; sair: () => void }) {
   return (
     <div className="faixa-do-pe" data-regiao="nao-gravou">
       <div className="textos">
-        <strong>{p.nota ? "Há nota que não foi gravada." : "A lista das sessões não foi gravada."}</strong>
-        <span className="explica">{p.nota ? `${p.motivo.charAt(0).toUpperCase()}${p.motivo.slice(1)}. ${p.comCopia ? "Se sair agora, o texto fica guardado neste computador e volta na próxima abertura." : "Sair sem gravar perde o que você escreveu nela."}` : `${p.motivo}. Sair sem gravar perde o que mudou na lista por último.`}</span>
+        <strong>{p.mensagem ? "Há mensagem escrita e não enviada que não foi guardada." : p.nota ? "Há nota que não foi gravada." : "A lista das sessões não foi gravada."}</strong>
+        <span className="explica">{p.nota ? `${p.motivo.charAt(0).toUpperCase()}${p.motivo.slice(1)}. ${p.comCopia ? "Se sair agora, o texto fica guardado neste computador e volta na próxima abertura." : p.mensagem ? "Sair agora perde esse texto." : "Sair sem gravar perde o que você escreveu nela."}` : `${p.motivo}. Sair sem gravar perde o que mudou na lista por último.`}</span>
       </div>
       <button type="button" className="secundario" onClick={p.sair}>
         Sair sem gravar
