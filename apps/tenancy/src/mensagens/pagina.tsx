@@ -353,7 +353,7 @@ function Fluxo(p: {
                 responder={() => m.citar(x)}
                 abrirFio={() => {
                   p.deOnde.current = rolo.current?.scrollTop ?? null;
-                  void m.abrirFio(x.id);
+                  void m.abrirFio(x.mae ?? x.id);
                 }}
               />
             </div>
@@ -435,7 +435,7 @@ function UmaMensagem(p: { x: Mensagem; minha: boolean; agora: number; web: Web; 
   );
 }
 
-const TOM = { ok: "ok-texto", erro: "perigo-texto", duvida: "alerta-texto" } as const;
+const TOM = { ok: "ok-texto", erro: "perigo-texto", duvida: "alerta-texto", alerta: "alerta-texto" } as const;
 
 function CaixaDeEscrever(p: { m: Mensagens; c: Conversa | null; onde: string; semAcesso: boolean; campo: React.RefObject<HTMLTextAreaElement> }) {
   const { m, c } = p;

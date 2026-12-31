@@ -10,6 +10,8 @@ export interface MensagemDeEnsaio {
   texto: string;
   em: string;
   parentId: string | null;
+  /** Resposta de um fio que também foi mandada ao canal. */
+  tambemNoCanal?: boolean;
   citacao: { id: string; autor: string; texto: string; apagada: boolean } | null;
   clientKey?: string;
   /** Menciona quem usa o ensaio. */
@@ -48,6 +50,8 @@ export class ServidorDasMensagens {
   }
 
   private de = (conversa: string) => this.mensagens.filter((m) => m.conversaId === conversa).sort((a, b) => (a.em < b.em ? -1 : a.em > b.em ? 1 : 0));
+  /** O que se vê na conversa: tudo, menos a resposta que ficou só no fio. */
+  private doCanal = (conversa: string) => this.de(conversa).filter((m) => !m.parentId || m.tambemNoCanal === true);
   private mostrar(m: MensagemDeEnsaio) {
     const { clientKey: _chave, ...resto } = m;
     const fio = this.mensagens.filter((x) => x.parentId === m.id);
@@ -55,7 +59,7 @@ export class ServidorDasMensagens {
   }
   private cabecalho(c: ConversaDeEnsaio) {
     const lidoAte = this.lidas[c.id] ?? null;
-    const doCanal = this.de(c.id).filter((m) => !m.parentId);
+    const doCanal = this.doCanal(c.id);
     const novas = doCanal.filter((m) => m.autor?.id !== this.eu.id && (!lidoAte || m.em > lidoAte));
     const u = doCanal.at(-1);
     return {
@@ -75,6 +79,7 @@ export class ServidorDasMensagens {
     if (partes.length === 1) return ok({ conversas: this.conversas.map((c) => this.cabecalho(c)), menu: 0 });
     if (partes[1] === "mensagens" && partes[3] === "fio") {
       const mae = this.mensagens.find((m) => m.id === partes[2]);
+      if (mae?.parentId) return nao(400, "O fio abre pela mensagem de onde ele sai, não por uma resposta.");
       return mae ? ok({ mae: this.mostrar(mae), respostas: this.de(mae.conversaId).filter((m) => m.parentId === mae.id).slice(0, 200).map((m) => this.mostrar(m)) }) : nao(404, "Mensagem não encontrada.");
     }
     const c = this.conversas.find((x) => x.id === partes[1]);
@@ -90,6 +95,7 @@ export class ServidorDasMensagens {
       if (ja) return ok(this.mostrar(ja));
       const texto = (corpo.text ?? "").replace(/<[^>]*>/g, "").replace(/[<>]/g, "").trim();
       if (!texto) return nao(400, "Mensagem vazia.");
+      if (this.mensagens.find((m) => m.id === corpo.parentId)?.parentId) return nao(400, "Resposta não abre outro fio.");
       const citada = this.mensagens.find((m) => m.id === corpo.citaId);
       // Nunca no mesmo instante da última: a ordem é a do relógio do servidor.
       const depois = Math.max(this.agora(), Date.parse(this.de(c.id).at(-1)?.em ?? "1970-01-01T00:00:00Z") + 1);
@@ -98,7 +104,7 @@ export class ServidorDasMensagens {
       return ok(this.mostrar(m));
     }
     const limite = Number(q.limite ?? 50);
-    const canal = this.de(c.id).filter((m) => !m.parentId && (!q.desde || m.em > q.desde) && (!q.antes || m.em < q.antes));
+    const canal = this.doCanal(c.id).filter((m) => (!q.desde || m.em > q.desde) && (!q.antes || m.em < q.antes));
     const pagina = q.desde ? canal.slice(0, limite) : canal.slice(-limite);
     return ok({ conversa: this.cabecalho(c), mensagens: pagina.map((m) => this.mostrar(m)), fixadas: [], fios: [], presenca: { digitando: [], participantes: null }, temMais: canal.length > limite });
   }

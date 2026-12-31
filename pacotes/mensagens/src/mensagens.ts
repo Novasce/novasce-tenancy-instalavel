@@ -9,13 +9,13 @@ import { daEmpresa, lerConversas, porQueSoLe, type Conversa } from "./conversa";
 import { Guarda, type Cita, type DiscoDosRascunhos, type Envio, type Rascunho } from "./guarda";
 import { citar, comEsta, juntar, juntarPassado, lerFio, lerMensagem, lerPagina, type Fio, type Mensagem, type Pagina } from "./mensagem";
 import { comoGrava } from "./texto";
-import { depois, DUVIDA, GRAVOU, incerto, MENSAGEM_MAX, NAO_ACHOU, NAO_GRAVOU, POR_LER, porQueNao, type Fonte } from "./textos";
+import { depois, DUVIDA, GRAVOU, incerto, JA_FOI, MENSAGEM_MAX, NAO_ACHOU, NAO_GRAVOU, POR_LER, porQueNao, type Fonte } from "./textos";
 
 export type Pedir = (metodo: Metodo, rota: string, corpo?: unknown) => Promise<Resultado>;
 
 export interface Caixa extends Rascunho {
   indo: boolean;
-  aviso: { tom: "ok" | "erro" | "duvida"; texto: string } | null;
+  aviso: { tom: "ok" | "erro" | "duvida" | "alerta"; texto: string } | null;
 }
 export interface EstadoDasMensagens {
   lista: Fonte<Conversa[]>;
@@ -71,10 +71,15 @@ export class Mensagens {
   /** Sobe quando a pessoa muda: resposta de antes não entra. */
   private volta = 0;
   private vezDaLista = 0;
+  /** A última lista que chegou inteira. */
+  private listaLida = 0;
   private vezes = new Map<string, number>();
+  /** As leituras no caminho: enquanto valem, quem pede a mesma espera por elas. */
+  private listando: Promise<void> | null = null;
+  private lendo: { onde: string; vez: number; fim: Promise<void> } | null = null;
   private aVista = false;
-  /** Até onde este app já marcou cada conversa como lida. */
-  private marcadas = new Map<string, string>();
+  /** Até onde este app já marcou cada conversa como lida, e qual era a última lista pedida. */
+  private marcadas = new Map<string, { ate: string; lista: number }>();
   private marcando = new Set<string>();
   /** A última resposta de fio que a pessoa viu, por conversa. */
   private doFio = new Map<string, string>();
@@ -113,6 +118,8 @@ export class Mensagens {
     if (antes?.id === eu?.id) return;
     this.volta += 1;
     this.aVista = false;
+    this.listando = null;
+    this.lendo = null;
     this.marcadas.clear();
     this.marcando.clear();
     this.doFio.clear();
@@ -127,7 +134,7 @@ export class Mensagens {
     for (const [onde, r] of guardados) caixas[onde] ??= { texto: r.texto, cita: r.cita, envio: r.envio, duvida: r.duvida, indo: false, aviso: r.duvida ? { tom: "duvida", texto: DUVIDA } : null };
     this.mudar({ caixas });
     // A conversa pode ter sido lida antes de a dúvida voltar do disco.
-    if (this.estado.aberta && this.emDuvida(this.estado.aberta).length) await this.ler();
+    if (this.estado.aberta && this.emDuvida(this.estado.aberta).length) await this.ler(true);
   }
 
   /** Põe no disco o que falta. Falha quando não deu. */
@@ -136,7 +143,8 @@ export class Mensagens {
   private porCaixa(onde: string, e: Partial<Caixa>) {
     const c = { ...this.caixa(onde), ...e };
     this.mudar({ caixas: { ...this.estado.caixas, [onde]: c } });
-    if (this.eu) this.guarda.por(this.eu.id, onde, c);
+    // No disco, a que está indo é dúvida: se o app fechar no meio, a volta confere antes de deixar mandar.
+    if (this.eu) this.guarda.por(this.eu.id, onde, { ...c, duvida: c.duvida || c.indo });
   }
 
   private novaVez(conversa: string): number {
@@ -145,17 +153,33 @@ export class Mensagens {
     return vez;
   }
 
-  async lerLista(): Promise<void> {
-    if (!this.eu) return;
-    const { volta } = this;
+  /** `deNovo`: a que está no caminho não serve (saiu antes do que mudou, ou ficou presa na queda da rede). */
+  lerLista(deNovo = false): Promise<void> {
+    if (!this.eu) return Promise.resolve();
+    if (this.listando && !deNovo) return this.listando;
     const vez = ++this.vezDaLista;
+    const fim: Promise<void> = this.lerListaJa(vez).finally(() => {
+      if (this.listando === fim) this.listando = null;
+    });
+    return (this.listando = fim);
+  }
+  private async lerListaJa(vez: number): Promise<void> {
+    const { volta } = this;
     const r = await this.pedir("GET", ROTA_DA_LISTA);
     if (this.volta !== volta || this.vezDaLista !== vez) return;
-    this.mudar({ lista: depois(this.estado.lista, r, (c) => lerConversas(dados(c)), this.meios.agora()) });
+    const lista = depois(this.estado.lista, r, (c) => lerConversas(dados(c)), this.meios.agora());
+    if (lista.estado === "ok") this.listaLida = vez;
+    this.mudar({ lista });
+    // Marcar não segura a próxima leitura.
+    this.listando = null;
     await this.marcar();
   }
 
+  /** Abre, ou abre de novo. A que a pessoa marcou como não lida na web volta a contar como nova, e daqui sai lida. */
   abrir(conversa: string): Promise<void> {
+    const marcada = this.marcadas.get(conversa);
+    // Uma lista pedida depois da marca já a traz: dali em diante vale o que ela diz.
+    if (marcada && this.listaLida > marcada.lista) this.marcadas.delete(conversa);
     if (this.estado.aberta === conversa && !this.estado.fio) return this.ler();
     this.aVista = false;
     this.mudar({ aberta: conversa, fio: null, novasDesde: this.lidoAte(conversa) });
@@ -172,12 +196,21 @@ export class Mensagens {
     this.mudar({ fio: null });
   }
 
-  /** Lê a conversa aberta e o fio aberto. Se havia dúvida, é aqui que ela se resolve. */
-  async ler(): Promise<void> {
+  /** Lê a conversa aberta e o fio aberto. Se havia dúvida, é aqui que ela se resolve. `deNovo`, como na lista. */
+  ler(deNovo = false): Promise<void> {
     const { aberta, fio } = this.estado;
-    if (!this.eu || !aberta) return;
-    const { volta } = this;
+    if (!this.eu || !aberta) return Promise.resolve();
+    const onde = ondeDe(aberta, fio);
+    if (this.lendo && !deNovo && this.lendo.onde === onde && this.lendo.vez === this.vezes.get(aberta)) return this.lendo.fim;
     const vez = this.novaVez(aberta);
+    const fim: Promise<void> = this.lerJa(aberta, fio, vez).finally(() => {
+      if (this.lendo?.fim === fim) this.lendo = null;
+    });
+    this.lendo = { onde, vez, fim };
+    return fim;
+  }
+  private async lerJa(aberta: string, fio: string | null, vez: number): Promise<void> {
+    const { volta } = this;
     const velha = () => this.volta !== volta || this.vezes.get(aberta) !== vez;
     for (const onde of this.emDuvida(aberta)) {
       await this.resolver(aberta, onde);
@@ -202,6 +235,8 @@ export class Mensagens {
     this.mudar({ paginas: { ...this.estado.paginas, [aberta]: pagina }, ...this.comOCabecalho(dela) });
     // Sem alcançar a conversa, os fios dela também saem.
     if (pagina.estado === "sem-acesso" && fio) this.mudar({ fios: { ...this.estado.fios, [fio]: pagina as Fonte<never> } });
+    // Marcar não segura a próxima leitura.
+    if (this.lendo?.onde === ondeDe(aberta, fio) && this.lendo.vez === vez) this.lendo = null;
     await this.marcar();
   }
 
@@ -273,33 +308,38 @@ export class Mensagens {
     const cita = caixa.cita?.id ?? null;
     const lidas = fio ? this.estado.fios[fio].valor!.respostas : this.estado.paginas[aberta].valor!.mensagens;
     // O mesmo texto que não gravou vai com a mesma chave: se o primeiro pedido chegar atrasado, entra um só.
-    const envio: Envio = caixa.envio?.texto === texto && caixa.envio.cita === cita ? caixa.envio : { chave: this.meios.nomeNovo(), texto, cita, depoisDe: lidas.at(-1)?.em ?? null };
-    // No disco ele já vai como dúvida: se o app fechar no meio, a volta confere antes de deixar mandar.
-    this.mudar({ caixas: { ...this.estado.caixas, [onde]: { ...caixa, envio, indo: true, aviso: null } } });
-    this.guarda.por(eu.id, onde, { ...caixa, envio, duvida: true });
+    const envio: Envio = caixa.envio?.texto === texto && caixa.envio.cita === cita ? { ...caixa.envio, bruto: caixa.texto } : { chave: this.meios.nomeNovo(), texto, bruto: caixa.texto, cita, depoisDe: lidas.at(-1)?.em ?? null };
+    this.porCaixa(onde, { envio, indo: true, aviso: null });
     await Promise.race([this.guarda.despejar().catch(() => {}), this.meios.esperar(ESPERAR_A_COPIA_MS)]);
     if (this.volta !== volta) return;
     const r = await this.pedir("POST", rotaDeEscrever(aberta), { text: texto, clientKey: envio.chave, ...(fio ? { parentId: fio } : {}), ...(cita ? { citaId: cita } : {}) });
     // A pessoa saiu no meio: a dúvida está no disco e se resolve quando ela voltar.
     if (this.volta !== volta) return;
+    // Uma leitura que saiu antes de a mensagem entrar não a traz: ela não vale mais.
+    if (incerto(r) || r.tipo === "ok") this.novaVez(aberta);
     if (incerto(r)) return this.porCaixa(onde, { indo: false, duvida: true, aviso: { tom: "duvida", texto: DUVIDA } });
     if (r.tipo !== "ok") return this.porCaixa(onde, { indo: false, aviso: { tom: "erro", texto: porQueNao(r) } });
-    this.porCaixa(onde, { indo: false, ...this.semOEnviado(onde, envio), aviso: null });
+    this.porCaixa(onde, { indo: false, ...this.semOEnviado(onde, envio, null) });
     const nova = lerMensagem(dados(r.corpo));
     if (nova) this.entrou(aberta, fio, nova);
     // Quem escreve já leu até ali, também para a API; as que chegaram no meio aparecem agora.
-    await Promise.all([this.estado.aberta === aberta ? this.ler() : undefined, this.lerLista()]);
+    await Promise.all([this.estado.aberta === aberta ? this.ler() : undefined, this.lerLista(true)]);
   }
 
-  /** O que a pessoa escreveu a mais enquanto a mensagem ia fica na caixa. */
-  private semOEnviado(onde: string, e: Envio): Partial<Caixa> {
+  /**
+   * A mensagem gravou: sai da caixa o começo que já foi, e fica o que a pessoa escreveu a mais. Se ela
+   * mudou o que tinha mandado, nada se adivinha: fica tudo, com o aviso de que a mensagem já foi.
+   */
+  private semOEnviado(onde: string, e: Envio, aviso: Caixa["aviso"]): Partial<Caixa> {
     const c = this.caixa(onde);
-    return { envio: null, duvida: false, ...(comoGrava(c.texto) === e.texto ? { texto: "" } : {}), ...((c.cita?.id ?? null) === e.cita ? { cita: null } : {}) };
+    const foi = { envio: null, duvida: false };
+    const mandado = e.bruto.trimEnd();
+    const sobra = !c.texto.trim() || comoGrava(c.texto) === e.texto ? "" : c.texto.startsWith(mandado) ? c.texto.slice(mandado.length).trimStart() : null;
+    if (sobra === null) return { ...foi, aviso: { tom: "alerta", texto: JA_FOI } };
+    return { ...foi, texto: sobra, ...((c.cita?.id ?? null) === e.cita ? { cita: null } : {}), aviso };
   }
 
   private entrou(conversa: string, fio: string | null, m: Mensagem) {
-    // Uma leitura que saiu antes de a mensagem entrar não a traz: ela não vale mais.
-    this.novaVez(conversa);
     const f = fio ? this.estado.fios[fio] : undefined;
     const p = this.estado.paginas[conversa];
     if (fio && f?.valor) this.mudar({ fios: { ...this.estado.fios, [fio]: { ...f, valor: { ...f.valor, respostas: comEsta(f.valor.respostas, m) } } } });
@@ -332,14 +372,14 @@ export class Mensagens {
       else desde = lidas.at(-1)!.em;
     }
     if (this.caixa(onde).envio?.chave !== envio.chave || !this.caixa(onde).duvida) return;
-    if (resposta) this.porCaixa(onde, { ...this.semOEnviado(onde, envio), aviso: { tom: "ok", texto: GRAVOU } });
+    if (resposta) this.porCaixa(onde, this.semOEnviado(onde, envio, { tom: "ok", texto: GRAVOU }));
     else this.porCaixa(onde, { duvida: false, aviso: { tom: "erro", texto: resposta === false ? NAO_GRAVOU : NAO_ACHOU } });
   }
 
   // ───────── lida ─────────
 
   private lidoAte(conversa: string): string | null {
-    const daqui = this.marcadas.get(conversa) ?? null;
+    const daqui = this.marcadas.get(conversa)?.ate ?? null;
     const daApi = this.conversa(conversa)?.lidoAte ?? null;
     return daqui && (!daApi || daqui > daApi) ? daqui : daApi;
   }
@@ -380,8 +420,8 @@ export class Mensagens {
     this.marcando.delete(aberta);
     // Não marcou: a próxima leitura da conversa tenta de novo.
     if (r.tipo !== "ok") return;
-    this.marcadas.set(aberta, ate);
-    await this.lerLista();
+    this.marcadas.set(aberta, { ate, lista: this.vezDaLista });
+    await this.lerLista(true);
   }
 }
 

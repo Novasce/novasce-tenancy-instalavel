@@ -26,6 +26,8 @@ export interface Mensagem {
   encaminhada: { de: string; quem: string; texto: string } | null;
   anexos: Anexo[];
   respostas: number;
+  /** De qual mensagem esta é resposta, quando também foi mandada ao canal: o fio abre por ela. */
+  mae: string | null;
 }
 
 export function tamanhoLegivel(bytes: unknown): string {
@@ -67,6 +69,7 @@ export function lerMensagem(bruto: unknown): Mensagem | null {
       return a && chave ? [{ id: chave, nome: texto(a.nome) ?? "arquivo", tamanho: tamanhoLegivel(a.tamanho), url: texto(a.url) }] : [];
     }),
     respostas: !apagada && typeof n === "number" && n > 0 ? n : 0,
+    mae: texto(m.parentId),
   };
 }
 

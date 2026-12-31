@@ -15,6 +15,7 @@ export const MENSAGEM_MAX = 4000;
 export const FORA_DO_ALCANCE = "Esta conversa não está mais ao seu alcance. Quem administra sabe dizer.";
 export const DUVIDA = "Não dá para saber se a mensagem foi gravada: a resposta não chegou. Leia de novo antes de mandar outra vez.";
 export const GRAVOU = "A mensagem foi gravada.";
+export const JA_FOI = "A mensagem já foi enviada. O texto mudou enquanto ela ia e ficou inteiro na caixa: confira antes de mandar.";
 export const NAO_GRAVOU = "A mensagem não foi gravada. O texto continua na caixa.";
 export const NAO_ACHOU = "A mensagem não está entre as que dá para ler aqui. Pode mandar de novo: a mesma mensagem não entra duas vezes.";
 export const SEM_ACESSO = "O seu papel não alcança as Mensagens. Peça o acesso a quem administra.";

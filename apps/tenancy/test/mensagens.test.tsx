@@ -182,6 +182,23 @@ describe("a conversa", () => {
     expect([m!.botao("Há mensagens novas abaixo").hidden, c.gravou("/lido").at(-1)]).toEqual([true, ["/conversas/cv-atelie/lido", { ate: new Date(AGORA).toISOString() }]]);
   });
 
+  it("a resposta que também foi ao canal abre o fio pela mãe, aqui e na web", async () => {
+    const c = await cena();
+    c.trocas["GET /conversas/cv-ana/mensagens"] = (p) => {
+      const r = JSON.parse((c.servir(p) as { corpo: string }).corpo);
+      r.data.mensagens.push({ id: "m-resposta", em: new Date(AGORA).toISOString(), kind: "GENTE", autor: { id: "p-ana", name: "Ana Luz" }, texto: "Eu abro, e aviso aqui também.", parentId: "m-mae", tambemNoCanal: true, respostas: null });
+      return { status: 200, corpo: JSON.stringify(r) };
+    };
+    c.trocas["GET /conversas/mensagens/m-resposta/fio"] = { status: 400, corpo: '{"message":"O fio abre pela mãe."}' };
+    c.trocas["GET /conversas/mensagens/m-mae/fio"] = ok({ mae: { id: "m-mae", em: new Date(AGORA - 60_000).toISOString(), kind: "GENTE", autor: { id: "p-rui", name: "Rui Prado" }, texto: "Quem abre?" }, respostas: [] });
+    await abrir("cv-ana");
+    await act(async () => Array.from(falas().at(-1)!.querySelectorAll("button")).find((b) => b.textContent === "Abrir o fio")!.click());
+    await m!.esperar();
+    expect(falas().map((x) => x.querySelector(".msg-texto")?.textContent)).toEqual(["Quem abre?"]);
+    await m!.clicar("Abrir no Tenancy web");
+    expect(c.mao.ensaio.abertos).toEqual([`${WEB_DE_ENSAIO}/conversas/cv-ana?fio=m-mae`]);
+  });
+
   it("texto hostil aparece como texto; o link só abre no clique, no navegador", async () => {
     const mau = '<img src=x onerror="alert(1)"> [clique](javascript:alert(1)) https://exemplo.invalid/a';
     const { mao } = await cena({ "GET /conversas/cv-ana/mensagens": ok({ conversa: null, temMais: false, mensagens: [{ id: "h", em: new Date(AGORA).toISOString(), kind: "GENTE", autor: { id: "p-ana", name: mau }, texto: mau, anexos: [{ id: "a", nome: mau, tamanho: 1, url: "javascript:alert(1)" }], citacao: { id: "z", autor: mau, texto: mau } }] }) });

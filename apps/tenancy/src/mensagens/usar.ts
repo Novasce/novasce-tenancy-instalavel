@@ -34,23 +34,25 @@ export function useLeitura(mensagens: Mensagens, quem: string | null, semRelogio
   const ultima = useRef(0);
   useEffect(() => {
     if (quem === null) return;
-    const tudo = () => {
+    const tudo = (deNovo?: boolean) => {
       ultima.current = Date.now();
-      void mensagens.lerLista();
-      void mensagens.ler();
+      void mensagens.lerLista(deNovo);
+      void mensagens.ler(deNovo);
     };
+    // A leitura que estava no caminho pode ter ficado presa na queda.
+    const voltou = () => tudo(true);
     const foco = () => {
       if (Date.now() - ultima.current > LER_A_CONVERSA_MS) tudo();
     };
     tudo();
-    window.addEventListener("online", tudo);
+    window.addEventListener("online", voltou);
     window.addEventListener("focus", foco);
     const aVista = (f: () => void) => () => {
       if (document.visibilityState === "visible") f();
     };
     const relogios = semRelogio ? [] : [setInterval(aVista(() => void mensagens.ler()), LER_A_CONVERSA_MS), setInterval(aVista(() => void mensagens.lerLista()), LER_A_LISTA_MS)];
     return () => {
-      window.removeEventListener("online", tudo);
+      window.removeEventListener("online", voltou);
       window.removeEventListener("focus", foco);
       relogios.forEach(clearInterval);
     };

@@ -8,6 +8,8 @@ export type Cita = NonNullable<Mensagem["cita"]>;
 export interface Envio {
   chave: string;
   texto: string;
+  /** O que estava na caixa ao enviar, como a pessoa digitou: é o começo que sai dela quando grava. */
+  bruto: string;
   cita: string | null;
   /** O instante da última mensagem que estava na tela: a que entrou vem depois dela. */
   depoisDe: string | null;
@@ -42,7 +44,7 @@ function lerLinha(bruta: string): Linha | null {
     if (l?.v !== 1 || !de || !onde || typeof l.texto !== "string" || typeof l.quando !== "number") return null;
     const c = objeto(l.cita);
     const e = objeto(l.envio);
-    const envio = e && typeof e.chave === "string" && typeof e.texto === "string" ? { chave: e.chave, texto: e.texto, cita: texto(e.cita), depoisDe: texto(e.depoisDe) } : null;
+    const envio = e && typeof e.chave === "string" && typeof e.texto === "string" ? { chave: e.chave, texto: e.texto, bruto: typeof e.bruto === "string" ? e.bruto : e.texto, cita: texto(e.cita), depoisDe: texto(e.depoisDe) } : null;
     return {
       de,
       onde,

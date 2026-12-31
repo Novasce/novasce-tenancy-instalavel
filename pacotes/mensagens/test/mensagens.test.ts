@@ -1,6 +1,6 @@
 // O que os casos não cobrem: a ordem das respostas, o fio, a guarda no disco e a troca de pessoa.
 import { describe, expect, it } from "vitest";
-import { DUVIDA, FORA_DO_ALCANCE, GRAVOU, NAO_ACHOU, NAO_GRAVOU, porQueNao, trechos } from "../src";
+import { DUVIDA, FORA_DO_ALCANCE, GRAVOU, JA_FOI, NAO_ACHOU, NAO_GRAVOU, porQueNao, trechos } from "../src";
 import { cena, discoNaMemoria, LIA, presa, REDE, RUI, voltas } from "./servidor";
 
 const NOVA = "POST /conversas/c/mensagens";
@@ -69,6 +69,90 @@ describe("ler", () => {
     expect([c.textos(), c.m.ver().paginas.c.valor!.anteriores]).toEqual([Array.from({ length: 121 }, (_, i) => `n${i}`), false]);
   });
 
+  it("a leitura lenta aparece: as voltas do relógio esperam por ela, na conversa, no fio e na lista", async () => {
+    const c = await cena();
+    const mae = c.servidor.por("c", RUI, "Quem vai?", 5000);
+    c.servidor.por("c", RUI, "Eu", 4000, { parentId: mae.id });
+    await c.m.lerLista();
+    for (const [rota, comecar, volta, chegou] of [
+      ["/conversas/c/mensagens", () => c.m.abrir("c"), () => c.m.ler(), () => c.textos()],
+      [`/conversas/mensagens/${mae.id}/fio`, () => c.m.abrirFio(mae.id), () => c.m.ler(), () => c.m.ver().fios[mae.id]?.valor?.respostas.map((x) => x.texto)],
+      ["/conversas", () => c.m.lerLista(), () => c.m.lerLista(), () => c.m.ver().lista.valor?.map((x) => x.nome)],
+    ] as const) {
+      const p = presa();
+      c.trocas[`GET ${rota}`] = (_p, servir) => p.espera.then(servir);
+      const antes = c.pedidos.filter((x) => x.rota === rota).length;
+      const idas = [comecar(), volta(), volta(), volta()];
+      await voltas();
+      expect(c.pedidos.filter((x) => x.rota === rota).length - antes).toBe(1);
+      p.soltar(REDE);
+      await Promise.all(idas);
+      expect(chegou()?.length).toBeGreaterThan(0);
+      delete c.trocas[`GET ${rota}`];
+      // Acabou: a volta seguinte lê de novo.
+      await volta();
+      expect(c.pedidos.filter((x) => x.rota === rota).length - antes).toBeGreaterThan(1);
+    }
+  });
+
+  it("a leitura de uma conversa que acaba não solta a da outra, que ainda está no caminho", async () => {
+    const c = await cena();
+    c.servidor.por("d", RUI, "direta", 1000);
+    await c.m.lerLista();
+    const [a, b] = [presa(), presa()];
+    c.trocas["GET /conversas/c/mensagens"] = (_p, servir) => a.espera.then(servir);
+    c.trocas["GET /conversas/d/mensagens"] = (_p, servir) => b.espera.then(servir);
+    const idas = [c.m.abrir("c"), c.m.abrir("d")];
+    a.soltar(REDE);
+    await idas[0];
+    idas.push(c.m.ler());
+    b.soltar(REDE);
+    await Promise.all(idas);
+    expect([c.pedidos.filter((x) => x.rota === "/conversas/d/mensagens").length, c.textos("d")]).toEqual([1, ["direta"]]);
+  });
+
+  it("a resposta que também foi ao canal diz de qual mensagem é; por ela a API não abre o fio", async () => {
+    const c = await cena();
+    const mae = c.servidor.por("c", RUI, "Quem vai?", 5000);
+    c.servidor.por("c", RUI, "Só no fio", 4000, { parentId: mae.id });
+    const r = c.servidor.por("c", RUI, "Eu, e aviso aqui", 3000, { parentId: mae.id, tambemNoCanal: true });
+    await c.abrir();
+    expect(c.m.ver().paginas.c.valor!.mensagens.map((x) => [x.texto, x.mae])).toEqual([["Quem vai?", null], ["Eu, e aviso aqui", mae.id]]);
+    await c.m.abrirFio(r.id);
+    expect(c.m.ver().fios[r.id]).toMatchObject({ estado: "erro", valor: null });
+    await c.m.abrirFio(mae.id);
+    expect(c.m.ver().fios[mae.id].valor!.respostas.map((x) => x.texto)).toEqual(["Só no fio", "Eu, e aviso aqui"]);
+  });
+
+  it("a rede voltou: não espera pela leitura que ficou presa na queda", async () => {
+    const c = await cena();
+    c.servidor.por("c", RUI, "Oi", 1000);
+    c.trocas["*"] = () => new Promise(() => {});
+    void c.m.lerLista();
+    void c.m.abrir("c");
+    await voltas();
+    delete c.trocas["*"];
+    await Promise.all([c.m.lerLista(true), c.m.ler(true)]);
+    expect([c.m.ver().lista.valor?.length, c.textos()]).toEqual([3, ["Oi"]]);
+  });
+
+  it("a leitura que saiu antes do envio não serve para responder a dúvida: Ler de novo lê outra vez", async () => {
+    const c = await cena();
+    await c.abrir();
+    const p = presa();
+    c.trocas["GET /conversas/c/mensagens"] = () => p.espera;
+    const lenta = c.m.ler();
+    c.m.rascunhar("Oi");
+    c.trocas[NOVA] = (_p, servir) => (servir(), REDE);
+    await c.m.enviar();
+    delete c.trocas["GET /conversas/c/mensagens"];
+    await c.m.ler();
+    expect([c.m.caixa("c").aviso?.texto, c.textos()]).toEqual([GRAVOU, ["Oi"]]);
+    p.soltar({ status: 200, corpo: '{"data":{"mensagens":[],"temMais":false}}' });
+    await lenta;
+    expect(c.textos()).toEqual(["Oi"]);
+  });
+
   it("lista ou mensagem fora do formato é erro, nunca lista menor", async () => {
     const c = await cena();
     c.trocas["GET /conversas"] = { status: 200, corpo: '{"data":{"conversas":[{"id":"a","kind":"LINHA"},{"nome":"sem id"}]}}' };
@@ -89,7 +173,43 @@ describe("escrever", () => {
     c.m.rascunhar("outra coisa");
     p.soltar({ status: 201, corpo: JSON.stringify({ data: { id: "m-9", em: "2026-12-30T12:00:00.000Z", kind: "GENTE", autor: LIA, texto: "a b c  d" } }) });
     await Promise.all(idas);
+    expect(c.m.caixa("c").aviso?.texto).toBe(JA_FOI);
     expect([c.corpos("/mensagens"), c.m.caixa("c").texto]).toEqual([[{ text: "a b c  d", clientKey: "chave-1" }], "outra coisa"]);
+  });
+
+  it("quem segue digitando enquanto a mensagem sai fica só com o que escreveu a mais", async () => {
+    for (const [mandou, virou, fica, aviso] of [
+      ["Chego às nove", "Chego às nove. Levo pão", ". Levo pão", undefined],
+      ["Chego às nove ", "Chego às nove \n e levo pão", "e levo pão", undefined],
+      ["Chego <b>às nove</b>", "Chego <b>às nove</b> e levo pão", "e levo pão", undefined],
+      ["Chego às nove", "Chego às nove  ", "", undefined],
+      ["Chego às nove", "", "", undefined],
+      // Mudou o meio: nada se adivinha.
+      ["Chego às nove", "Chego às dez. Levo pão", "Chego às dez. Levo pão", JA_FOI],
+      ["Chego às nove", "Chego às", "Chego às", JA_FOI],
+    ] as const) {
+      for (const pelaDuvida of [false, true]) {
+        const c = await cena();
+        c.servidor.por("c", RUI, "Que horas?", 5000);
+        await c.abrir();
+        c.m.citar(c.m.ver().paginas.c.valor!.mensagens[0]);
+        c.m.rascunhar(mandou);
+        const p = presa();
+        c.trocas[NOVA] = (_p, servir) => p.espera.then(() => (pelaDuvida ? (servir(), REDE) : servir()));
+        const ida = c.m.enviar();
+        await voltas();
+        c.m.rascunhar(virou);
+        p.soltar(REDE);
+        await ida;
+        if (pelaDuvida) await c.m.ler();
+        const x = c.m.caixa("c");
+        expect([x.texto, x.aviso?.texto, x.duvida, x.cita?.texto]).toEqual([fica, aviso ?? (pelaDuvida ? GRAVOU : undefined), false, aviso && "Que horas?"]);
+        // O que ficou é outra mensagem: vai com outra chave.
+        delete c.trocas[NOVA];
+        await c.m.enviar();
+        expect(c.servidor.mensagens.map((m) => m.texto).slice(1)).toEqual([mandou.replace(/<[^>]*>/g, "").trim(), ...(fica ? [fica] : [])]);
+      }
+    }
   });
 
   it("texto que some inteiro, vazio ou grande demais nem sai", async () => {
@@ -243,6 +363,46 @@ describe("lida", () => {
   });
 });
 
+describe("marcada como não lida na web", () => {
+  it("fica com o número até a pessoa abrir de novo; abrir marca, na mesma conversa ou vindo de outra", async () => {
+    const c = await cena();
+    const a = c.servidor.por("c", RUI, "a", 5000);
+    const naWeb = async () => {
+      c.servidor.lidas.c = new Date(Date.parse(a.em) - 1).toISOString();
+      await c.m.lerLista();
+      await c.m.ler();
+      await c.m.vista(true);
+    };
+    const marcas = () => [c.corpos("/lido").length, c.m.conversa("c")!.naoLidas];
+    await c.abrir();
+    await c.m.vista(true);
+    expect(marcas()).toEqual([1, 0]);
+    await naWeb();
+    // A tela aberta não desfaz sozinha o que a pessoa pediu.
+    expect(marcas()).toEqual([1, 1]);
+    await c.m.abrir("c");
+    expect(marcas()).toEqual([2, 0]);
+    await naWeb();
+    await c.m.abrir("d");
+    await c.m.abrir("c");
+    await c.m.vista(true);
+    expect([marcas(), c.m.ver().novasDesde! < a.em]).toEqual([[3, 0], true]);
+    // Abrir outra vez, sem nada novo, não manda nada.
+    await c.m.abrir("c");
+    expect(marcas()).toEqual([3, 0]);
+  });
+
+  it("marcou aqui e a lista ainda não releu: abrir de novo não manda a marca duas vezes", async () => {
+    const c = await cena();
+    c.servidor.por("c", RUI, "a", 5000);
+    await c.abrir();
+    c.trocas["GET /conversas"] = REDE;
+    await c.m.vista(true);
+    await c.m.abrir("c");
+    expect(c.corpos("/lido")).toHaveLength(1);
+  });
+});
+
 describe("lida com o fio aberto", () => {
   it("marca a resposta que se viu; a que chegou na conversa por trás espera a pessoa voltar", async () => {
     const c = await cena();
@@ -290,6 +450,23 @@ describe("a guarda", () => {
       expect(outra.m.caixa("c")).toMatchObject({ duvida: true, texto: "Chegou" });
       await outra.abrir();
       expect([outra.m.caixa("c").aviso?.texto, outra.m.caixa("c").texto, outra.corpos("/mensagens").length]).toEqual(gravou ? [GRAVOU, "", 0] : [NAO_GRAVOU, "Chegou", 0]);
+    }
+  });
+
+  it("digitar com a mensagem indo não apaga a dúvida do disco", async () => {
+    for (const gravou of [true, false]) {
+      const c = await cena();
+      await c.abrir();
+      c.m.rascunhar("Chegou");
+      c.trocas[NOVA] = (_p, servir) => (gravou && servir(), new Promise(() => {}));
+      void c.m.enviar();
+      await voltas();
+      c.m.rascunhar("Chegou a caixa");
+      await voltas();
+      const outra = await cena({ disco: c.disco, servidor: c.servidor });
+      expect(outra.m.caixa("c")).toMatchObject({ duvida: true, texto: "Chegou a caixa" });
+      await outra.abrir();
+      expect([outra.m.caixa("c").aviso?.texto, outra.m.caixa("c").texto]).toEqual(gravou ? [GRAVOU, "a caixa"] : [NAO_GRAVOU, "Chegou a caixa"]);
     }
   });
 
@@ -362,6 +539,45 @@ it("nas ordens sorteadas, cada clique grava no máximo uma vez, nada entra em do
     expect(new Set(gravados).size).toBe(gravados.length);
     const naCaixa = c.m.caixa("c").texto;
     expect(escritos.filter((t) => !gravados.includes(t) && t !== naCaixa)).toEqual([]);
+  }
+});
+
+it("digitando durante o envio, com a rede e o app caindo, cada palavra chega uma vez ou segue na caixa", async () => {
+  let semente = 11;
+  const sorte = (n: number) => (semente = (semente * 48271) % 2147483647) % n;
+  for (let rodada = 0; rodada < 60; rodada++) {
+    let c = await cena();
+    await c.abrir();
+    const palavras: string[] = [];
+    const digitar = () => {
+      palavras.push(`p${palavras.length}`);
+      c.m.rascunhar(`${c.m.caixa("c").texto} ${palavras.at(-1)}`);
+    };
+    for (let passo = 0; passo < 25; passo++) {
+      const modo = sorte(4);
+      const p = presa();
+      c.trocas[NOVA] = (_p, servir) => {
+        const certa = modo < 2 ? servir() : null;
+        return p.espera.then(() => (modo === 0 ? certa! : modo === 3 ? { status: 503, corpo: "" } : REDE));
+      };
+      if (sorte(2)) digitar();
+      const ida = c.m.enviar();
+      await voltas();
+      if (sorte(2)) digitar();
+      await voltas();
+      if (sorte(5) === 0) {
+        // O app cai com a mensagem indo.
+        c = await cena({ disco: c.disco, servidor: c.servidor });
+        await c.abrir();
+        continue;
+      }
+      p.soltar(REDE);
+      await ida;
+      if (sorte(2)) await c.m.ler();
+    }
+    await c.m.ler();
+    const tudo = [...c.servidor.mensagens.map((m) => m.texto), c.m.caixa("c").texto].join(" ").split(/\s+/).filter(Boolean);
+    expect(tudo).toEqual(palavras);
   }
 });
 
