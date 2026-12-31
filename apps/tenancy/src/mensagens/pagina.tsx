@@ -56,7 +56,7 @@ export function PaginaDasMensagens(p: { conta: Conta; mensagens: Mensagens; banc
   const fora = !eu && (conta.fase === "fora" || conta.fase === "entrando");
   const lista: Fonte<Conversa[]> = eu ? e.lista : { estado: conta.semRede ? "rede" : conta.recado ? "erro" : "carregando", valor: null, lidoEm: null };
   const area = areaDe(lista, (l) => !l.length);
-  const grupos = agrupar(lista.valor ?? [], { busca, soNaoLidas });
+  const grupos = agrupar(lista.valor ?? [], { busca, soNaoLidas, aberta: e.aberta });
   const esperam = total(lista.valor ?? []);
   const leitura = daLeitura(lista, agora);
   const ler = () => {

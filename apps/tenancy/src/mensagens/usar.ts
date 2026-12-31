@@ -1,5 +1,5 @@
 // As Mensagens moram no App: sair da página e voltar não perde a conversa aberta nem o que se escreveu.
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { Mensagens } from "@novasce/mensagens";
 import type { Conta } from "@novasce/tenancy";
 import type { Bancada } from "../bancada/bancada";
@@ -21,7 +21,8 @@ export function useMensagens(conta: Conta, bancada: Bancada): Mensagens {
   );
   const { eu, venceu } = useConta(conta);
   // Sair da conta apaga o que não foi enviado; a sessão que venceu guarda.
-  useEffect(() => void mensagens.quem(eu, !venceu), [mensagens, eu, venceu]);
+  // Antes dos efeitos da página: a primeira leitura dela já precisa saber quem é.
+  useLayoutEffect(() => void mensagens.quem(eu, !venceu), [mensagens, eu, venceu]);
   return mensagens;
 }
 

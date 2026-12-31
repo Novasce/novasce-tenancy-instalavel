@@ -113,6 +113,24 @@ describe("a lista", () => {
     for (const onde of [".msg-leitura", ".msg-situacao"]) expect(q(onde)?.textContent).toBe("Atualizado às 14h05");
   });
 
+  it("aberto sem rede, com a conta ainda por conferir, enche sozinho quando a rede volta", async () => {
+    const { trocas } = await cena({ "/auth/me": REDE, "*": REDE });
+    expect([estado()[0], linhas().length]).toEqual(["offline", 0]);
+    delete trocas["/auth/me"];
+    delete trocas["*"];
+    await evento("online");
+    expect(linhas().length).toBe(9);
+  });
+
+  it("em Não lidas, a que se abre continua na lista", async () => {
+    await cena();
+    await m!.clicar("Não lidas");
+    await abrir("cv-ana");
+    expect(linhas().map((x) => x.dataset.conversa)).toContain("cv-ana");
+    await abrir("cv-atelie");
+    expect(linhas().map((x) => x.dataset.conversa)).not.toContain("cv-ana");
+  });
+
   it("as setas andam pela lista", async () => {
     await cena();
     linhas()[0].focus();

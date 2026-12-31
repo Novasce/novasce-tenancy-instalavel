@@ -190,7 +190,7 @@ describe("autoteste de geometria (E9)", () => {
     ]);
     expect(r.escalas).toEqual([1, 1.25]);
     expect(r.temas).toEqual(["claro", "escuro"]);
-    for (const p of ["agora", "quadro", "notas", "agentes", "ajustes", "bancada", "nova-sessao", "para-continuar", "fora-da-main", "relatorio"]) expect(r.paginas).toContain(p);
+    for (const p of ["agora", "quadro", "mensagens", "notas", "agentes", "ajustes", "bancada", "nova-sessao", "para-continuar", "fora-da-main", "relatorio"]) expect(r.paginas).toContain(p);
     for (const e of ["abrindo", "trabalhando", "livre", "pediu-permissao", "terminou", "parada", "sem-resposta", "encerrada"]) expect(r.estados).toContain(e);
     for (const e of ["carregando", "vazio", "erro", "sem-permissao", "offline", "desatualizado"]) expect(r.estadosDaTela).toContain(e);
     expect(r.sessoesNaLista).toBe(300);
@@ -200,13 +200,14 @@ describe("autoteste de geometria (E9)", () => {
   it("roda no jsdom com a mão de ensaio e devolve o JSON com cada ação medida", async () => {
     const saida = await rodarAutoteste({ criarTerminal: criarHeadless, esperar: async () => {}, tema: "claro" });
     expect(saida.mao).toBe("ensaio");
-    expect(saida.acoes.length).toBe(172);
-    for (const nome of ["pagina: bancada", "entrar: senha errada", "sessão vencida: a faixa", "estado: pediu-permissao", "troca de sessão", "foco: Nova sessão", "lista: 300 sessões", "estado da tela: offline", "agora: sem rede, com o que já leu", "agora sem lista: vazio", "agora: uma por vez: Continuar", "agora: fechar o dia: o plano", "quadro: cartão: não sabe se gravou", "quadro sem lista: vazio", "versão ao-lado: baixando", "versão ao-fechar: origem recusada", "novidades: voltar", "relatório: a leitura acaba", "relatório: Semana", "relatório: arquivos que não abrem", "relatório: erro", "notas: o disco recusa", "notas: mudou dos dois lados"]) {
+    expect(saida.acoes.length).toBe(192);
+    for (const nome of ["pagina: bancada", "entrar: senha errada", "sessão vencida: a faixa", "estado: pediu-permissao", "troca de sessão", "foco: Nova sessão", "lista: 300 sessões", "estado da tela: offline", "agora: sem rede, com o que já leu", "agora sem lista: vazio", "agora: uma por vez: Continuar", "agora: fechar o dia: o plano", "quadro: cartão: não sabe se gravou", "quadro sem lista: vazio", "mensagens: não sabe se gravou", "mensagens: abrir o fio", "mensagens sem lista: vazio", "versão ao-lado: baixando", "versão ao-fechar: origem recusada", "novidades: voltar", "relatório: a leitura acaba", "relatório: Semana", "relatório: arquivos que não abrem", "relatório: erro", "notas: o disco recusa", "notas: mudou dos dois lados"]) {
       expect(saida.acoes.map((a: { nome: string }) => a.nome)).toContain(nome);
     }
     expect(saida.lista300.linhasDesenhadas).toBeLessThan(60);
     expect(saida.terminal10k.linhas).toBe(10_000);
     expect(typeof saida.terminal10k.ms).toBe("number");
     expect(saida.maiorDeslocamento).toBe(0);
-  });
+    // São 192 ações com o app inteiro montado: no CI passa de 4 s, perto do prazo padrão de 5.
+  }, 20_000);
 });

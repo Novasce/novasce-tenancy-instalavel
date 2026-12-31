@@ -29,13 +29,17 @@ const nao = (status: number, message: string): Resposta => ({ status, corpo: JSO
 export class ServidorDasMensagens {
   mensagens: MensagemDeEnsaio[] = [];
   lidas: Record<string, string> = {};
+  conversas: ConversaDeEnsaio[];
+  private eu: { id: string; name: string };
+  private agora: () => number;
   private n = 0;
 
-  constructor(
-    public conversas: ConversaDeEnsaio[],
-    private eu: { id: string; name: string },
-    private agora: () => number,
-  ) {}
+  // Sem o atalho do construtor: o Node carrega este arquivo direto, na prova do app de verdade.
+  constructor(conversas: ConversaDeEnsaio[], eu: { id: string; name: string }, agora: () => number) {
+    this.conversas = conversas;
+    this.eu = eu;
+    this.agora = agora;
+  }
 
   por(conversaId: string, autor: { id: string; name: string } | null, texto: string, haMs: number, mais: Partial<MensagemDeEnsaio> = {}): MensagemDeEnsaio {
     const m: MensagemDeEnsaio = { id: `m-${++this.n}`, conversaId, kind: autor ? "GENTE" : "AUTOMATICA", autor, texto, em: new Date(this.agora() - haMs).toISOString(), parentId: null, citacao: null, ...mais };

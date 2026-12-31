@@ -82,6 +82,8 @@ export function porQueSoLe(c: Conversa): string | null {
 export interface Filtro {
   busca: string;
   soNaoLidas: boolean;
+  /** A aberta fica em "Não lidas" mesmo depois de lida: não some debaixo do clique. */
+  aberta?: string | null;
 }
 export interface Grupo {
   titulo: string;
@@ -96,7 +98,7 @@ const ARQUIVADAS = "Arquivadas";
 /** Os grupos da lista, na ordem da API. Grupo vazio não aparece. */
 export function agrupar(l: Conversa[], f: Filtro = { busca: "", soNaoLidas: false }): Grupo[] {
   const busca = simples(f.busca.trim());
-  const passam = l.filter((c) => (!busca || simples(`${c.nome} ${c.linha ?? ""}`).includes(busca)) && (!f.soNaoLidas || c.naoLidas + c.mencoes > 0));
+  const passam = l.filter((c) => (!busca || simples(`${c.nome} ${c.linha ?? ""}`).includes(busca)) && (!f.soNaoLidas || c.naoLidas + c.mencoes > 0 || c.id === f.aberta));
   const tituloDe = (c: Conversa) => (c.arquivada || c.saiu ? ARQUIVADAS : (TITULOS[c.tipo] ?? FORA));
   return [...Object.values(TITULOS), FORA, ARQUIVADAS].flatMap((titulo) => {
     const conversas = passam.filter((c) => tituloDe(c) === titulo);

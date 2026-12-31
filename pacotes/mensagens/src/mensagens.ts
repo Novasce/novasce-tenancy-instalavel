@@ -76,6 +76,8 @@ export class Mensagens {
   /** Até onde este app já marcou cada conversa como lida. */
   private marcadas = new Map<string, string>();
   private marcando = new Set<string>();
+  /** A última resposta de fio que a pessoa viu, por conversa. */
+  private doFio = new Map<string, string>();
   private guarda: Guarda;
   private ouvintes = new Set<() => void>();
 
@@ -113,6 +115,7 @@ export class Mensagens {
     this.aVista = false;
     this.marcadas.clear();
     this.marcando.clear();
+    this.doFio.clear();
     if (antes && !eu && saiu) this.guarda.esquecer(antes.id);
     this.mudar({ ...NADA, semCopia: this.guarda.falhou });
     if (!eu) return;
@@ -356,9 +359,19 @@ export class Mensagens {
     if (!c || !daEmpresa(c)) return;
     const pagina = paginas[aberta];
     if (pagina?.estado !== "ok" || !pagina.valor) return;
-    const doFio = fio && fios[fio]?.estado === "ok" ? fios[fio].valor?.respostas.at(-1)?.em : undefined;
-    const ate = [pagina.valor.mensagens.at(-1)?.em, doFio].reduce<string | null>((a, b) => (b && (!a || b > a) ? b : a), null);
     const lido = this.lidoAte(aberta);
+    let ate = this.doFio.get(aberta) ?? null;
+    if (fio) {
+      const resposta = fios[fio]?.estado === "ok" ? fios[fio].valor?.respostas.at(-1)?.em : undefined;
+      if (!resposta) return;
+      if (!ate || resposta > ate) this.doFio.set(aberta, (ate = resposta));
+      // O fio cobre a conversa: o que chegou nela não foi visto, e a marca é uma só. Espera a pessoa voltar.
+      const fim = ate;
+      if (pagina.valor.mensagens.some((m) => m.autorId !== this.eu?.id && (!lido || m.em > lido) && m.em <= fim)) return;
+    } else {
+      const ultima = pagina.valor.mensagens.at(-1)?.em;
+      if (ultima && (!ate || ultima > ate)) ate = ultima;
+    }
     if (!ate || (lido && ate <= lido)) return;
     const { volta } = this;
     this.marcando.add(aberta);

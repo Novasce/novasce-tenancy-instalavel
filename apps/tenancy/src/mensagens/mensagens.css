@@ -62,6 +62,7 @@
 
 .msg-uma { max-width: 680px; padding: 8px 0 6px; line-height: 19px; }
 .msg-uma header { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.msg-uma header strong, .msg-linha strong, .msg-cabeca strong { unicode-bidi: isolate; }
 .msg-uma header strong { overflow-wrap: anywhere; font-weight: 600; }
 .msg-uma header .explica { flex: none; font-size: 11px; font-variant-numeric: tabular-nums; }
 .msg-uma.minha header strong { color: var(--nv-acento); }

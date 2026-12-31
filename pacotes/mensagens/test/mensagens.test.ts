@@ -243,6 +243,29 @@ describe("lida", () => {
   });
 });
 
+describe("lida com o fio aberto", () => {
+  it("marca a resposta que se viu; a que chegou na conversa por trás espera a pessoa voltar", async () => {
+    const c = await cena();
+    const mae = c.servidor.por("c", RUI, "Quem vai?", 9000);
+    await c.abrir();
+    await c.m.vista(true);
+    const r1 = c.servidor.por("c", RUI, "eu", 7000, { parentId: mae.id });
+    await c.m.abrirFio(mae.id);
+    await c.m.vista(true);
+    expect(c.corpos("/lido").map((b) => b.ate)).toEqual([mae.em, r1.em]);
+    const porTras = c.servidor.por("c", RUI, "outro assunto", 5000);
+    const r2 = c.servidor.por("c", RUI, "eu também", 3000, { parentId: mae.id });
+    await c.m.ler();
+    await c.m.lerLista();
+    expect([c.corpos("/lido").length, c.m.conversa("c")!.naoLidas]).toEqual([2, 1]);
+    c.m.fecharFio();
+    await c.m.vista(true);
+    // Agora as duas foram vistas: a de trás e a resposta do fio, que é mais nova.
+    expect(porTras.em < r2.em).toBe(true);
+    expect(c.corpos("/lido").at(-1)).toEqual({ ate: r2.em });
+  });
+});
+
 describe("a guarda", () => {
   it("fechar e abrir traz o texto e a resposta que se escrevia", async () => {
     const c = await cena();
