@@ -16,6 +16,7 @@ import "./janela.css";
 export const NOME_DA_PAGINA: Record<Pagina, string> = {
   agora: "Agora",
   quadro: "Quadro",
+  mensagens: "Mensagens",
   agentes: "Agentes",
   conta: "Conta",
   bancada: "Sessões",
@@ -58,7 +59,7 @@ export function Menu(p: { pagina: Pagina; ir: (pagina: Pagina) => void; modoAvan
         {item("agora", "agora", { n: esperam, regiao: "contador-agora", aoMenos: !inteiro })}
         {item("quadro", "quadro")}
         {item("notas", "notas")}
-        {/* O lugar das Mensagens é aqui, entre Notas e Agentes: o item entra junto com a página. */}
+        {item("mensagens", "mensagens")}
         {item("agentes", "agentes")}
         {p.modoAvancado ? item("bancada", "sessoes") : null}
       </nav>

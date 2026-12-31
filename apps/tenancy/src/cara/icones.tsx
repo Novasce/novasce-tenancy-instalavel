@@ -4,6 +4,7 @@ const TRACOS = {
   agora: "M12 3l9 9-9 9-9-9z",
   quadro: "M4 4h16v16H4zM10 4v16M15 4v16",
   notas: "M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6",
+  mensagens: "M4 5h16v11h-9l-4 4v-4H4zM8 9h8M8 12h5",
   agentes: "M5 9h14v10H5zM12 9V5M9 14h.01M15 14h.01M2 13v3M22 13v3",
   sessoes: "M3 5h18v14H3zM7 10l3 2.5L7 15M13 15h4",
   continuar: "M7 5l11 7-11 7z",

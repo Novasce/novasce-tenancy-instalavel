@@ -6,6 +6,7 @@ import { ArquivosNaMemoria, type RespostaDaAjuda } from "@novasce/pastas";
 import type { MaoDosRegistros } from "@novasce/relatorio";
 import type { Processo, Sinal } from "@novasce/sessoes";
 import type { Pedido, Resposta } from "@novasce/tenancy";
+import { mensagensDeEnsaio } from "./mensagens-de-ensaio";
 import { quadroDeEnsaio, type QuadroDeEnsaio } from "./quadro-de-ensaio";
 import { registrosDeEnsaio } from "./registros-de-ensaio";
 import type { ItemDaConta, MaoDoHost, PedidoDeTerminal, SaidaDoGit, TerminalAberto, TrocaDoLogin } from "./tipos";
@@ -232,8 +233,12 @@ export function agoraDeEnsaio(agora: number): Record<string, unknown> {
   };
 }
 
-/** Um quadro que lembra o que gravaram nele, para passar ao `servidorDeEnsaio`. */
-export const novoQuadroDeEnsaio = (agora = Date.now()): QuadroDeEnsaio => quadroDeEnsaio(agora, agoraDeEnsaio(agora)["/tasks"] as unknown[]);
+/** Um quadro, com as Mensagens, que lembra o que gravaram nele, para passar ao `servidorDeEnsaio`. */
+export const novoQuadroDeEnsaio = (agora = Date.now()): QuadroDeEnsaio => {
+  const quadro = quadroDeEnsaio(agora, agoraDeEnsaio(agora)["/tasks"] as unknown[]);
+  const mensagens = mensagensDeEnsaio(agora);
+  return (p, rota) => mensagens.responder(p, rota) ?? quadro(p, rota);
+};
 
 /** A API de mentira: as rotas da conta, as que o Agora lê e o Quadro. Sem `quadro`, cada pedido vê um novo. */
 export function servidorDeEnsaio(p: Pedido, agora = Date.now(), quadro?: QuadroDeEnsaio): Resposta {

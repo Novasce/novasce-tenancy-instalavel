@@ -92,7 +92,7 @@ describe("o interruptor", () => {
 describe("a janela nova", () => {
   it("leva a todas as páginas de hoje, e cada uma abre com o desenho de hoje", async () => {
     await cena();
-    const paginas = { Quadro: "quadro", Notas: "notas", Agentes: "agentes", "Para continuar": "para-continuar", Envios: "envios", "Trabalho fora da main": "fora-da-main", Relatório: "relatorio", Ajustes: "ajustes", "Lia Pereira": "conta" };
+    const paginas = { Quadro: "quadro", Notas: "notas", Mensagens: "mensagens", Agentes: "agentes", "Para continuar": "para-continuar", Envios: "envios", "Trabalho fora da main": "fora-da-main", Relatório: "relatorio", Ajustes: "ajustes", "Lia Pereira": "conta" };
     for (const [nome, id] of Object.entries(paginas)) {
       await m!.clicar(nome);
       expect(q("[data-pagina]")?.getAttribute("data-pagina")).toBe(id);
@@ -104,7 +104,7 @@ describe("a janela nova", () => {
 
   it("sem o modo avançado, nem o menu nem o Agora falam de sessão", async () => {
     await cena({ sessoes: [["Peça A", "pediu-permissao"]], escolhas: { modoAvancado: false } });
-    expect(todos("[data-regiao=navegacao] button").map((b) => b.getAttribute("aria-label"))).toEqual(["Agora", "Quadro", "Notas", "Agentes"]);
+    expect(todos("[data-regiao=navegacao] button").map((b) => b.getAttribute("aria-label"))).toEqual(["Agora", "Quadro", "Notas", "Mensagens", "Agentes"]);
     expect(m!.temBotao("Nova sessão")).toBe(false);
     expect(frases()).toEqual(["Cinco coisas esperam você.", "Sexta-feira, 20 de novembro."]);
     expect(q("main")!.textContent).not.toMatch(/sess(ão|ões)|Peça A/);
@@ -113,7 +113,34 @@ describe("a janela nova", () => {
   it("não promete o que ainda não existe, e o nome do app é o de hoje", async () => {
     await cena();
     expect(q(".cn-marca")?.textContent).toBe("Tenancy");
-    for (const t of ["Mensagens", "Cérebros", "Habilidades", "em breve", "O que a IA fez"]) expect(m!.textos()).not.toContain(t);
+    for (const t of ["Cérebros", "Habilidades", "em breve", "O que a IA fez"]) expect(m!.textos()).not.toContain(t);
+  });
+});
+
+describe("as Mensagens na cara nova", () => {
+  it("o item fica entre Notas e Agentes, com ícone, e trocar de cara não perde a conversa aberta nem o que se escreveu", async () => {
+    const { mao } = await cena();
+    const nomes = () => todos("[data-regiao=navegacao] button").map((b) => b.getAttribute("aria-label") ?? b.textContent);
+    expect(nomes()).toEqual(["Agora", "Quadro", "Notas", "Mensagens", "Agentes", "Sessões"]);
+    await m!.clicar("Mensagens");
+    const [item, vizinho] = [m!.botao("Mensagens"), m!.botao("Notas")];
+    expect([item.getAttribute("aria-current"), item.className, item.querySelectorAll("svg path").length]).toEqual(["page", vizinho.className, 1]);
+    expect([q("[data-pagina]")?.getAttribute("data-pagina"), q("[data-regiao=faixa]")?.textContent]).toEqual(["mensagens", "Mensagens"]);
+    const abrir = async () => {
+      await act(async () => (q('[data-conversa="cv-ana"]') as HTMLButtonElement).click());
+      await m!.esperar();
+    };
+    await abrir();
+    await m!.digitar(q("textarea") as HTMLTextAreaElement, "pela metade");
+    for (const menu of [".lateral", ".cn-menu"]) {
+      await m!.clicar("Ajustes");
+      await m!.clicar("Cara nova");
+      await m!.clicar("Mensagens");
+      expect([!!q(menu), q("[data-aberta]")?.getAttribute("data-aberta"), (q("textarea") as HTMLTextAreaElement).value]).toEqual([true, "cv-ana", "pela metade"]);
+    }
+    await m!.clicar("Enviar");
+    const mandou = mao.ensaio.conta.pedidos.filter((p) => p.metodo === "POST" && rotaDe(p) === "/conversas/cv-ana/mensagens").map((p) => JSON.parse(p.corpo!).text);
+    expect([(q("textarea") as HTMLTextAreaElement).value, mandou]).toEqual(["", ["pela metade"]]);
   });
 });
 

@@ -45,6 +45,7 @@ O arquivo se chama `<id>.json` e fica na pasta do contrato. O formato está em [
 | `CP-PER` | `persona` | `persona/` |
 | `CP-BOA` | `boas-vindas` | `boas-vindas/` |
 | `CP-GRP` | `grupos` | `grupos/` |
+| `CP-MSG` | `mensagens` | `mensagens/` |
 
 ## Famílias
 
@@ -55,7 +56,7 @@ Decisão de 28/11/2026 (spec do instalável v0.2, seção 4): só três família
 | `api` | `api`, `papel`, `agora`, `quadro`, `versao` |
 | `brain` | `vault`, `espacos`, `canvas`, `continuar`, `envios`, `links`, `estrutura`, `persona`, `boas-vindas`, `grupos` |
 | `cli` | `tela` |
-| `instalavel` | `git`, `processos`, `registro`, `desfazer`, `lista`, `atualizacao`, `novidades` |
+| `instalavel` | `git`, `processos`, `registro`, `desfazer`, `lista`, `atualizacao`, `novidades`, `mensagens` |
 
 O que caducou mora em [arquivados/](arquivados/README.md), fora do conferidor.
 
@@ -104,6 +105,10 @@ O que a API manda e o Agora mostra. A frente do Mac é, aqui, a linha da pessoa 
 ## O Quadro (`CP-QUA`)
 
 O recorte usa as chaves que o Tenancy web guarda numa vista (`pessoa`, `tipo`, `produto`, `cliente`, `etiqueta`, `prazo`, `prazoAte`, `repete`, `chamados`, `busca`); `pares` são os pares da query, em qualquer ordem. O dia do prazo é o do texto da API. No `CP-QUA-05`, `aoGravar` é a resposta ao pedido que grava e `depois` é como o cartão aparece na leitura seguinte: resposta que não chega nunca vira novo pedido, e só a leitura diz se gravou.
+
+## As Mensagens (`CP-MSG`)
+
+As Conversas da empresa. No `CP-MSG-01`, `CLIENTE` é um tipo que o app não conhece: conversa de tipo desconhecido vale como de fora da empresa e só se lê. No `CP-MSG-04`, `aoGravar` é a resposta ao pedido que grava e `gravou` diz se a mensagem ficou no servidor: resposta que não chega nunca vira novo pedido, e só a leitura diz se gravou. No `CP-MSG-07`, cada linha é um rascunho no disco (`onde` é a conversa, ou a conversa e a mensagem do fio); linha que o app não conhece fica como está.
 
 ## Regras
 

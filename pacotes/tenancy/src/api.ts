@@ -35,6 +35,15 @@ export function mensagemDeErro(corpo: string): string {
   return "";
 }
 
+function codigoDaRecusa(corpo: string): string | null {
+  try {
+    const c = (JSON.parse(corpo) as { code?: unknown } | null)?.code;
+    return typeof c === "string" && c ? c : null;
+  } catch {
+    return null;
+  }
+}
+
 export function textoDoErro(status: number, corpo: string): string {
   return `Erro ${status}: ${[...mensagemDeErro(corpo)].slice(0, 140).join("")}`;
 }
@@ -44,7 +53,8 @@ export type Resultado =
   | { tipo: "rede"; detalhe: string }
   | { tipo: "sem-sessao" }
   | { tipo: "sessao-vencida" }
-  | { tipo: "sem-acesso" }
+  /** `codigo` é o motivo que a API manda junto do 403, quando manda. */
+  | { tipo: "sem-acesso"; codigo?: string }
   | { tipo: "credenciais" }
   | { tipo: "http"; status: number; mensagem: string };
 
@@ -53,7 +63,10 @@ export function classificar(r: Resposta, autenticada: boolean): Resultado {
   if ("falhaDeRede" in r) return { tipo: "rede", detalhe: r.falhaDeRede };
   if (r.status >= 200 && r.status < 300) return { tipo: "ok", status: r.status, corpo: r.corpo };
   if (autenticada && r.status === 401) return { tipo: "sessao-vencida" };
-  if (r.status === 403) return { tipo: "sem-acesso" };
+  if (r.status === 403) {
+    const codigo = codigoDaRecusa(r.corpo);
+    return codigo ? { tipo: "sem-acesso", codigo } : { tipo: "sem-acesso" };
+  }
   return { tipo: "http", status: r.status, mensagem: mensagemDeErro(r.corpo) };
 }
 

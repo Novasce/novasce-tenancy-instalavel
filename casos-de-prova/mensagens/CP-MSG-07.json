@@ -1,0 +1,38 @@
+{
+  "id": "CP-MSG-07",
+  "contrato": "mensagens",
+  "familia": "instalavel",
+  "regra": "O texto não enviado volta depois de fechar o app, só para quem escreveu; o que estava indo volta como dúvida",
+  "relogio": "2026-12-30T09:00:00-03:00",
+  "fuso": "America/Maceio",
+  "entrada": {
+    "linhas": [
+      "{\"v\":1,\"de\":\"p-lia\",\"onde\":\"c\",\"texto\":\"meu rascunho\",\"cita\":null,\"quando\":2,\"envio\":null,\"duvida\":false}",
+      "{\"v\":1,\"de\":\"p-lia\",\"onde\":\"c\",\"texto\":\"o de antes\",\"cita\":null,\"quando\":1,\"envio\":null,\"duvida\":false}",
+      "{\"v\":1,\"de\":\"p-rui\",\"onde\":\"c\",\"texto\":\"do outro\",\"cita\":null,\"quando\":3,\"envio\":null,\"duvida\":false}",
+      "{\"v\":1,\"de\":\"p-lia\",\"onde\":\"d/m1\",\"texto\":\"ia indo\",\"cita\":null,\"quando\":4,\"envio\":{\"chave\":\"k1\",\"texto\":\"ia indo\",\"cita\":null,\"depoisDe\":\"2026-12-30T11:00:00.000Z\"},\"duvida\":true}",
+      "{\"v\":9,\"de\":\"p-lia\",\"formato\":\"de uma versão que este app não conhece\"}",
+      "não é json"
+    ]
+  },
+  "esperado": {
+    "p-lia": {
+      "c": [
+        "meu rascunho",
+        false
+      ],
+      "d/m1": [
+        "ia indo",
+        true
+      ]
+    },
+    "p-rui": {
+      "c": [
+        "do outro",
+        false
+      ]
+    },
+    "linhasDepois": 5
+  },
+  "mac": "fora"
+}

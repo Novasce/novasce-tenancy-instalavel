@@ -1,0 +1,261 @@
+{
+  "id": "CP-MSG-02",
+  "contrato": "mensagens",
+  "familia": "instalavel",
+  "regra": "Cada mensagem diz quem fala: a pessoa, a IA de alguém, o agente de alguém ou o Tenancy; a apagada não traz o texto",
+  "relogio": "2026-12-30T09:00:00-03:00",
+  "fuso": "America/Maceio",
+  "entrada": {
+    "mensagens": [
+      {
+        "id": "1",
+        "conversaId": "c",
+        "kind": "GENTE",
+        "autor": {
+          "id": "p-rui",
+          "name": "Rui Prado"
+        },
+        "agentName": null,
+        "agenteDaCasa": false,
+        "texto": "Texto 1",
+        "apagada": false,
+        "apagadaPor": null,
+        "editadaEm": null,
+        "citacao": null,
+        "encaminhada": null,
+        "fixada": null,
+        "anexos": [],
+        "parentId": null,
+        "tambemNoCanal": false,
+        "respostas": null,
+        "em": "2026-12-30T11:00:00.000Z"
+      },
+      {
+        "id": "2",
+        "conversaId": "c",
+        "kind": "IA",
+        "autor": {
+          "id": "p-rui",
+          "name": "Rui Prado"
+        },
+        "agentName": "rui, Claude",
+        "agenteDaCasa": false,
+        "texto": "Texto 2",
+        "apagada": false,
+        "apagadaPor": null,
+        "editadaEm": null,
+        "citacao": null,
+        "encaminhada": null,
+        "fixada": null,
+        "anexos": [],
+        "parentId": null,
+        "tambemNoCanal": false,
+        "respostas": null,
+        "em": "2026-12-30T11:01:00.000Z"
+      },
+      {
+        "id": "3",
+        "conversaId": "c",
+        "kind": "IA",
+        "autor": {
+          "id": "p-rui",
+          "name": "Rui Prado"
+        },
+        "agentName": "Bússola",
+        "agenteDaCasa": true,
+        "texto": "Texto 3",
+        "apagada": false,
+        "apagadaPor": null,
+        "editadaEm": null,
+        "citacao": null,
+        "encaminhada": null,
+        "fixada": null,
+        "anexos": [],
+        "parentId": null,
+        "tambemNoCanal": false,
+        "respostas": null,
+        "em": "2026-12-30T11:02:00.000Z"
+      },
+      {
+        "id": "4",
+        "conversaId": "c",
+        "kind": "AUTOMATICA",
+        "autor": null,
+        "agentName": null,
+        "agenteDaCasa": false,
+        "texto": "Texto 4",
+        "apagada": false,
+        "apagadaPor": null,
+        "editadaEm": null,
+        "citacao": null,
+        "encaminhada": null,
+        "fixada": null,
+        "anexos": [],
+        "parentId": null,
+        "tambemNoCanal": false,
+        "respostas": null,
+        "em": "2026-12-30T11:03:00.000Z",
+        "evento": {
+          "tipo": "CHAMADO_NOVO"
+        }
+      },
+      {
+        "id": "5",
+        "conversaId": "c",
+        "kind": "GENTE",
+        "autor": {
+          "id": "p-rui",
+          "name": "Rui Prado"
+        },
+        "agentName": null,
+        "agenteDaCasa": false,
+        "texto": "não pode aparecer",
+        "apagada": true,
+        "apagadaPor": {
+          "nome": "Ana Luz",
+          "em": "2026-12-30T11:10:00.000Z",
+          "moderacao": true
+        },
+        "editadaEm": null,
+        "citacao": null,
+        "encaminhada": null,
+        "fixada": null,
+        "anexos": [
+          {
+            "id": "x",
+            "nome": "segredo.pdf",
+            "mime": "application/pdf",
+            "tamanho": 10,
+            "url": null
+          }
+        ],
+        "parentId": null,
+        "tambemNoCanal": false,
+        "respostas": null,
+        "em": "2026-12-30T11:04:00.000Z"
+      },
+      {
+        "id": "6",
+        "conversaId": "c",
+        "kind": "GENTE",
+        "autor": {
+          "id": "p-rui",
+          "name": "Rui Prado"
+        },
+        "agentName": null,
+        "agenteDaCasa": false,
+        "texto": "Texto 6",
+        "apagada": false,
+        "apagadaPor": null,
+        "editadaEm": "2026-12-30T11:06:00.000Z",
+        "citacao": {
+          "id": "1",
+          "autor": "Rui Prado",
+          "texto": "Texto 1",
+          "apagada": false
+        },
+        "encaminhada": null,
+        "fixada": null,
+        "anexos": [],
+        "parentId": null,
+        "tambemNoCanal": false,
+        "respostas": null,
+        "em": "2026-12-30T11:05:00.000Z"
+      },
+      {
+        "id": "7",
+        "conversaId": "c",
+        "kind": "GENTE",
+        "autor": null,
+        "agentName": null,
+        "agenteDaCasa": false,
+        "texto": "",
+        "apagada": false,
+        "apagadaPor": null,
+        "editadaEm": null,
+        "citacao": null,
+        "encaminhada": {
+          "de": "# Loja",
+          "autor": "Ana Luz",
+          "em": "2026-12-29T11:00:00.000Z",
+          "texto": "O papel chegou"
+        },
+        "fixada": null,
+        "anexos": [
+          {
+            "id": "y",
+            "nome": "foto.png",
+            "mime": "image/png",
+            "tamanho": 1536000,
+            "url": "https://arquivos.exemplo.invalid/foto?assinatura=1"
+          }
+        ],
+        "parentId": null,
+        "tambemNoCanal": false,
+        "respostas": {
+          "n": 2,
+          "ultimaEm": "2026-12-30T11:30:00.000Z",
+          "autores": []
+        },
+        "em": "2026-12-30T11:06:00.000Z"
+      }
+    ]
+  },
+  "esperado": {
+    "quem": [
+      "Rui Prado",
+      "rui, Claude (IA de Rui Prado)",
+      "Bússola (agente de Rui Prado)",
+      "Tenancy",
+      "Rui Prado",
+      "Rui Prado",
+      "Alguém"
+    ],
+    "textos": [
+      "Texto 1",
+      "Texto 2",
+      "Texto 3",
+      "Texto 4",
+      "",
+      "Texto 6",
+      ""
+    ],
+    "apagadas": [
+      null,
+      null,
+      null,
+      null,
+      "Mensagem apagada por Ana Luz.",
+      null,
+      null
+    ],
+    "editadas": [
+      "6"
+    ],
+    "citadas": {
+      "6": [
+        "Rui Prado",
+        "Texto 1"
+      ]
+    },
+    "encaminhadas": {
+      "7": [
+        "# Loja",
+        "Ana Luz",
+        "O papel chegou"
+      ]
+    },
+    "anexos": {
+      "7": [
+        [
+          "foto.png",
+          "1,5 MB"
+        ]
+      ]
+    },
+    "respostas": {
+      "7": "Ver 2 respostas"
+    }
+  },
+  "mac": "fora"
+}

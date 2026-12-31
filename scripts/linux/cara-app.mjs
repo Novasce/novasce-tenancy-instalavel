@@ -110,7 +110,7 @@ try {
   await espera(500);
   passa("ligar com uma sessão aberta não troca nem encerra processo", shells() === antes, antes);
   passa("as letras do pacote carregaram", await js(`return document.fonts.check('15px "Inter Tight"') && document.fonts.check('italic 30px "Instrument Serif"');`));
-  for (const [nome, pagina] of [["Quadro", "quadro"], ["Notas", "notas"], ["Para continuar", "para-continuar"], ["Envios", "envios"], ["Relatório", "relatorio"], ["Sessões", null], ["Agora", "agora"]]) {
+  for (const [nome, pagina] of [["Quadro", "quadro"], ["Notas", "notas"], ["Mensagens", "mensagens"], ["Para continuar", "para-continuar"], ["Envios", "envios"], ["Relatório", "relatorio"], ["Sessões", null], ["Agora", "agora"]]) {
     await clicar(nome, ".cn-menu");
     await ate(nome, () => ha(pagina ? `[data-pagina=${pagina}]` : "[data-regiao=cabeca-da-sessao]"));
   }

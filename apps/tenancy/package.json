@@ -16,6 +16,7 @@
     "@novasce/atualizar": "*",
     "@novasce/editor": "*",
     "@novasce/listas": "*",
+    "@novasce/mensagens": "*",
     "@novasce/notas": "*",
     "@novasce/pastas": "*",
     "@novasce/quadro": "*",

@@ -1,5 +1,5 @@
 {
-  "fonte": "Spec do Tenancy instalável v0.1, tabelas 6.3 e 6.5; spec do onboarding conversado v0.1, seção 7 (a família formatos do brain); spec do instalável v0.2, seção 4 (as três famílias, as telas do Codex e os arquivados); a atualização e as Novidades do instalável (A21, 7.7 e UC50); os grupos de sessões do brain (A7, CP-GRP)",
+  "fonte": "Spec do Tenancy instalável v0.1, tabelas 6.3 e 6.5; spec do onboarding conversado v0.1, seção 7 (a família formatos do brain); spec do instalável v0.2, seção 4 (as três famílias, as telas do Codex e os arquivados); a atualização e as Novidades do instalável (A21, 7.7 e UC50); os grupos de sessões do brain (A7, CP-GRP); as Mensagens do instalável (P6, CP-MSG)",
   "ids": [
     "CP-API-01",
     "CP-API-02",
@@ -119,7 +119,15 @@
     "CP-GRP-04",
     "CP-GRP-05",
     "CP-GRP-06",
-    "CP-GRP-07"
+    "CP-GRP-07",
+    "CP-MSG-01",
+    "CP-MSG-02",
+    "CP-MSG-03",
+    "CP-MSG-04",
+    "CP-MSG-05",
+    "CP-MSG-06",
+    "CP-MSG-07",
+    "CP-MSG-08"
   ],
   "arquivados": [
     "CP-DIA-01",
