@@ -172,6 +172,11 @@
   font: 400 var(--cn-miudo) var(--cn-letra);
 }
 
+/* Sem negrito na cara nova, quem foi chamado aparece pela cor. */
+.cn-pagina .msg-texto strong {
+  color: var(--cn-verde);
+}
+
 .cn-pagina .msg-texto .ligacao {
   font: 400 var(--cn-texto) var(--cn-letra);
 }
