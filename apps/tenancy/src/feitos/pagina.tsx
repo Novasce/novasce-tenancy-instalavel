@@ -15,7 +15,7 @@ import type { Pagina } from "../casca/Lateral";
 import { useLeitura, useUmaPorVez } from "../pastas/comum";
 import { PaginaDoRelatorio } from "../relatorio/pagina";
 import { duracao } from "@novasce/sessoes";
-import "./cara.css";
+import "./feitos.css";
 import { fraseDoResultado, mexer, soOQueMudou } from "./desfazer";
 import { DIAS_DO_REGISTRO, lerRegistro, type FeitoAqui, type Registro } from "./ler";
 

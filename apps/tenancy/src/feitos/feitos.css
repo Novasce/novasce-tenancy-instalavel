@@ -185,7 +185,6 @@
 }
 
 .cn-pg .relatorio :is(h2, .numero, .explica) {
-  font-family: var(--cn-letra);
   font-size: 14px;
   font-weight: 400;
 }

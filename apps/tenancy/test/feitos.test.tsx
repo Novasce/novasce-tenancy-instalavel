@@ -184,6 +184,16 @@ describe("o Desfazer só volta o que ainda está como a IA deixou", () => {
   });
 });
 
+describe("o desenho", () => {
+  it("só usa os nomes do molde, e nada vale fora da cara nova", () => {
+    const [css] = Object.values(import.meta.glob("../src/feitos/feitos.css", { query: "?raw", import: "default", eager: true }) as Record<string, string>);
+    const limpo = css.replace(/\/\*[\s\S]*?\*\//g, "");
+    expect([limpo.length > 500, limpo.match(/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(|font-family:/gi)]).toEqual([true, null]);
+    const seletores = [...limpo.matchAll(/([^{}]+)\{/g)].map((x) => x[1].trim()).filter((x) => !x.startsWith("@"));
+    expect(seletores.flatMap((x) => x.split(/,(?![^(]*\))/)).filter((x) => !/\.cn-/.test(x))).toEqual([]);
+  });
+});
+
 describe("o que falta juntar e as horas", () => {
   it("são abas da mesma página, e juntar pede o segundo clique", async () => {
     const mao = maoDeEnsaio();

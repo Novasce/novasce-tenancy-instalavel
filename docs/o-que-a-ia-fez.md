@@ -41,7 +41,7 @@ Uma página, três abas. Na cara nova, "Trabalho fora da main" e "Relatório" ab
 
 A frase vira um rascunho (nome, pedido, dias, hora); o que ela não diz fica em branco, e a tela diz o que falta. **Nenhuma nasce ligada**: nem a da frase, nem a cópia, nem a que volta do Esquecer.
 
-- **Rodar** é abrir uma sessão à vista, na pasta e com a IA escolhidas, e entregar o pedido como colagem. A IA pergunta o que sempre pergunta.
+- **Rodar** é abrir uma sessão à vista, na pasta e com a IA escolhidas, e entregar o pedido como colagem. A licença é a da própria CLI: quem a configurou para não perguntar tem a rotina sem pergunta também, e a tela diz isso.
 - **Ligada**, ela roda com o app aberto: o `App` olha a hora a cada 20 segundos, e a hora marcada vale por 10 minutos. App fechado ou computador dormindo na hora: espera a próxima vez, sem recuperar.
 - Cada hora marcada se atende uma vez, mesmo quando a sessão não abre. Se a sessão da vez anterior ainda está aberta, não abre outra, e a linha diz.
 - Ligar, ou mudar a hora de uma ligada, não roda a hora que já passou.

@@ -10,7 +10,7 @@ import { TRABALHA } from "../agora/frase";
 import { Frequencia } from "../cara/Frequencia";
 import { EstadoDaTela } from "../casca/estado";
 import { useBancada } from "../casca/usar";
-import "../feitos/cara.css";
+import "../feitos/feitos.css";
 import { oQueFalta, type Rotinas } from "./estado";
 
 export const EXEMPLOS = ["Todo dia útil às 9h, diz quem ficou sem resposta", "Toda sexta às 16h, junta o que eu escrevi na semana", "Toda segunda às 8h, confere o que vence"];
@@ -140,7 +140,7 @@ export function PaginaDasRotinas(p: { rotinas: Rotinas; bancada: Bancada; entreg
           )}
         </div>
         <p className="cn-pg-pe">
-          Rotina ligada roda com o Tenancy aberto, numa sessão que você vê, e a IA pergunta o que sempre pergunta. Com ele fechado na hora marcada, ou o computador dormindo, ela espera a próxima vez. Ficam só neste computador, e param se você desligar a cara nova ou o modo avançado.
+          Rotina ligada roda com o Tenancy aberto, numa sessão que você vê. Ela só pergunta antes de agir se a sua ferramenta já pergunta. Com o aplicativo fechado na hora marcada, ou o computador dormindo, ela espera a próxima vez. Ficam só neste computador, e param se você desligar a cara nova ou o modo avançado.
         </p>
       </div>
       {aberta ? (
