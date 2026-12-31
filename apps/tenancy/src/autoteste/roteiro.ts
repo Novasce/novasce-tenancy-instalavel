@@ -14,7 +14,7 @@ import { EstadoDaTela, ESTADOS_DA_TELA } from "../casca/estado";
 import { preferenciasNaMemoria, type Escolhas, type Tema } from "../casca/preferencias";
 import { Atualizacao, type Conferida, type MaoDaAtualizacao } from "@novasce/atualizar";
 import { Conta, type Pedido, type Resposta } from "@novasce/tenancy";
-import { filaDeEnsaio, maoDeEnsaio, novoQuadroDeEnsaio, servidorDeEnsaio } from "../mao/ensaio";
+import { filaDeEnsaio, maoDeEnsaio, novoQuadroDeEnsaio, servidorDeEnsaio, telaDeEnsaio } from "../mao/ensaio";
 import { registrosDeEnsaio } from "../mao/registros-de-ensaio";
 
 /** O desenho da janela: o de hoje ou o novo, que é só claro. O roteiro inteiro corre nos dois. */
@@ -118,6 +118,8 @@ async function rodarNumaCara(o: OpcoesDeUmaCara): Promise<MedidaDeUmaCara> {
   // 1. A casca, as páginas e o foco, com três sessões de exemplo.
   const mao = maoDeEnsaio();
   const bancada = new Bancada(mao, () => Date.parse("2026-10-28T12:00:00-03:00"), undefined, async () => {});
+  // As sessões abrem antes de o App ligar isto: é ele que diz qual é a cara.
+  bancada.anotar = o.cara === "nova";
   const claude = await bancada.abrir({ programa: "claude", pasta: "/home/lia/Brain", nome: "Peça A" });
   const codex = await bancada.abrir({ programa: "codex", pasta: "/home/lia/Brain/repos/atelie-api", nome: "Peça B" });
   await bancada.abrir({ programa: "shell", pasta: "/home/lia/Brain/repos/atelie-site", nome: "Terminal" });
@@ -154,6 +156,40 @@ async function rodarNumaCara(o: OpcoesDeUmaCara): Promise<MedidaDeUmaCara> {
   flushSync(() => botao(app.raiz, "Sessões")?.click());
   await esperar();
   for (const e of r.estados) await medir(conteudo, `estado: ${e}`, () => flushSync(() => bancada.mudarEstado(claude.id, e)));
+  if (o.cara === "nova") {
+    // Dentro da sessão: o rodapé diz o jeito, as falas entram por cima do terminal e a folha por cima de tudo.
+    const terminal = claude.terminal!.id;
+    const aTela = (nome: string) => () => mao.ensaio.mostrar(terminal, telaDeEnsaio(`${nome}.txt`));
+    const naSessao = async (nome: string, sinal: string, fazer: () => void | Promise<void>) => {
+      await medir(conteudo, `dentro da sessão: ${nome}`, async () => {
+        await fazer();
+        for (let i = 0; i < 100 && !app.raiz.querySelector(sinal); i++) {
+          await new Promise((f) => setTimeout(f, 10));
+          flushSync(() => window.dispatchEvent(new CustomEvent("tenancy:ler")));
+        }
+      });
+      if (!app.raiz.querySelector(sinal)) throw new Error(`a sessão não chegou a: ${nome}`);
+    };
+    const apertar = (nome: string) => () => {
+      const b = botao(app.raiz, nome);
+      if (!b) throw new Error(`a sessão não tem o botão ${nome}`);
+      flushSync(() => b.click());
+    };
+    // A tela com que a CLI abriu chega antes das de baixo.
+    await naSessao("a CLI abriu", "[data-jeito=auto]", () => {});
+    await naSessao("pergunta antes", "[data-jeito=antes]", aTela("CP-TEL-12-a"));
+    await naSessao("só planeja", "[data-jeito=so-planeja]", aTela("CP-TEL-12-c"));
+    await naSessao("segue sozinha", "[data-jeito=segue]", aTela("CP-TEL-11-a"));
+    for (const nome of ["Pergunta antes", "Ver só as falas", "Desta sessão"]) await naSessao(`foco: ${nome}`, ".jeito", () => botao(app.raiz, nome)?.focus());
+    await naSessao("só as falas", "[data-trecho=etapas]", apertar("Ver só as falas"));
+    await naSessao("um pedido chega nas falas", "[data-trecho=pedido]", aTela("CP-TEL-11-c"));
+    await naSessao("o pedido sai", "[data-trecho=rodape]", aTela("CP-TEL-11-a"));
+    await naSessao("voltar ao terminal", ".paineis:not([data-falas])", apertar("Voltar ao terminal"));
+    mao.ensaio.arquivos.gravar("/home/lia/Brain/envios/a-enviar/2026-10-28 Ana Luz - a prova/mensagem.txt", "Oi!\n");
+    await naSessao("a folha Desta sessão", ".folha-da-sessao", apertar("Desta sessão"));
+    await naSessao("o número chega", ".grupo-da-folha", () => {});
+    await naSessao("fechar a folha", ".bancada:not(:has(.folha-da-sessao))", apertar("Fechar"));
+  }
   await medir(conteudo, "troca de sessão", () => {
     const linha = app.raiz.querySelector<HTMLElement>(`[data-sessao="${codex.id}"]`);
     flushSync(() => linha?.click());

@@ -13,6 +13,7 @@ import { abrirPasta, conferenciaFeita, copiarPrompt, desfazerEnviei, desfazerRes
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { Bancada, MARCA } from "../src/bancada/bancada";
 import { contaNova, prepararConta } from "../src/bancada/contas";
+import { oQueDeixou } from "../src/bancada/deixou";
 import { gravarTema, pastasDoTema, tirarTema } from "../src/bancada/tema-das-ferramentas";
 import { abrirEmWorktree, abrirPR, listarForaDaMain, mesclar, perguntaDeWorktree, verCommits } from "../src/bancada/guardas";
 import { protegidosDoHost } from "../src/bancada/processos";
@@ -116,6 +117,24 @@ describe("a Bancada sobre o ajudante de verdade", () => {
     await mao.terminal.escrever(s.terminal!.id, "exit 5\n");
     await ate("a saída", () => s.terminal === null);
     expect(s.codigoDeSaida).toBe(5);
+  });
+
+  it("Desta sessão com o git de verdade: só o arquivo que nasceu depois, com acento, solto ou já num commit", async () => {
+    const repo = join(casa, "Brain/repos/atelie-site");
+    writeFileSync(join(repo, "já estava.html"), "x");
+    cli("claude", "echo pronta; read x");
+    b.anotar = true;
+    const s = await b.abrir({ programa: "claude", pasta: repo });
+    expect(await oQueDeixou(mao, s)).toEqual({ mandar: [], olhar: [], continuar: [], juntar: null });
+    mkdirSync(join(repo, "peças novas"));
+    writeFileSync(join(repo, "peças novas/a moldura.pdf"), "x");
+    writeFileSync(join(repo, "peças novas/código.ts"), "x");
+    writeFileSync(join(repo, "página.html"), "x");
+    git(repo, "add", "página.html");
+    git(repo, "commit", "-q", "-m", "A página");
+    mkdirSync(join(casa, "Brain/envios/a-enviar/2026-12-31 Ana Luz - a peça"), { recursive: true });
+    expect(await oQueDeixou(mao, s)).toEqual({ mandar: ["2026-12-31 Ana Luz - a peça"], olhar: ["página.html", "peças novas/a moldura.pdf"], continuar: [], juntar: null });
+    await b.encerrar([s.id]);
   });
 
   it("dez mil linhas chegam inteiras e na ordem", async () => {

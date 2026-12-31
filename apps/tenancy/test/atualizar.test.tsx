@@ -181,6 +181,23 @@ describe("as Novidades", () => {
 Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
 Range.prototype.getBoundingClientRect = () => new DOMRect();
 
+const DENTRO_DA_SESSAO = [
+  "dentro da sessão: a CLI abriu",
+  "dentro da sessão: pergunta antes",
+  "dentro da sessão: só planeja",
+  "dentro da sessão: segue sozinha",
+  "dentro da sessão: foco: Pergunta antes",
+  "dentro da sessão: foco: Ver só as falas",
+  "dentro da sessão: foco: Desta sessão",
+  "dentro da sessão: só as falas",
+  "dentro da sessão: um pedido chega nas falas",
+  "dentro da sessão: o pedido sai",
+  "dentro da sessão: voltar ao terminal",
+  "dentro da sessão: a folha Desta sessão",
+  "dentro da sessão: o número chega",
+  "dentro da sessão: fechar a folha",
+];
+
 describe("autoteste de geometria (E9)", () => {
   it("o roteiro cobre todas as telas e estados da 0.1, as quatro medidas e os dois temas", () => {
     const r = roteiroDoAutoteste();
@@ -213,7 +230,7 @@ describe("autoteste de geometria (E9)", () => {
     const nova = saida.caraNova;
     const passos = (x: { acoes: { nome: string }[] }) => x.acoes.map((a) => a.nome);
     expect([saida.cara, nova.cara, nova.maiorDeslocamento]).toEqual(["hoje", "nova", 0]);
-    expect(passos(nova).filter((n) => !passos(saida).includes(n))).toEqual(["agora: uma sessão termina", "agora: a lista inteira", "agora: uma sessão trabalha", "agora: uma sessão volta a perguntar"]);
+    expect(passos(nova).filter((n) => !passos(saida).includes(n))).toEqual([...DENTRO_DA_SESSAO, "agora: uma sessão termina", "agora: a lista inteira", "agora: uma sessão trabalha", "agora: uma sessão volta a perguntar"]);
     expect(passos(saida).filter((n) => !passos(nova).includes(n))).toEqual([]);
   }, 30_000);
 });
