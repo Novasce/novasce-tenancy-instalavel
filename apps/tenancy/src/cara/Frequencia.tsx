@@ -6,7 +6,6 @@ import { useEffect, useRef } from "react";
 const PASSO = 5.6;
 /** Quanto do caminho entre dormir e acordar o fio anda por segundo. */
 const RITMO = 3;
-const CORES = { acordado: "#00666c", repouso: "#7e888a" };
 
 interface Fio {
   /** 0 dorme, 1 acordado. */
@@ -33,6 +32,8 @@ export function Frequencia(p: { acordados: boolean[]; altura: number }) {
     // Sem canvas (os testes no jsdom), os estados seguem escritos ao lado de cada fio.
     const x = typeof CanvasRenderingContext2D === "undefined" ? null : c?.getContext("2d");
     if (!c || !x) return;
+    const molde = getComputedStyle(c);
+    const [verde, repouso] = ["--cn-verde", "--cn-repouso"].map((n) => molde.getPropertyValue(n).trim());
     const calmo = matchMedia("(prefers-reduced-motion: reduce)");
     let quadro = 0;
     let antes = 0;
@@ -61,8 +62,8 @@ export function Frequencia(p: { acordados: boolean[]; altura: number }) {
         fios.current.forEach((f, i) => {
           const meio = (i + 0.5) * linha;
           for (const [cor, opaco, tamanho] of [
-            [CORES.repouso, 0.45 * (1 - f.forca), 1.25],
-            [CORES.acordado, 0.95 * f.forca, 2.2],
+            [repouso, 0.45 * (1 - f.forca), 1.25],
+            [verde, 0.95 * f.forca, 2.2],
           ] as const) {
             if (opaco < 0.01) continue;
             x.fillStyle = cor;
