@@ -90,6 +90,7 @@ export function App(p: {
   const nova = escolhas.caraNova;
   const escuro = !nova && escuroAgora(escolhas.tema);
   bancada.escuro = escuro;
+  bancada.anotar = nova;
   bancada.comTema = escolhas.temaDasFerramentas === "ligado";
   const telas = useMemo(() => new Telas(bancada, p.criarTerminal ?? criarTerminalXterm, () => bancada.escuro), [bancada, p.criarTerminal]);
   const [, redesenhar] = useReducer((n: number) => n + 1, 0);
@@ -410,7 +411,7 @@ export function App(p: {
   return (
     <div className="janela" data-cara={nova ? "nova" : undefined}>
       {nova ? <Menu {...daLateral} leitura={leitura} daConta={daConta} telas={telas} /> : <Lateral {...daLateral} espaco="Brain" />}
-      <main className={nova && atual === "agora" ? "conteudo clara" : "conteudo"}>
+      <main className={nova && (atual === "agora" || atual === "bancada") ? "conteudo clara" : "conteudo"}>
         {atual === "ajustes" ? (
           <Ajustes escolhas={escolhas} mudar={mudar} bancada={bancada} grupos={grupos} versao={<BlocoDaVersao atualizacao={atualizacao} novidades={() => setPagina("novidades")} />} regras={escolhas.modoAvancado ? <RegrasSempre bancada={bancada} /> : null} />
         ) : atual === "novidades" ? (
@@ -450,7 +451,7 @@ export function App(p: {
         ) : atual === "relatorio" ? (
           <PaginaDoRelatorio leitura={relatorio} contas={escolhas.contasDoClaude} agora={() => bancada.agora()} semRelogio={p.semRelogio} />
         ) : atual === "bancada" ? (
-          <TelaDaSessao bancada={bancada} telas={telas} ativa={(ativa && bancada.sessao(ativa) ? ativa : bancada.sessoes()[0]?.id) ?? null} ir={irPara} escuro={escuro} />
+          <TelaDaSessao bancada={bancada} telas={telas} ativa={(ativa && bancada.sessao(ativa) ? ativa : bancada.sessoes()[0]?.id) ?? null} ir={irPara} escuro={escuro} nova={nova} irParaPagina={setPagina} />
         ) : (
           <div className="pagina" data-pagina={atual}>
             <EstadoDaTela estado="vazio" titulo="Nada aqui" texto="Escolha um item na lateral." />

@@ -12,6 +12,7 @@ import { useBancada } from "../casca/usar";
 import { Icone, type NomeDoIcone } from "./icones";
 import "./molde.css";
 import "./janela.css";
+import "./sessao.css";
 
 export const NOME_DA_PAGINA: Record<Pagina, string> = {
   agora: "Agora",
