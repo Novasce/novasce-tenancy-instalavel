@@ -18,6 +18,7 @@ O desenho novo da janela, do Agora, da sessão da frente, das Notas, das Mensage
 | As Mensagens, com as Conversas e os Envios em abas | `mensagens/nova.tsx`, que junta `Conversas` (`mensagens/pagina.tsx`) e `ListaDosEnvios` (`pastas/Envios.tsx`); `mensagens/cara.css` |
 | O Para continuar e a lista dos Envios | `pastas/cara.css`; as páginas são as mesmas nas duas caras |
 | A frequência | `cara/Frequencia.tsx` |
+| As escolhas por cérebro, nos Ajustes | `casca/PorCerebro.tsx`; a regra em [por-cerebro.md](por-cerebro.md) |
 | As letras livres e as licenças | `apps/tenancy/public/letras/` (Inter Tight e Instrument Serif, OFL) |
 
 ## As regras
