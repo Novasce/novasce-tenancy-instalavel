@@ -1,8 +1,8 @@
-// O Agora: a página inicial de quem entrou. O que tem resposta pronta se resolve aqui, com um
-// toque; o resto, e tudo o que é dinheiro, abre no web ou na sessão deste computador. Todo lugar que muda de conteúdo
+// O Agora: a página inicial de quem entrou. Só lê o Tenancy; cada botão abre a tela
+// do web que resolve, ou a sessão deste computador. Todo lugar que muda de conteúdo
 // tem altura reservada: carregar, falhar e voltar não movem nada.
-import { useEffect, useReducer, useState, useSyncExternalStore, type ReactNode } from "react";
-import { agrupar, cartoesDoTenancy, estadoDaLista, foraDaLinha, LIMITE_DA_LISTA, porEtapa, primario, ROTULO_DA_ETAPA, titulo, UmaPorVez, type EstadoDaLista, type ItemDoAgora, type LeituraDoAgora, type Respostas } from "@novasce/agora";
+import { useEffect, useReducer, useState, useSyncExternalStore } from "react";
+import { agrupar, estadoDaLista, foraDaLinha, LIMITE_DA_LISTA, porEtapa, primario, ROTULO_DA_ETAPA, titulo, UmaPorVez, type EstadoDaLista, type ItemDoAgora, type LeituraDoAgora, type Respostas } from "@novasce/agora";
 import { seletorAparece, TODAS, type Conta } from "@novasce/tenancy";
 import type { Bancada } from "../bancada/bancada";
 import type { Telas } from "../bancada/telas";
@@ -13,7 +13,7 @@ import { oQueEspera } from "./daqui";
 import { FecharODia } from "./fechar";
 import { AgoraNovo } from "./nova";
 import { avisoDaLeitura, celulasDoDia, dataPorExtenso, TITULO, VAZIOS, type Partes } from "./partes";
-import { andamentoDe, Apoio, Botoes, useRespostas } from "./respostas";
+import { useRespostas } from "./respostas";
 import { TelaUmaPorVez, type Passada } from "./uma";
 
 const LER_DE_NOVO_MS = 5 * 60_000;
@@ -26,6 +26,7 @@ const SEM_REDE_PARA_RESPONDER = "Sem conexão: dá para responder quando ela vol
 export function PaginaDoAgora(p: {
   conta: Conta;
   leitura: LeituraDoAgora;
+  /** O que se responde com um toque: só a cara nova mostra. */
   respostas: Respostas;
   bancada: Bancada;
   telas: Telas;
@@ -141,46 +142,26 @@ export function PaginaDoAgora(p: {
     );
   }
 
-  const cheio = primario(itens.filter((i) => pode(i) === null && !i.respostas.length));
-  const umaAUma = eu ? cartoesDoTenancy(lido, eu).filter((c) => c.tipo === "review") : [];
-  const linha = (i: ItemDoAgora, daReview = false): ReactNode[] => {
+  const cheio = primario(itens.filter((i) => pode(i) === null));
+  const linha = (i: ItemDoAgora) => {
     const impede = pode(i);
-    const andamento = andamentoDe(i, andamentos);
-    // Com mais de uma entrega na linha, cada uma se aceita na sua: elas abrem embaixo, a pedido.
-    const dela = !daReview && i.tipo === "review" && !i.respostas.length ? umaAUma.filter((c) => c.linha === i.linha) : [];
-    const abre = dela.some((c) => c.respostas.length);
-    const aberta = abre && (abertos.has(i.id) || dela.some((c) => andamentoDe(c, andamentos)));
-    const ir = (
-      <button type="button" className={i.id === cheio ? "primario" : "secundario"} disabled={impede !== null} title={impede ?? undefined} aria-label={`${i.verbo}: ${i.titulo}`} onClick={() => void levar(i)}>
-        {i.verbo}
-      </button>
-    );
-    return [
-      <li key={i.id} className={i.respostas.length || abre ? "agora-item agora-responde" : "agora-item"} {...(daReview ? { "data-cartao": i.id } : { "data-item": i.id })}>
+    return (
+      <li key={i.id} className="agora-item" data-item={i.id}>
         <span className="agora-textos">
           <strong className="uma-linha" title={i.titulo}>
             {i.titulo}
           </strong>
-          <Apoio item={i} andamento={andamento} classe="explica uma-linha" />
+          <span className="explica uma-linha" title={i.apoio}>
+            {i.apoio}
+          </span>
         </span>
         <span className="agora-linha-do-item uma-linha explica">{seletorAparece(linhas) ? nomeDaLinha(i.linha) : ""}</span>
-        {i.respostas.length ? (
-          <Botoes item={i} andamento={andamento} respostas={p.respostas} impedeResponder={impedeResponder(i)} impedeAbrir={impede} abrir={() => void levar(i)} />
-        ) : abre ? (
-          <span className="agora-respostas">
-            <button type="button" className="secundario" aria-expanded={aberta} aria-label={`Uma a uma: ${i.titulo}`} onClick={() => alternar(i.id)}>
-              Uma a uma
-            </button>
-            {ir}
-          </span>
-        ) : (
-          ir
-        )}
-      </li>,
-      ...(aberta ? dela.flatMap((c) => linha(c, true)) : []),
-    ];
+        <button type="button" className={i.id === cheio ? "primario" : "secundario"} disabled={impede !== null} title={impede ?? undefined} aria-label={`${i.verbo}: ${i.titulo}`} onClick={() => void levar(i)}>
+          {i.verbo}
+        </button>
+      </li>
+    );
   };
-  const alternar = (chave: string) => setAbertos((x) => new Set(x.has(chave) ? [...x].filter((y) => y !== chave) : [...x, chave]));
   const blocos =
     itens.length > LIMITE_DA_LISTA
       ? agrupar(itens).map((g) => ({ chave: g.rotulo, rotulo: `${g.rotulo}, ${g.itens.length}`, itens: abertos.has(g.rotulo) ? g.itens : g.aVista, escondidos: g.itens.length - g.aVista.length }))
@@ -229,12 +210,12 @@ export function PaginaDoAgora(p: {
                 <h2 className="agora-etapa">
                   <span>{b.rotulo}</span>
                   {b.escondidos > 0 ? (
-                    <button type="button" className="ligacao" onClick={() => alternar(b.chave)}>
+                    <button type="button" className="ligacao" onClick={() => setAbertos((x) => new Set(x.has(b.chave) ? [...x].filter((y) => y !== b.chave) : [...x, b.chave]))}>
                       {abertos.has(b.chave) ? "Ver menos" : `Ver mais ${b.escondidos}`}
                     </button>
                   ) : null}
                 </h2>
-                <ul>{b.itens.flatMap((i) => linha(i))}</ul>
+                <ul>{b.itens.map(linha)}</ul>
               </section>
             ))}
           </>

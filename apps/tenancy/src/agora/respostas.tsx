@@ -1,4 +1,4 @@
-// Responder com um toque, nas duas caras do Agora: os botões de um item e a frase de cada passo.
+// Responder com um toque, só na cara nova do Agora: os botões de um item e a frase de cada passo.
 // O que muda, muda dentro do lugar guardado: nem a linha nem os textos andam.
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { chaveDe, type Andamento, type ItemDoAgora, type Respostas } from "@novasce/agora";

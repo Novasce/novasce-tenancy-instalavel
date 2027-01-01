@@ -2,7 +2,7 @@
   "id": "CP-AGO-06",
   "contrato": "agora",
   "familia": "api",
-  "regra": "O que se responde com um toque: a folga que espera, a enquete de uma pergunta que cabe na linha e a entrega simples de quem fecha; o resto, e tudo o que é pagamento ou cobrança, só abre a web",
+  "regra": "O que se responde com um toque: a folga que espera, a enquete de uma pergunta que cabe na linha e a entrega simples de quem fecha; o resto, e tudo o que é pagamento ou cobrança, só abre a web. Com o responder desligado, nem a folga nem a enquete são lidas, e nada se responde daqui",
   "relogio": "2027-01-05T09:00:00-03:00",
   "fuso": "America/Maceio",
   "entrada": {
@@ -134,7 +134,14 @@
           "Aceitar"
         ]
       }
-    ]
+    ],
+    "desligado": {
+      "naoLe": [
+        "/absences/pending",
+        "/team-polls"
+      ],
+      "comResposta": []
+    }
   },
   "mac": "pendente: o Mac ainda não responde do Agora nem lê os casos CP-AGO"
 }

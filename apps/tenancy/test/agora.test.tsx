@@ -86,7 +86,7 @@ describe("o Agora (A5)", () => {
   it("sem o papel, o dinheiro nem é pedido, e a caixa mostra o resto do dia", async () => {
     const eu = { id: "p-lia", name: "Lia Pereira", email: "lia@exemplo.invalid", casaAccess: false, linhas: [{ slug: "LOJA", kind: "LINHA", nome: "Loja", papel: "DEV" }] };
     const { pedidos } = await cena({ trocas: { "/auth/me": ok(eu) } });
-    expect(pedidos.map(rotaDe).sort()).toEqual(["/absences/pending", "/agenda/compromissos", "/auth/me", "/hoje/fecho", "/tasks/review/blocos", "/team-polls"]);
+    expect(pedidos.map(rotaDe).sort()).toEqual(["/agenda/compromissos", "/auth/me", "/hoje/fecho", "/tasks/review/blocos"]);
     expect(caixas()[1]).toBe("DEPOIS16h00 Revisão do site");
     expect(q("select")).toBeNull();
   });
@@ -136,10 +136,8 @@ describe("o Agora (A5)", () => {
     const mao = maoDeEnsaio();
     mao.conta.baseDoWeb = null;
     m = await montar(<App mao={mao} preferencias={preferenciasNaMemoria()} criarTerminal={criarHeadless} semRelogio abrirJanelaDosAgentes={async () => {}} />);
-    expect(itens()).toHaveLength(10);
-    // O que vai à API, e não ao navegador, segue respondendo.
-    const acesos = Array.from(m.raiz.querySelectorAll<HTMLButtonElement>(".agora-item button")).filter((b) => !b.disabled);
-    expect([...new Set(acesos.map((b) => b.textContent))].sort()).toEqual(["Aceitar", "Aprovar", "Na praia", "Na sede", "Recusar", "Tanto faz"]);
+    expect(itens()).toHaveLength(5);
+    expect(Array.from(m.raiz.querySelectorAll<HTMLButtonElement>(".agora-item button")).every((b) => b.disabled)).toBe(true);
     expect(aviso()).toContain("Falta o endereço do Tenancy web");
   });
 

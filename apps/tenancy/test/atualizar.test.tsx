@@ -201,7 +201,7 @@ describe("autoteste de geometria (E9)", () => {
   it("roda no jsdom com a mão de ensaio e devolve o JSON com cada ação medida", async () => {
     const saida = await rodarAutoteste({ criarTerminal: criarHeadless, esperar: async () => {}, tema: "claro" });
     expect(saida.mao).toBe("ensaio");
-    expect(saida.acoes.length).toBe(201);
+    expect(saida.acoes.length).toBe(192);
     for (const nome of ["pagina: bancada", "entrar: senha errada", "sessão vencida: a faixa", "estado: pediu-permissao", "troca de sessão", "foco: Nova sessão", "lista: 300 sessões", "estado da tela: offline", "agora: sem rede, com o que já leu", "agora sem lista: vazio", "agora: uma por vez: Continuar", "agora: fechar o dia: o plano", "quadro: cartão: não sabe se gravou", "quadro sem lista: vazio", "mensagens: não sabe se gravou", "mensagens: abrir o fio", "mensagens sem lista: vazio", "versão ao-lado: baixando", "versão ao-fechar: origem recusada", "novidades: voltar", "relatório: a leitura acaba", "relatório: Semana", "relatório: arquivos que não abrem", "relatório: erro", "notas: o disco recusa", "notas: mudou dos dois lados"]) {
       expect(saida.acoes.map((a: { nome: string }) => a.nome)).toContain(nome);
     }
@@ -213,7 +213,7 @@ describe("autoteste de geometria (E9)", () => {
     const nova = saida.caraNova;
     const passos = (x: { acoes: { nome: string }[] }) => x.acoes.map((a) => a.nome);
     expect([saida.cara, nova.cara, nova.maiorDeslocamento]).toEqual(["hoje", "nova", 0]);
-    expect(passos(nova).filter((n) => !passos(saida).includes(n))).toEqual(["agora: uma sessão termina", "agora: a lista inteira", "agora: uma sessão trabalha", "agora: uma sessão volta a perguntar"]);
+    expect(passos(nova).filter((n) => !passos(saida).includes(n))).toEqual(["agora: uma sessão termina", "agora: a lista inteira", "agora: uma sessão trabalha", "agora: uma sessão volta a perguntar", ...["Aprovar: Folga", "Desfazer: Folga", "Recusar: Férias", "Desfazer: Férias", "Aceitar: ", "Desfazer: ", "a volta não chega", "o alto não anda", "ler de novo"].map((x) => `agora, responder: ${x}`)]);
     expect(passos(saida).filter((n) => !passos(nova).includes(n))).toEqual([]);
   }, 30_000);
 });

@@ -75,7 +75,8 @@ export function App(p: {
   const atualizacao = useMemo(() => p.atualizacao ?? new Atualizacao(p.mao.atualizacao, () => bancada.agora()), [p.atualizacao, p.mao, bancada]);
   const versao = useAtualizacao(atualizacao);
   // A leitura e a passada moram aqui: sair da página e voltar não perde nenhuma das duas.
-  const leitura = useMemo(() => new LeituraDoAgora((rota, linha) => conta.pedir("GET", rota, undefined, linha), () => bancada.agora()), [conta, bancada]);
+  // Responder do Agora é só da cara nova: desligada, as folgas e as enquetes nem são lidas.
+  const leitura = useMemo(() => new LeituraDoAgora((rota, linha) => conta.pedir("GET", rota, undefined, linha), () => bancada.agora(), p.preferencias.ler().caraNova), [conta, bancada]);
   const quadro = useMemo(() => new LeituraDoQuadro((rota, linha) => conta.pedir("GET", rota, undefined, linha), () => bancada.agora()), [conta, bancada]);
   const abertos = useMemo(() => new CartoesAbertos((...a) => conta.pedir(...a), () => bancada.agora(), () => void quadro.reler()), [conta, bancada, quadro]);
   // As respostas dadas no Agora: moram aqui para a que espera sair não depender da página aberta.
@@ -383,6 +384,12 @@ export function App(p: {
   const mudar = (e: Escolhas) => {
     if (e.caraNova && !nova) void prepararLetras();
     p.preferencias.gravar(e);
+    if (e.caraNova !== nova) {
+      leitura.comRespostas(e.caraNova);
+      const { eu } = conta.ver();
+      if (!e.caraNova) respostas.cancelar();
+      else if (eu) void leitura.ler(eu);
+    }
     setEscolhas(e);
   };
   useTemaSaindo(bancada, escolhas, mudar);

@@ -346,6 +346,14 @@
   grid-template-columns: minmax(0, 1fr) 100px 252px;
 }
 
+.janela[data-cara="nova"] .agora-respostas {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  min-width: 0;
+}
+
 .janela[data-cara="nova"] .cara .agora-respostas button {
   padding: 0 11px;
+  white-space: nowrap;
 }
