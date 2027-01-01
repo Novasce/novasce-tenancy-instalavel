@@ -68,33 +68,44 @@ export function maisSolto(a: Jeito | null, b: Jeito | null): boolean {
 /** A volta inteira pelos modos da CLI, com folga: são seis. */
 const VOLTA = 8;
 
-/** Os três primeiros modos vêm sempre nesta ordem; os que vêm depois mudam com a conta da pessoa. */
-export function depoisDe(jeito: Jeito | null): Jeito | null {
-  return jeito === "antes" ? "segue" : jeito === "segue" ? "so-planeja" : null;
+/**
+ * Onde parar quem perdeu o rodapé de vista: quantas teclas depois do último modo lido. A ordem da CLI
+ * começa sempre por pergunta antes, segue sozinha e só planeja; os modos que vêm depois mudam com a
+ * conta, e o ciclo tem de três a seis. Com estas contas a sessão cai, em qualquer um deles, em Só planeja
+ * ou, a partir de um modo do fim do ciclo, num que não passa de Segue sozinha.
+ */
+const AS_CEGAS: Record<Jeito, number> = { antes: 2, segue: 1, "so-planeja": 4, auto: 2, "nunca-pergunta": 2, "so-o-liberado": 3 };
+
+/** Onde a sessão deve estar, no máximo, quando a troca para sem ver o modo. */
+export function noMaximo(ultimo: Jeito): "so-planeja" | "segue" {
+  return ultimo === "antes" || ultimo === "segue" || ultimo === "so-o-liberado" ? "so-planeja" : "segue";
 }
 
 export interface TrocaEmCurso {
   /** O modo de partida, lido no rodapé. */
   antes: Jeito | null;
   para: "antes" | "segue";
-  /** O que o rodapé diz agora. */
+  /** O que o rodapé diz agora; null quando não diz, ou diz um nome que não se conhece. */
   agora: Jeito | null;
-  comMarca: boolean;
-  /** O modo em que a sessão deve estar pela ordem da CLI, para quando o rodapé não diz. */
-  deve: Jeito | null;
+  /** O último modo lido, e quantas teclas foram depois dele. */
+  ultimo: Jeito | null;
+  depois: number;
+  /** Alguma leitura desta troca não disse o modo. */
+  perdeu: boolean;
   teclas: number;
 }
 
 /**
  * O que fazer a cada leitura do rodapé durante a troca. Sem reconhecer o modo de partida, nenhuma
  * tecla. Depois da primeira, só para no modo pedido ou num que não seja mais solto que o de partida:
- * o próprio, quando a volta se fecha; Só planeja, quando o rodapé deixou de dizer o modo.
+ * o próprio, quando a volta se fecha, ou o primeiro que aparecer depois de se perder. Sem ver mais
+ * nada, para pela conta de `AS_CEGAS`.
  */
 export function passoDoJeito(t: TrocaEmCurso): "chegou" | "nao-reconhece" | "tecla" | "parar" {
   if (t.agora === t.para) return "chegou";
   if (t.teclas === 0) return t.antes === null ? "nao-reconhece" : "tecla";
   if (t.agora === t.antes) return "parar";
-  if (t.agora === null && !t.comMarca && t.deve === "so-planeja") return "parar";
-  if (t.teclas >= VOLTA && !maisSolto(t.agora, t.antes)) return "parar";
+  if (t.agora === null) return t.ultimo === null || t.depois >= AS_CEGAS[t.ultimo] ? "parar" : "tecla";
+  if ((t.perdeu || t.teclas >= VOLTA) && !maisSolto(t.agora, t.antes)) return "parar";
   return t.teclas < 2 * VOLTA ? "tecla" : "parar";
 }

@@ -2,7 +2,7 @@
 // (trocar de página não perde o que já foi desenhado). Ligam a mão do host ao
 // xterm e a vigia de cada sessão de agente à Bancada.
 import type { Jeito, Pedido } from "@novasce/sessoes";
-import { depoisDe, lerJeito, lerPedido, lerTela, linhaDoModo, maisSolto, passoDoJeito, TECLA_DO_JEITO } from "@novasce/sessoes";
+import { lerJeito, lerPedido, lerTela, linhaDoModo, maisSolto, noMaximo, passoDoJeito, TECLA_DO_JEITO } from "@novasce/sessoes";
 import type { Bancada, EstadoDaSessao, SessaoDaBancada } from "./bancada";
 import { entregar, type Entrega } from "./entrega";
 import { ultimasLinhas } from "./tela";
@@ -23,14 +23,16 @@ interface Painel {
 
 /**
  * Como acabou a troca do jeito. `agora` é o que a tela da CLI diz depois dela; quando ela não diz,
- * `deve` é onde a sessão deve estar pela ordem dos modos.
+ * `noMaximo` é até onde ela pode ter ido, pela ordem dos modos.
  */
 export type TrocaDoJeito =
   | { trocou: true; antes: Jeito | null }
   | { trocou: false; porque: "ocupada" | "nao-reconhece" | "saiu" }
-  | { trocou: false; porque: "nao-confirmou"; agora: Jeito | null; deve: Jeito | null };
+  | { trocou: false; porque: "nao-confirmou"; agora: Jeito | null; noMaximo: Jeito | null };
 
 const ESPERA_DO_JEITO_MS = 2_500;
+/** Sem ver o modo, a tecla não se confirma: é só o tempo de a CLI a ler. */
+const AS_CEGAS_MS = 800;
 /** Um modo sem nome no rodapé pode ser a CLI no meio do desenho: espera ela assentar. */
 const ASSENTAR_MS = 400;
 /** Quantas vezes insistir com a CLI que não responde à tecla num modo mais solto que o de partida. */
@@ -215,16 +217,18 @@ export class Telas {
    * depois de cada uma. Só acaba bem quando a CLI diz que está no modo pedido; se
    * não chega lá, não termina num modo mais solto que o de partida (`passoDoJeito`).
    * Ninguém chama isto sozinho: é sempre o clique da pessoa. `demorou` avisa que a
-   * sessão ficou ocupada no meio, num modo mais solto: a volta espera ela parar.
+   * sessão ficou ocupada no meio, num modo mais solto: a troca continua quando ela parar.
    */
-  async mudarJeito(sessao: string, para: "antes" | "segue", demorou?: (agora: Jeito | null, volta: Jeito) => void): Promise<TrocaDoJeito> {
+  async mudarJeito(sessao: string, para: "antes" | "segue", demorou?: (agora: Jeito | null) => void): Promise<TrocaDoJeito> {
     const antes = this.jeito(sessao) ?? null;
     if (!this.podeMudarOJeito(sessao)) return { trocou: false, porque: "ocupada" };
     const terminal = this.bancada.sessao(sessao)!.terminal!.id;
     this.trocando.add(sessao);
     this.avisar();
     try {
-      let deve = antes;
+      let ultimo = antes;
+      let depois = 0;
+      let perdeu = false;
       let teclas = 0;
       let semResposta = 0;
       let desdeATecla = Date.now();
@@ -234,11 +238,13 @@ export class Telas {
         const termo = s?.terminal?.id === terminal && s.estado !== "encerrando" ? this.painel(terminal) : null;
         if (!termo) return { trocou: false, porque: "saiu" };
         const texto = ultimasLinhas(termo);
-        // Sem a caixa à vista não há o que ler, e a leitura de antes da tecla já não vale.
-        const { jeito: agora, comMarca } = lerJeito(texto) ?? { jeito: null, comMarca: false };
-        if (agora !== null) deve = agora;
-        const naoConfirmou: TrocaDoJeito = { trocou: false, porque: "nao-confirmou", agora, deve };
-        const passo = passoDoJeito({ antes, para, agora, comMarca, deve, teclas });
+        // Sem a caixa à vista não há o que ler, e a leitura de antes da tecla já não vale: espera ela voltar.
+        const lido = lerJeito(texto);
+        const agora = lido?.jeito ?? null;
+        if (agora !== null) [ultimo, depois] = [agora, 0];
+        else if (lido) perdeu = true;
+        const naoConfirmou: TrocaDoJeito = { trocou: false, porque: "nao-confirmou", agora, noMaximo: agora ?? (ultimo && noMaximo(ultimo)) };
+        const passo = lido || !teclas ? passoDoJeito({ antes, para, agora, ultimo, depois, perdeu, teclas }) : "tecla";
         if (passo === "chegou") return { trocou: true, antes };
         if (passo === "nao-reconhece") return { trocou: false, porque: "nao-reconhece" };
         if (passo === "parar") return naoConfirmou;
@@ -247,18 +253,18 @@ export class Telas {
           if (!maisSolto(agora, antes)) return naoConfirmou;
           if (!avisou && Date.now() - desdeATecla >= ESPERA_DO_JEITO_MS) {
             avisou = true;
-            demorou?.(agora, antes!);
+            demorou?.(agora);
           }
           await new Promise((r) => setTimeout(r, 250));
           continue;
         }
-        // A tecla sem resposta: sem ver o modo, não se aperta de novo; num modo à vista e mais solto, insiste.
-        if (semResposta && ((agora === null && !comMarca) || semResposta >= INSISTIR || !maisSolto(agora, antes))) return naoConfirmou;
+        // A tecla sem resposta, com o modo à vista: num mais solto que o de partida, insiste.
+        if (semResposta && agora !== null && (semResposta >= INSISTIR || !maisSolto(agora, antes))) return naoConfirmou;
         desdeATecla = Date.now();
         await this.bancada.mao.terminal.escrever(terminal, TECLA_DO_JEITO);
         teclas++;
-        deve = depoisDe(deve);
-        semResposta = (await this.respondeu(terminal, texto)) ? 0 : semResposta + 1;
+        depois++;
+        semResposta = (await this.respondeu(terminal, texto, agora === null ? AS_CEGAS_MS : ESPERA_DO_JEITO_MS)) ? 0 : semResposta + 1;
       }
     } finally {
       this.trocando.delete(sessao);
@@ -267,11 +273,11 @@ export class Telas {
   }
 
   /** A CLI respondeu à tecla: o rodapé mudou, ou ela ocupou a caixa. */
-  private async respondeu(terminal: string, antes: string): Promise<boolean> {
+  private async respondeu(terminal: string, antes: string, prazo: number): Promise<boolean> {
     const modo = (texto: string) => JSON.stringify([lerJeito(texto), linhaDoModo(texto)]);
     let semNomeDesde: number | null = null;
     let semCaixa = false;
-    for (const fim = Date.now() + ESPERA_DO_JEITO_MS; Date.now() < fim; ) {
+    for (const fim = Date.now() + prazo; Date.now() < fim; ) {
       await new Promise((r) => setTimeout(r, 60));
       const termo = this.painel(terminal);
       if (!termo) return false;

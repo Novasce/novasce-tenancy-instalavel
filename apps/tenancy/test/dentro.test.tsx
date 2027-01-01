@@ -286,11 +286,10 @@ describe("o jeito nunca termina mais solto do que estava", () => {
     const s = await c.abrir("claude");
     const id = s.terminal!.id;
     const ocupada = A_IA_DECIDE.replace("❯ ", "❯ meio pedido");
-    const cli = modos(c, id, [LINHA_PROPRIA, SEGUE, PLANO, A_IA_DECIDE], 2, (t, n) => (n === 1 ? ocupada : t === SEGUE ? OUTRO_MODO : t));
+    const cli = modos(c, id, [LINHA_PROPRIA, SEGUE, PLANO, A_IA_DECIDE], 2, (t, n) => (n === 1 ? ocupada : t));
     await c.mostrar(id, PLANO);
-    await m!.clicar("Segue sozinha");
-    const aviso = await acaba("ocupada no meio da troca");
-    expect(aviso).toContain("volta a: Só planeja");
+    await m!.clicar("Pergunta antes");
+    expect(await acaba("ocupada no meio da troca")).toContain("continua assim que ela parar");
     expect([teclas(c, id), m!.botao("Pergunta antes").disabled]).toEqual([1, true]);
     await act(async () => c.mao.ensaio.mostrar(id, A_IA_DECIDE));
     expect(await acaba("não se confirmou")).toContain("A sessão está em: Só planeja.");

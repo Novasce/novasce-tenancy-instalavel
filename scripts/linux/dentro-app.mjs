@@ -103,6 +103,10 @@ try {
   await pedir("Monte a página do ateliê");
   await ate("a licença", () => linhasDe("licencas.txt").length === 1);
   passa("no modo de fábrica a CLI pergunta antes de mudar um arquivo", !existsSync(join(repo, "pagina-1.html")));
+  // O cartão de Quem espera da cara de hoje: nada do que a cara nova traz pode mexer nele.
+  await ate("o cartão de Quem espera", () => ha(".cartao-espera .fala"), 8000);
+  const cartao = await js(`const c = document.querySelector(".cartao-espera"), f = c.querySelector(".fala"), com = c.getBoundingClientRect().height; f.style.margin = "0"; const sem = c.getBoundingClientRect().height; f.style.margin = ""; return { com, sem };`);
+  passa("com a cara nova desligada, o cartão de Quem espera não cresce", cartao.com === cartao.sem, `${cartao.com} px, ${cartao.com - cartao.sem} px a mais`);
   await digitar("1");
   await terminou(1);
   passa("na cara de hoje não há nada da nova", !(await ha(".cabeca-de-dentro, .jeito, .so-as-falas, .cara")));
@@ -169,6 +173,45 @@ try {
   passa("Pergunta antes dá a volta pelos modos da CLI até ela confirmar", linhasDe("teclas.txt").length === 3);
   await clicar("Segue sozinha");
   await ate("segue", async () => (await js(`return document.querySelector("[data-jeito]")?.dataset.jeito;`)) === "segue");
+
+  // O rodapé que o app não reconhece, o que muda no meio e o que some de vez.
+  const jeito = () => js(`return document.querySelector("[data-jeito]")?.dataset.jeito ?? null;`);
+  const modo = () => readFileSync(join(casa, "modo.txt"), "utf8");
+  const rodape = (qual) => writeFileSync(join(casa, "rodape.txt"), qual);
+  const recado = () => texto("[data-regiao=recado]");
+  const livres = () => ate("os botões do jeito", () => js(`return [...document.querySelectorAll(".jeito button")].every((b) => !b.disabled);`));
+  let antes = linhasDe("teclas.txt").length;
+  const apertos = () => linhasDe("teclas.txt").length - antes;
+  rodape("linha própria");
+  await espera(400);
+  await clicar("Pergunta antes");
+  await ate("o recado", async () => (await recado()).includes("não se confirmou"));
+  passa("o modo que pergunta não aparece no rodapé: dá a volta inteira e para no de partida", apertos() === 5 && modo() === "segue" && (await recado()).includes("A sessão está em: Segue sozinha."), `${apertos()} teclas, ${modo()}`);
+  await foto("5b-a-volta");
+  rodape("some");
+  await livres();
+  antes = linhasDe("teclas.txt").length;
+  await clicar("Pergunta antes");
+  await ate("o outro recado", async () => (await recado()).includes("deixou de mostrar o jeito"));
+  passa("o rodapé some no meio: para em Só planeja e diz que perdeu o jeito de vista", apertos() === 1 && modo() === "planeja" && (await recado()).includes("Só planeja"), `${apertos()} teclas, ${modo()}`);
+  await foto("5c-perdeu-de-vista");
+  rodape("");
+  await ate("só planeja à vista", async () => (await jeito()) === "so-planeja", 6000);
+  await livres();
+  await clicar("Pergunta antes");
+  await ate("pergunta antes", async () => (await jeito()) === "antes");
+  rodape("linha própria");
+  await ate("o jeito desconhecido", async () => (await jeito()) === null, 6000);
+  await livres();
+  antes = linhasDe("teclas.txt").length;
+  await clicar("Segue sozinha");
+  await ate("o recado do que fazer", async () => (await recado()).includes("não reconhece o jeito"));
+  passa("sem reconhecer o modo, o clique não manda tecla nenhuma e diz o que fazer", apertos() === 0 && modo() === "pergunta" && (await recado()).includes("Shift+Tab"));
+  await foto("5d-nao-reconhece");
+  rodape("");
+  await ate("pergunta antes à vista", async () => (await jeito()) === "antes", 6000);
+  await clicar("Segue sozinha");
+  await ate("segue", async () => (await jeito()) === "segue");
 
   // Fechar e abrir de novo: o jeito mais solto não volta com ela.
   await clicar("Fechar a sessão");

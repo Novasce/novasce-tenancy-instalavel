@@ -28,14 +28,13 @@ const AGORA_ELA: Record<"antes" | "segue", string> = {
 const NO_TERMINAL = "Para trocar, aperte Shift+Tab no terminal até ver o modo que você quer.";
 
 async function trocarOJeito(bancada: Bancada, telas: Telas, s: SessaoDaBancada, para: "antes" | "segue"): Promise<void> {
-  const demorou = (agora: Jeito | null, volta: Jeito) =>
-    bancada.recado(`${s.nome} ficou ocupada no meio da troca${agora ? `, e está em: ${NOME_DO_JEITO[agora]}` : ""}. O aplicativo volta a: ${NOME_DO_JEITO[volta]}, assim que ela parar.`, true);
-  const r = await telas.mudarJeito(s.id, para, demorou).catch((): TrocaDoJeito => ({ trocou: false, porque: "nao-confirmou", agora: null, deve: null }));
+  const demorou = (agora: Jeito | null) => bancada.recado(`${s.nome} ficou ocupada no meio da troca${agora ? `, e está em: ${NOME_DO_JEITO[agora]}` : ""}. A troca continua assim que ela parar.`, true);
+  const r = await telas.mudarJeito(s.id, para, demorou).catch((): TrocaDoJeito => ({ trocou: false, porque: "nao-confirmou", agora: null, noMaximo: null }));
   if (r.trocou) return bancada.recado(`${s.nome} agora ${AGORA_ELA[para]}`, false);
   if (r.porque === "nao-confirmou") {
     if (r.agora) return bancada.recado(`A troca não se confirmou. A sessão está em: ${NOME_DO_JEITO[r.agora]}. ${NO_TERMINAL}`, true);
-    const deve = r.deve ? `Pela ordem dela, deve estar em: ${NOME_DO_JEITO[r.deve]}.` : "Ela pode estar mais solta do que antes.";
-    return bancada.recado(`A troca não se confirmou, e a sessão deixou de mostrar o jeito. ${deve} Confira no terminal, ou feche e abra a sessão: ela volta ao jeito de fábrica.`, true);
+    const ate = r.noMaximo ? `Pela ordem dela, está no máximo em: ${NOME_DO_JEITO[r.noMaximo]}.` : "Ela pode estar mais solta do que antes.";
+    return bancada.recado(`A troca não se confirmou, e a sessão deixou de mostrar o jeito. ${ate} Confira no terminal, ou feche e abra a sessão: ela volta ao jeito de fábrica.`, true);
   }
   if (r.porque === "ocupada") bancada.recado("A sessão está ocupada. Troque o jeito quando ela parar.", true);
   if (r.porque === "nao-reconhece") bancada.recado(`O aplicativo não reconhece o jeito desta sessão e não mexeu nele. ${NO_TERMINAL}`, true);
