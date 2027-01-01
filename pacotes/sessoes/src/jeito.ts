@@ -60,8 +60,8 @@ export function mostraQuandoPergunta(texto: string, antes?: boolean): boolean | 
   if (!lido) return antes;
   if (lido.jeito === "antes") return true;
   if (lido.comMarca) return antes ?? rodapeDe(texto)!.every(ehDoModo);
-  // Trabalhando, a dica some também de quem a tem.
-  return lerTela(texto).rodape === "trabalhando" ? antes : false;
+  // Trabalhando, a dica some também de quem a tem. E o rodapé vazio pode ser só a tela pela metade.
+  return lerTela(texto).rodape === "trabalhando" || !rodapeDe(texto)!.length ? antes : false;
 }
 
 /** Quanto cada jeito faz sem o sim da pessoa: os três primeiros não mudam nada que ela não tenha liberado. */
