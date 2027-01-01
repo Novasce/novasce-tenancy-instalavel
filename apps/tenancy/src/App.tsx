@@ -4,7 +4,9 @@ import { Atualizacao, CONFERIR_A_CADA_MS, faixaDe } from "@novasce/atualizar";
 import { CartoesAbertos, LeituraDoQuadro } from "@novasce/quadro";
 import { LeituraDoRelatorio } from "@novasce/relatorio";
 import { Conta } from "@novasce/tenancy";
-import { Bancada } from "./bancada/bancada";
+import { Bancada, type SessaoDaBancada } from "./bancada/bancada";
+import { voltarAsQueCairam } from "./bancada/caiu";
+import { cerebroDaPasta, escolhaDe } from "./bancada/cerebros";
 import { FolhaNova } from "./bancada/folha-nova";
 import { Grupos } from "./bancada/grupos";
 import { Envios } from "./pastas/Envios";
@@ -91,6 +93,10 @@ export function App(p: {
   const escuro = !nova && escuroAgora(escolhas.tema);
   bancada.escuro = escuro;
   bancada.comTema = escolhas.temaDasFerramentas === "ligado";
+  bancada.lembrarAbertas = nova;
+  // A escolha de agora, e não a de quando o app abriu: a leitura das sessões demora.
+  const deAgora = useRef(escolhas);
+  deAgora.current = escolhas;
   const telas = useMemo(() => new Telas(bancada, p.criarTerminal ?? criarTerminalXterm, () => bancada.escuro), [bancada, p.criarTerminal]);
   const [, redesenhar] = useReducer((n: number) => n + 1, 0);
   const [foraDaMain, setForaDaMain] = useState<ForaDaMain[]>([]);
@@ -234,6 +240,12 @@ export function App(p: {
       const achados = acharOrfaos(tabela, prot, { marca: MARCA, pacoteDoApp: "com.novasce.Tenancy" });
       if (vivo) setOrfaos(achados);
       await bancada.restaurar();
+      const continua = async (s: SessaoDaBancada) => {
+        const c = await cerebroDaPasta(p.mao, s.pasta);
+        const e = deAgora.current;
+        return e.caraNova && e.modoAvancado && escolhaDe(e.porCerebro, c).caiu === "continua";
+      };
+      await voltarAsQueCairam(bancada, { continua, restouProcesso: achados.length > 0 });
       if (vivo) setForaDaMain(await listarForaDaMain(bancada));
     })();
     return () => {

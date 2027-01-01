@@ -1,6 +1,7 @@
 // O estado da Bancada: as sessões, quem está aberto e a ordem. A tela lê daqui
 // e assina as mudanças; a mão do host faz o resto.
 import { aoFechar, encerrar, type DestinoAoFechar } from "@novasce/sessoes";
+import { CODIGO_DA_QUEDA } from "../mao/host";
 import type { MaoDoHost, PedidoDeTerminal, TerminalAberto } from "../mao/tipos";
 import { bancoNaMemoria, type BancoDeSessoes } from "./banco";
 import { falhaDoPreparo, prepararConta, type ContaDoClaude } from "./contas";
@@ -96,6 +97,8 @@ export interface SessaoDaBancada {
   grupo?: string;
   /** O segundo painel, um shell na mesma pasta (UC21). */
   extra?: TerminalAberto | null;
+  /** Estava aberta na última gravação, ou a mão caiu com ela: sem ninguém a encerrar, ela caiu. Só com a cara nova. */
+  aberta?: true;
   /** Processos da sessão que não saíram nem à força: ela não os larga, e encerrar tenta de novo. */
   restos?: { pid: number; inicio: string }[];
 }
@@ -232,6 +235,10 @@ export class Bancada {
   /** O recado do pé: sucesso some em 12 s (30 s com Desfazer), falha fica até "Entendi". */
   recadoAtual: Recado | null = null;
   private restaurada = false;
+  /** As que caíram desde a última abertura do app; quem as olha as tira daqui. */
+  readonly cairam = new Set<string>();
+  /** Com a cara nova: o banco guarda quem está aberta, para saber quem caiu. */
+  lembrarAbertas = false;
   /**
    * A vez de cada sessão. Abrir, reabrir, dividir e encerrar passam todos por aqui,
    * um de cada vez: ninguém decide olhando uma sessão no meio de outra mudança.
@@ -250,7 +257,9 @@ export class Bancada {
   ) {
     this.banco = banco ?? bancoNaMemoria();
     for (const s of this.banco.ler()) {
-      this.lista.push({ ...s, terminal: null, estado: "encerrada", estadoDesde: s.ultimaVez });
+      const { aberta, ...linha } = s;
+      if (aberta) this.cairam.add(s.id);
+      this.lista.push({ ...linha, terminal: null, estado: "encerrada", estadoDesde: s.ultimaVez });
       this.proximo = Math.max(this.proximo, Number(s.id.replace(/\D/g, "")) + 1 || this.proximo);
     }
   }
@@ -316,8 +325,19 @@ export class Bancada {
     return () => this.ouvintes.delete(f);
   }
 
-  avisar(): void {
+  /** A que a pessoa está encerrando já não conta como aberta; a que caiu com a mão continua contando. */
+  private contaComoAberta(s: SessaoDaBancada): boolean {
+    if (!this.lembrarAbertas || !AGENTES.has(s.programa)) return false;
+    return s.terminal ? s.estado !== "encerrando" : !!s.aberta && s.codigoDeSaida === CODIGO_DA_QUEDA;
+  }
+
+  private gravar(): void {
+    for (const s of this.lista) s.aberta = this.contaComoAberta(s) || undefined;
     this.banco.gravar(this.lista);
+  }
+
+  avisar(): void {
+    this.gravar();
     for (const f of this.ouvintes) f();
   }
 
@@ -325,7 +345,7 @@ export class Bancada {
   carimbar(): void {
     const agora = this.relogio();
     for (const s of this.lista) if (s.terminal) s.ultimaVez = agora;
-    this.banco.gravar(this.lista);
+    this.gravar();
   }
 
   recado(texto: string, erro: boolean, desfazer?: Recado["desfazer"]): void {

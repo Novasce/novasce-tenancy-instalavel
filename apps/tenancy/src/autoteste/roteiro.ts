@@ -8,6 +8,7 @@ import { createRoot } from "react-dom/client";
 import { comparar, esperarQuadros, retratar, rolagemHorizontal, type ResultadoDaAcao } from "../../../sonda/src/medir";
 import { App } from "../App";
 import { Bancada, type EstadoDaSessao } from "../bancada/bancada";
+import { bancoNaMemoria } from "../bancada/banco";
 import type { CriarTerminal } from "../bancada/terminal";
 import { prepararLetras } from "../cara/letras";
 import { EstadoDaTela, ESTADOS_DA_TELA } from "../casca/estado";
@@ -515,6 +516,36 @@ async function rodarNumaCara(o: OpcoesDeUmaCara): Promise<MedidaDeUmaCara> {
   await esperar();
   await naTela("a folha com um grupo", preencher("grupo", "Ateliê"));
   comEles.desmontar();
+
+  // Por cérebro, só na cara nova: trocar cada escolha não mexe na página, e a que caiu volta sem mexer na lateral.
+  if (o.cara === "nova") {
+    const atelie = "/home/lia/Espaços/Ateliê";
+    const caida = { id: "s1", nome: "Vitrine", nomeManual: true, pasta: `${atelie}/repos/site`, programa: "claude" as const, criadaEm: as14 - 3_600_000, ultimaVez: as14 - 240_000, ordem: 0, aberta: true as const };
+    const dosCerebros = new Bancada(maoDeEnsaio({ espacos: [atelie, `${atelie}, a loja da rua de baixo, com um nome comprido que não cabe na linha`] }), () => as14, bancoNaMemoria([caida]), async () => {});
+    const tela = await montarApp(dosCerebros, o, undefined, undefined, { porCerebro: { [atelie]: { ajudante: "pergunta", caiu: "continua" } } });
+    await assentar();
+    await esperar();
+    if (!dosCerebros.sessoes()[0].terminal) throw new Error("a sessão que caiu não voltou sozinha");
+    flushSync(() => botao(tela.raiz, "Ajustes")?.click());
+    await esperar();
+    const escolher = (rotulo: string, valor: string) => () => {
+      const campo = tela.raiz.querySelector<HTMLSelectElement>(`select[aria-label="${rotulo}"]`);
+      if (!campo) throw new Error(`falta ${rotulo}`);
+      campo.value = valor;
+      flushSync(() => void campo.dispatchEvent(new Event("change", { bubbles: true })));
+    };
+    for (const [nome, rotulo, valor] of [
+      ["a ajudante abre", "A ajudante: Ateliê", "abre"],
+      ["a ajudante pergunta", "A ajudante: Ateliê", "pergunta"],
+      ["a que caiu espera", "A sessão que caiu: Ateliê", "espera"],
+      ["a do Pessoal volta", "A sessão que caiu: Pessoal", "continua"],
+    ]) await medir(() => tela.raiz, `por cérebro: ${nome}`, escolher(rotulo, valor));
+    // À vista antes de medir: o navegador rola a página até quem ganha o foco fora dela.
+    tela.raiz.querySelector("[data-regiao=ajudante-por-cerebro]")?.scrollIntoView?.();
+    await esperar();
+    await medir(() => tela.raiz, "por cérebro: foco", () => tela.raiz.querySelector<HTMLSelectElement>('select[aria-label="A ajudante: Ateliê"]')?.focus());
+    tela.desmontar();
+  }
 
   // O Relatório: cada período e cada estado no mesmo lugar, com duas contas e um arquivo que não abre.
   const lendo = maoDeEnsaio();

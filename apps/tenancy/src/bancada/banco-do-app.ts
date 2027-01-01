@@ -1,7 +1,7 @@
 // O banco das sessões do app: lido uma vez ao abrir e gravado pelo Rust em
 // SQLite. A mudança de verdade grava na hora; a hora da última vez, que muda a
 // cada leitura da tela, só de tempos em tempos.
-import { linhaDe, type BancoDeSessoes, type LinhaDoBanco } from "./banco";
+import { linhaNoDisco, type BancoDeSessoes, type LinhaDoBanco } from "./banco";
 import type { SessaoDaBancada } from "./bancada";
 
 /** De quanto em quanto tempo a última vez vai para o disco, se nada mais mudou. */
@@ -48,7 +48,7 @@ export function bancoDoApp(
   return {
     ler: () => linhas.map((l) => ({ ...l })),
     gravar(sessoes: SessaoDaBancada[]) {
-      linhas = sessoes.map(linhaDe);
+      linhas = sessoes.map(linhaNoDisco);
       pendente = true;
       const mudou = !falha && forma(linhas) !== gravada;
       if (mudou || relogio() - gravouEm >= CARIMBO_A_CADA_MS) void tentar();

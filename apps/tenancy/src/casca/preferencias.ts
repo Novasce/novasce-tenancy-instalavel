@@ -1,5 +1,6 @@
 // As escolhas da pessoa neste computador: modo avançado e tema. Guardadas na
 // janela local; leitura que falha volta ao de fábrica.
+import { porCerebroValido, type PorCerebro } from "../bancada/cerebros";
 import { contasValidas, type ContaDoClaude } from "../bancada/contas";
 import type { EscolhaDoTema } from "../bancada/tema-das-ferramentas";
 
@@ -19,9 +20,11 @@ export interface Escolhas {
   temaDasFerramentas: EscolhaDoTema;
   /** Depois de quantos dias úteis um envio sem resposta pede cobrança (1 a 10). */
   diasParaCobrar: number;
+  /** A ajudante e a sessão que caiu, pela pasta de cada cérebro. Sem escolha, pergunta e espera. */
+  porCerebro: PorCerebro;
 }
 
-export const DE_FABRICA: Escolhas = { modoAvancado: false, tema: "claro", caraNova: false, contasDoClaude: [], gruposRecolhidos: [], temaDasFerramentas: "desligado", diasParaCobrar: 3 };
+export const DE_FABRICA: Escolhas = { modoAvancado: false, tema: "claro", caraNova: false, contasDoClaude: [], gruposRecolhidos: [], temaDasFerramentas: "desligado", diasParaCobrar: 3, porCerebro: {} };
 
 export interface Preferencias {
   ler(): Escolhas;
@@ -40,6 +43,7 @@ function validas(bruto: unknown): Escolhas {
     gruposRecolhidos: Array.isArray(e.gruposRecolhidos) ? e.gruposRecolhidos.filter((n) => typeof n === "string") : [],
     temaDasFerramentas: e.temaDasFerramentas === "ligado" || e.temaDasFerramentas === "saindo" ? e.temaDasFerramentas : "desligado",
     diasParaCobrar: Number.isInteger(e.diasParaCobrar) ? Math.min(10, Math.max(1, e.diasParaCobrar!)) : 3,
+    porCerebro: porCerebroValido(e.porCerebro),
   };
 }
 

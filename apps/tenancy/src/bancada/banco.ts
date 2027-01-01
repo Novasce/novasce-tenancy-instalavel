@@ -20,6 +20,7 @@ export interface LinhaDoBanco {
   origem?: string;
   paraContinuarAntes?: string[];
   grupo?: string;
+  aberta?: true;
 }
 
 export interface BancoDeSessoes {
@@ -38,12 +39,17 @@ export function linhaDe(s: SessaoDaBancada): LinhaDoBanco {
   return { id, nome, nomeManual, pasta, programa, criadaEm, ultimaVez, ordem, worktree, conta, escolha, origem, paraContinuarAntes, grupo };
 }
 
+/** A linha com a marca de quem está aberta; sem a marca, a linha é a de sempre. */
+export function linhaNoDisco(s: SessaoDaBancada): LinhaDoBanco {
+  return s.aberta ? { ...linhaDe(s), aberta: true } : linhaDe(s);
+}
+
 export function bancoNaMemoria(inicial: LinhaDoBanco[] = []): BancoDeSessoes & { linhas: LinhaDoBanco[] } {
   const b = {
     linhas: [...inicial],
     ler: () => b.linhas.map((l) => ({ ...l })),
     gravar: (sessoes: SessaoDaBancada[]) => {
-      b.linhas = sessoes.map(linhaDe);
+      b.linhas = sessoes.map(linhaNoDisco);
     },
   };
   return b;

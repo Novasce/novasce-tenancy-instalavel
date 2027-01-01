@@ -7,6 +7,7 @@ import { contaNova, falhaDoPreparo, prepararConta } from "../bancada/contas";
 import { temTema } from "../bancada/tema-das-ferramentas";
 import type { Grupos } from "../bancada/grupos";
 import { SecaoDosGrupos } from "./Grupos";
+import { SecaoPorCerebro } from "./PorCerebro";
 import { SecaoDoTema } from "./TemaDasFerramentas";
 import { useBancada } from "./usar";
 
@@ -158,6 +159,7 @@ export function Ajustes(p: { escolhas: Escolhas; mudar: (e: Escolhas) => void; b
         </div>
       </section>
       {p.versao}
+      {p.escolhas.caraNova && p.escolhas.modoAvancado ? <SecaoPorCerebro escolhas={p.escolhas} mudar={p.mudar} mao={p.bancada.mao} /> : null}
       {p.escolhas.modoAvancado ? <SecaoDosGrupos grupos={p.grupos} /> : null}
       {p.escolhas.modoAvancado ? <ContasDoClaude escolhas={p.escolhas} mudar={p.mudar} bancada={p.bancada} /> : null}
       {p.escolhas.modoAvancado && temTema(p.bancada.mao.sistema, "claude") ? <SecaoDoTema escolhas={p.escolhas} mudar={p.mudar} bancada={p.bancada} /> : null}

@@ -213,7 +213,10 @@ describe("autoteste de geometria (E9)", () => {
     const nova = saida.caraNova;
     const passos = (x: { acoes: { nome: string }[] }) => x.acoes.map((a) => a.nome);
     expect([saida.cara, nova.cara, nova.maiorDeslocamento]).toEqual(["hoje", "nova", 0]);
-    expect(passos(nova).filter((n) => !passos(saida).includes(n))).toEqual(["agora: uma sessão termina", "agora: a lista inteira", "agora: uma sessão trabalha", "agora: uma sessão volta a perguntar"]);
+    const soNaNova = passos(nova).filter((n) => !passos(saida).includes(n));
+    const porCerebro = ["a ajudante abre", "a ajudante pergunta", "a que caiu espera", "a do Pessoal volta", "foco"].map((n) => `por cérebro: ${n}`);
+    expect(soNaNova.filter((n) => n.startsWith("por cérebro: "))).toEqual(porCerebro);
+    expect(soNaNova.filter((n) => !porCerebro.includes(n))).toEqual(["agora: uma sessão termina", "agora: a lista inteira", "agora: uma sessão trabalha", "agora: uma sessão volta a perguntar"]);
     expect(passos(saida).filter((n) => !passos(nova).includes(n))).toEqual([]);
   }, 30_000);
 });
