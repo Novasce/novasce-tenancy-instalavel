@@ -109,13 +109,25 @@ describe("sugere sem decidir", () => {
   it("com o pedido escrito e sem IA escolhida, a sessão não abre", async () => {
     const { mao } = await cena();
     await escrever("Troca a cor do botão");
-    expect([m!.botao("Abrir").disabled, regiao("aviso-da-folha")]).toEqual([true, "O pedido vai para uma IA: use a sugestão ou escolha quem responde."]);
+    expect([m!.botao("Abrir").disabled, regiao("aviso-da-folha")]).toEqual([true, "O pedido vai para uma IA: use a sugestão ou escolha quem responde. Para abrir sem IA, apague o pedido."]);
     await act(async () => void caixa().dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })));
     await m!.clicar("Claude");
     await act(async () => void caixa().dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })));
     await m!.esperar();
     expect(mao.ensaio.terminais()).toEqual([]);
     expect(m!.botao("Abrir").disabled).toBe(false);
+  });
+
+  it("apagar o pedido libera o shell, e ele abre sem receber nada", async () => {
+    const { mao } = await cena();
+    await escrever("Troca a cor do botão");
+    expect(m!.botao("Abrir").disabled).toBe(true);
+    await escrever("");
+    expect([m!.botao("Abrir").disabled, regiao("aviso-da-folha")]).toEqual([false, ""]);
+    await m!.clicar("Abrir");
+    await m!.esperar();
+    const [t] = mao.ensaio.terminais();
+    expect([mao.ensaio.terminais().length, mao.ensaio.escrito(t.id)]).toEqual([1, []]);
   });
 
   it("uma sessão que já abriu não muda com a sugestão", async () => {
