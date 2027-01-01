@@ -56,17 +56,24 @@ async function cena(escolhas: Partial<Escolhas> = {}, preparar?: (mao: MaoDeEnsa
   return { mao, bancada, termos, abrir, mostrar, ler };
 }
 
-/** A CLI de mentira troca de modo a cada Shift+Tab, na ordem dada, começando no primeiro. */
-function modos(c: Awaited<ReturnType<typeof cena>>, id: string, telas: string[]) {
-  let i = 0;
+/**
+ * A CLI de mentira troca de modo a cada Shift+Tab, na ordem dada, começando em `i`. `real` diz em que
+ * modo ela está de verdade, qualquer que seja a tela que mostra.
+ */
+function modos(c: Awaited<ReturnType<typeof cena>>, id: string, telas: string[], i = 0, mostra: (tela: string, apertos: number) => string = (t) => t) {
+  let apertos = 0;
   const escrever = c.mao.terminal.escrever.bind(c.mao.terminal);
   c.mao.terminal.escrever = async (t, dados) => {
     await escrever(t, dados);
-    if (t === id && dados === SHIFT_TAB) c.mao.ensaio.mostrar(id, telas[(i = (i + 1) % telas.length)]);
+    if (t !== id || dados !== SHIFT_TAB) return;
+    i = (i + 1) % telas.length;
+    c.mao.ensaio.mostrar(id, mostra(telas[i], ++apertos));
   };
+  return { real: () => telas[i] };
 }
 const teclas = (c: Awaited<ReturnType<typeof cena>>, id: string) => c.mao.ensaio.escrito(id).filter((d) => d.includes("\u001b[Z")).length;
-const [MANUAL, SEGUE, PLANO, SEM_PERGUNTA] = ["a", "b", "c", "d"].map((x) => telaDeEnsaio(`CP-TEL-12-${x}.txt`));
+const [MANUAL, SEGUE, PLANO, SEM_PERGUNTA, LINHA_PROPRIA, OUTRO_MODO] = ["a", "b", "c", "d", "e", "f"].map((x) => telaDeEnsaio(`CP-TEL-12-${x}.txt`));
+const A_IA_DECIDE = MANUAL.replace("? for shortcuts", "⏵⏵ auto mode on (shift+tab to cycle)");
 
 describe("a mesma sessão nas duas vistas", () => {
   it("só as falas: nenhuma linha do terminal some, e a CLI não recebe nada", async () => {
@@ -204,6 +211,91 @@ describe("o jeito da sessão", () => {
     await act(async () => (q(`[data-sessao="${c.bancada.sessoes().at(-1)!.id}"]`) as HTMLElement).click());
     expect([!!q(".jeito"), m!.temBotao("Ver só as falas")]).toEqual([false, true]);
   });
+});
+
+describe("o jeito nunca termina mais solto do que estava", () => {
+  const acaba = async (texto: string) => {
+    await m!.ate(`o recado ${texto}`, () => recado().includes(texto));
+    return recado();
+  };
+
+  it("sem reconhecer o modo no rodapé, não aperta nada e diz o que fazer, qualquer que seja o ciclo da CLI", async () => {
+    for (const [ciclo, tela] of [[3, LINHA_PROPRIA], [4, LINHA_PROPRIA], [5, LINHA_PROPRIA], [5, OUTRO_MODO]] as const) {
+      const c = await cena();
+      const s = await c.abrir("claude");
+      const id = s.terminal!.id;
+      const cli = modos(c, id, [tela, SEGUE, PLANO, A_IA_DECIDE, SEM_PERGUNTA].slice(0, ciclo));
+      await c.mostrar(id, tela);
+      for (const botao of ["Pergunta antes", "Segue sozinha"]) {
+        c.bancada.limparRecado();
+        await m!.clicar(botao);
+        expect(await acaba("não reconhece o jeito")).toContain("aperte Shift+Tab");
+      }
+      expect([ciclo, teclas(c, id), cli.real() === tela]).toEqual([ciclo, 0, true]);
+      m!.desmontar();
+      m = null;
+    }
+  });
+
+  it("o modo que pergunta não aparece no rodapé: dá a volta, para de novo no de partida e diz qual é", async () => {
+    for (const ciclo of [3, 4, 5]) {
+      const c = await cena();
+      const s = await c.abrir("claude");
+      const id = s.terminal!.id;
+      const cli = modos(c, id, [LINHA_PROPRIA, SEGUE, PLANO, A_IA_DECIDE, SEM_PERGUNTA].slice(0, ciclo), 1);
+      await c.mostrar(id, SEGUE);
+      await m!.clicar("Pergunta antes");
+      expect(await acaba("não se confirmou")).toContain("A sessão está em: Segue sozinha.");
+      expect([ciclo, teclas(c, id), cli.real() === SEGUE, q("[data-jeito]")?.getAttribute("data-jeito")]).toEqual([ciclo, ciclo, true, "segue"]);
+      m!.desmontar();
+      m = null;
+    }
+  }, 30_000);
+
+  it("um modo de nome novo no meio do caminho não para a troca, nem conta como o pedido", async () => {
+    const c = await cena();
+    const s = await c.abrir("claude");
+    const id = s.terminal!.id;
+    const cli = modos(c, id, [MANUAL, SEGUE, PLANO, OUTRO_MODO], 1);
+    await c.mostrar(id, SEGUE);
+    await m!.clicar("Pergunta antes");
+    await acaba("agora pergunta antes");
+    expect([teclas(c, id), cli.real() === MANUAL]).toEqual([3, true]);
+  });
+
+  it("o rodapé some no meio e não volta: para em Só planeja, que não muda nada, e diz que perdeu o jeito de vista", async () => {
+    for (const [partida, botao, apertos] of [[0, "Segue sozinha", 2], [1, "Pergunta antes", 1]] as const) {
+      const c = await cena();
+      const s = await c.abrir("claude");
+      const id = s.terminal!.id;
+      const telas = [MANUAL, SEGUE, PLANO, A_IA_DECIDE, SEM_PERGUNTA];
+      const cli = modos(c, id, telas, partida, () => LINHA_PROPRIA);
+      await c.mostrar(id, telas[partida]);
+      await m!.clicar(botao);
+      const dito = await acaba("não se confirmou");
+      expect(dito).toContain("deixou de mostrar o jeito");
+      expect(dito).toContain("Só planeja");
+      expect([partida, teclas(c, id), cli.real() === PLANO, q(".outro-jeito")?.textContent]).toEqual([partida, apertos, true, "O jeito não aparece na tela dela"]);
+      m!.desmontar();
+      m = null;
+    }
+  }, 30_000);
+
+  it("a sessão fica ocupada num modo mais solto: avisa, espera sem apertar nada e volta ao de partida", async () => {
+    const c = await cena();
+    const s = await c.abrir("claude");
+    const id = s.terminal!.id;
+    const ocupada = A_IA_DECIDE.replace("❯ ", "❯ meio pedido");
+    const cli = modos(c, id, [LINHA_PROPRIA, SEGUE, PLANO, A_IA_DECIDE], 2, (t, n) => (n === 1 ? ocupada : t === SEGUE ? OUTRO_MODO : t));
+    await c.mostrar(id, PLANO);
+    await m!.clicar("Segue sozinha");
+    const aviso = await acaba("ocupada no meio da troca");
+    expect(aviso).toContain("volta a: Só planeja");
+    expect([teclas(c, id), m!.botao("Pergunta antes").disabled]).toEqual([1, true]);
+    await act(async () => c.mao.ensaio.mostrar(id, A_IA_DECIDE));
+    expect(await acaba("não se confirmou")).toContain("A sessão está em: Só planeja.");
+    expect([teclas(c, id), cli.real() === PLANO]).toEqual([4, true]);
+  }, 20_000);
 });
 
 describe("Desta sessão", () => {
