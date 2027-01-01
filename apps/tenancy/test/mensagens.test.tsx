@@ -8,7 +8,7 @@ import { preferenciasNaMemoria } from "../src/casca/preferencias";
 import { discoDasMensagens, soDasNotas } from "../src/mensagens/guarda";
 import { API_DE_ENSAIO, maoDeEnsaio, novoQuadroDeEnsaio, servidorDeEnsaio, WEB_DE_ENSAIO } from "../src/mao/ensaio";
 import { rascunhosNaMemoria } from "@novasce/notas";
-import { criarHeadless, montar, type Montado } from "./montar";
+import { CARA, criarHeadless, montar, type Montado } from "./montar";
 
 const AGORA = Date.parse("2026-12-30T14:05:00-03:00");
 const REDE: Resposta = { falhaDeRede: "x" };
@@ -38,7 +38,7 @@ async function cena(trocas: Record<string, Troca> = {}, de: { rascunhos?: Map<st
     return typeof t === "function" ? t(p) : (t ?? servidorDeEnsaio(p, AGORA, quadro));
   };
   const bancada = new Bancada(mao, () => AGORA, undefined, async () => {});
-  m = await montar(<App mao={mao} bancada={bancada} preferencias={preferenciasNaMemoria()} criarTerminal={criarHeadless} semRelogio abrirJanelaDosAgentes={async () => {}} />);
+  m = await montar(<App mao={mao} bancada={bancada} preferencias={preferenciasNaMemoria(CARA)} criarTerminal={criarHeadless} semRelogio abrirJanelaDosAgentes={async () => {}} />);
   await m.clicar("Mensagens");
   const pedidos = mao.ensaio.conta.pedidos;
   return {

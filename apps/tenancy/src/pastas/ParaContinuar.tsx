@@ -41,10 +41,12 @@ import {
 import { useCallback, useState } from "react";
 import type { Bancada, SessaoDaBancada } from "../bancada/bancada";
 import { NOME_DA_IA } from "../bancada/modelo";
+import { Cabeca } from "../cara/Pagina";
 import type { Entrega } from "../bancada/entrega";
 import { EstadoDaTela } from "../casca/estado";
 import { useBancada } from "../casca/usar";
 import { agoraAqui, contar, diaCurto, FolhaDaResposta, lerAResposta, LinhaReservada, useLeitura, useUmaPorVez, type PastaDaResposta } from "./comum";
+import "./cara.css";
 
 /** Entrega o pedido a uma sessão aberta (as `Telas` leem o terminal dela). */
 type Entregar = (sessao: string, texto: string, demorou?: () => void) => Promise<Entrega>;
@@ -436,7 +438,7 @@ const VAZIO: Record<Aba, [string, string]> = {
   continuados: ["Nada retomado ainda.", "As pastas que já abriram uma sessão ficam aqui."],
 };
 
-export function ParaContinuar(p: { bancada: Bancada; aberta: (id: string) => void; entregar: Entregar; semRelogio?: boolean }) {
+export function ParaContinuar(p: { bancada: Bancada; aberta: (id: string) => void; entregar: Entregar; semRelogio?: boolean; nova?: boolean }) {
   useBancada(p.bancada);
   const [aba, setAba] = useState<Aba>("a-continuar");
   const [colando, setColando] = useState<PastaDaResposta | null>(null);
@@ -453,9 +455,15 @@ export function ParaContinuar(p: { bancada: Bancada; aberta: (id: string) => voi
     colar: setColando,
   };
   return (
-    <div className="pagina da-fila para-continuar" data-pagina="para-continuar">
-      <h1>Para continuar</h1>
-      <p className="explica">O pedido pronto para seguir numa sessão nova, na ordem das suas notas.</p>
+    <div className={p.nova ? "pagina da-fila para-continuar cara cn-pagina" : "pagina da-fila para-continuar"} data-pagina="para-continuar">
+      {p.nova ? (
+        <Cabeca titulo="O que dá para continuar" lendo={leitura.fase === "carregando"} />
+      ) : (
+        <>
+          <h1>Para continuar</h1>
+          <p className="explica">O pedido pronto para seguir numa sessão nova, na ordem das suas notas.</p>
+        </>
+      )}
       <div className="segmentado abas-largas" role="tablist" aria-label="Para continuar">
         {ABAS.map((a) => (
           <button key={a.id} type="button" role="tab" aria-selected={aba === a.id} aria-label={a.rotulo} className={aba === a.id ? "seg ativo" : "seg"} onClick={() => setAba(a.id)}>
@@ -488,6 +496,7 @@ export function ParaContinuar(p: { bancada: Bancada; aberta: (id: string) => voi
                 ))}
               </div>
             )}
+            {p.nova && aba === "a-continuar" && daAba.length ? <p className="cn-rodape">Cada pedido já está pronto para seguir numa sessão nova, na ordem das suas notas.</p> : null}
           </>
         )}
       </div>

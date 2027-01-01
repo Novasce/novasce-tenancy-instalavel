@@ -25,6 +25,8 @@ O prazo do Cobrar? (1 a 10 dias úteis, 3 de fábrica) fica nas preferências do
 - **Texto com byte que não é UTF-8** não se regrava.
 - **Enviei pergunta** se espera resposta só quando o LEIA não diz (`PRECISA VOLTAR`).
 
+Com a [cara nova](cara-nova.md), os Envios são uma aba das Mensagens; as escritas são estas mesmas.
+
 ## A ordem na tela
 
 "A próxima" é a primeira pasta que se pode abrir, na ordem do `ORDEM.txt` de cada brain; pasta fora da ordem vem antes, em Sem grupo. O resto é uma linha por grupo. Conferência vencida aparece em cima; as outras, recolhidas.

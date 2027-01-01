@@ -2,7 +2,7 @@
 // leva SIGKILL no meio da digitação, muitas vezes, e o texto tem de voltar na abertura seguinte.
 // Só morre o processo que esta prova abriu. Casa e brain inventados, em pasta temporária. Precisa
 // do mesmo que o `p3-app.mjs`. Com BRAIN_EM=<pasta num disco pequeno> prova o disco das notas
-// cheio; com DADOS_EM, também o disco da cópia.
+// cheio; com DADOS_EM, também o disco da cópia. Com `CARA=nova`, a mesma prova corre com a cara nova.
 //
 //   xvfb-run -a -s "-screen 0 1700x1100x24" node scripts/linux/rascunho-app.mjs <pasta das fotos>
 import { spawn } from "node:child_process";
@@ -61,7 +61,13 @@ class Aberto {
     a.pid = doApp().find((p) => !antes.has(p));
     await a.http("POST", `/session/${a.s}/window/rect`, { width: 1200, height: 800 }).catch(() => {});
     await a.ate("a janela", `return !!document.querySelector(".janela")`);
+    if (process.env.CARA === "nova" && !(await a.js(`return !!document.querySelector(".cn-menu");`))) {
+      await a.clicar("Ajustes");
+      await a.clicar("Cara nova");
+      await a.ate("a cara nova", `return !!document.querySelector(".cn-menu");`);
+    }
     await a.clicar("Notas");
+    if (process.env.CARA === "nova") await a.ate("as Notas na cara nova", `return !!document.querySelector(".notas.cara.cn-pagina")`);
     // Sem a pasta das notas não há lista.
     if (comNotas) await a.ate("a lista", `return !!document.querySelector(".notas-total")?.textContent`);
     return a;
@@ -313,7 +319,17 @@ try {
     await a.foto("10-estragado");
     await a.sair();
 
-    const fora = [...andar(programa).filter((x) => !x.startsWith(rascunhos)), registro].filter((x) => /\[\d+:\d{13}\]/.test(readFileSync(x, "latin1")));
+    // O navegador fecha os arquivos dele logo depois do app: o que sumiu entre a lista e a leitura não tem texto.
+    await espera(500);
+    const lido = (x) => {
+      try {
+        return readFileSync(x, "latin1");
+      } catch (e) {
+        if (e.code !== "ENOENT") throw e;
+        return "";
+      }
+    };
+    const fora = [...andar(programa).filter((x) => !x.startsWith(rascunhos)), registro].filter((x) => /\[\d+:\d{13}\]/.test(lido(x)));
     passa("o texto não aparece em nenhum outro arquivo do app, nem no que ele imprime", fora.length === 0, fora.join(", "));
   } else {
     // O disco das notas enche; a cópia mora em outro.

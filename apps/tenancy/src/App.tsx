@@ -9,6 +9,7 @@ import { FolhaNova } from "./bancada/folha-nova";
 import { Grupos } from "./bancada/grupos";
 import { Envios } from "./pastas/Envios";
 import { ParaContinuar } from "./pastas/ParaContinuar";
+import { MensagensNova } from "./mensagens/nova";
 import { PaginaDasMensagens } from "./mensagens/pagina";
 import { useMensagens } from "./mensagens/usar";
 import { PaginaDasNotas } from "./notas/pagina";
@@ -48,6 +49,8 @@ import { BlocoDaVersao, useAtualizacao } from "./casca/Versao";
 import type { MaoDoHost } from "./mao/tipos";
 
 const CONFERIR_A_CONTA_MS = 60_000;
+/** As páginas que já têm a cara nova; as outras abrem no cartão novo com o desenho de hoje. */
+const NA_CARA_NOVA: Pagina[] = ["agora", "mensagens", "notas", "para-continuar", "envios"];
 
 function escuroAgora(tema: Escolhas["tema"]): boolean {
   if (tema === "escuro") return true;
@@ -410,7 +413,7 @@ export function App(p: {
   return (
     <div className="janela" data-cara={nova ? "nova" : undefined}>
       {nova ? <Menu {...daLateral} leitura={leitura} daConta={daConta} telas={telas} /> : <Lateral {...daLateral} espaco="Brain" />}
-      <main className={nova && atual === "agora" ? "conteudo clara" : "conteudo"}>
+      <main className={nova && NA_CARA_NOVA.includes(atual) ? "conteudo clara" : "conteudo"}>
         {atual === "ajustes" ? (
           <Ajustes escolhas={escolhas} mudar={mudar} bancada={bancada} grupos={grupos} versao={<BlocoDaVersao atualizacao={atualizacao} novidades={() => setPagina("novidades")} />} regras={escolhas.modoAvancado ? <RegrasSempre bancada={bancada} /> : null} />
         ) : atual === "novidades" ? (
@@ -433,16 +436,29 @@ export function App(p: {
           />
         ) : atual === "quadro" ? (
           <PaginaDoQuadro conta={conta} leitura={quadro} abertos={abertos} bancada={bancada} lugar={noQuadro} ir={setNoQuadro} entrar={() => setPagina("conta")} semRelogio={p.semRelogio} />
+        ) : nova && (atual === "mensagens" || atual === "envios") ? (
+          <MensagensNova
+            aba={atual}
+            ir={setPagina}
+            comEnvios={sessoesVisiveis}
+            conta={conta}
+            mensagens={mensagens}
+            bancada={bancada}
+            prazo={escolhas.diasParaCobrar}
+            mudarPrazo={(diasParaCobrar) => mudar({ ...escolhas, diasParaCobrar })}
+            entrar={() => setPagina("conta")}
+            semRelogio={p.semRelogio}
+          />
         ) : atual === "mensagens" ? (
           <PaginaDasMensagens conta={conta} mensagens={mensagens} bancada={bancada} entrar={() => setPagina("conta")} semRelogio={p.semRelogio} />
         ) : atual === "notas" ? (
-          <PaginaDasNotas notas={notas} semRelogio={p.semRelogio} />
+          <PaginaDasNotas notas={notas} semRelogio={p.semRelogio} nova={nova} />
         ) : atual === "agentes" ? (
           <PaginaDosAgentes estado={agentes} trazer={() => void abrirJanela("")} tentar={() => void entrarNosAgentes()} />
         ) : atual === "nova-sessao" ? (
           <FolhaNova bancada={bancada} grupos={grupos} escuro={escuro} contas={escolhas.contasDoClaude} aberta={irPara} cancelar={() => setPagina(ativa ? "bancada" : "agora")} />
         ) : atual === "para-continuar" ? (
-          <ParaContinuar bancada={bancada} aberta={irPara} entregar={(...a) => telas.entregar(...a)} semRelogio={p.semRelogio} />
+          <ParaContinuar bancada={bancada} aberta={irPara} entregar={(...a) => telas.entregar(...a)} semRelogio={p.semRelogio} nova={nova} />
         ) : atual === "envios" ? (
           <Envios bancada={bancada} prazo={escolhas.diasParaCobrar} mudarPrazo={(diasParaCobrar) => mudar({ ...escolhas, diasParaCobrar })} semRelogio={p.semRelogio} />
         ) : atual === "fora-da-main" ? (

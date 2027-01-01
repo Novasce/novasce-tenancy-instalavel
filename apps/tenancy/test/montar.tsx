@@ -10,6 +10,9 @@ export const criarHeadless: CriarTerminal = () => {
   return Object.assign(t, { abrirEm: () => {}, focus: () => {}, paste: (x: string) => t.input(x) }) as unknown as TerminalDaTela;
 };
 
+/** Ligada pelos arquivos de `na-cara-nova/`: a mesma prova corre outra vez com a cara nova. */
+export const CARA = { caraNova: (globalThis as { provaNaCaraNova?: boolean }).provaNaCaraNova === true };
+
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 export interface Montado {
