@@ -38,11 +38,15 @@ export function entregaSimples(c: Record<string, unknown>): boolean {
   return typeof c.kind === "string" && c.kind !== "TICKET" && c.kind !== "CONTEUDO" && c.sourceKey === null;
 }
 
+/** Esta pessoa leva a Feito um cartão desta linha? */
+export function fechaNaLinha(c: { id: string; linha: string | null }, eu: QuemFecha): boolean {
+  if (eu.fechaEmFeito === "nenhuma") return false;
+  return eu.fechaEmFeito === "todas" || papelDoRegistro(eu, { id: c.id, product: c.linha === null ? null : { line: { slug: c.linha } } }) === "ADMIN";
+}
+
 /** O Aceitar, se esta pessoa fecha cartões na linha dele. Quem autoriza de verdade é a API. */
 function aceitar(e: Entrega, eu: QuemFecha | null): Opcao[] {
-  if (!e.simples || !eu || eu.fechaEmFeito === "nenhuma") return [];
-  const naLinha = papelDoRegistro(eu, { id: e.id, product: e.linha === null ? null : { line: { slug: e.linha } } });
-  if (eu.fechaEmFeito !== "todas" && naLinha !== "ADMIN") return [];
+  if (!e.simples || !eu || !fechaNaLinha(e, eu)) return [];
   return [{ rotulo: "Aceitar", oque: e.titulo, vai: "Aceita", feito: `Entrega aceita: ${e.titulo}.`, resposta: { tipo: "aceite", id: e.id, enviadaEm: e.enviadaEm ?? null } }];
 }
 

@@ -357,3 +357,17 @@
   padding: 0 11px;
   white-space: nowrap;
 }
+
+/* Os cartões da pessoa: "Levar para Fazendo" e "Abrir a sessão" cabem lado a lado. */
+.cn-cartoes .cn-meu {
+  grid-template-columns: minmax(0, 1fr) 100px 290px;
+}
+
+.janela[data-cara="nova"] .agora-fundo .fecho-cartao {
+  grid-template: 52px / 20px minmax(0, 1fr) auto;
+  padding: 0;
+}
+
+.janela[data-cara="nova"] .agora-fundo .fecho-cartao > :first-child {
+  grid-row: 1;
+}

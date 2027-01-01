@@ -86,6 +86,8 @@ async function montarApp(bancada: Bancada, o: OpcoesDeUmaCara, conta?: Conta, at
         atualizacao,
         criarTerminal: o.criarTerminal,
         semRelogio: true,
+        // Cada tela de ensaio começa sem nenhum cartão ligado a sessão.
+        guardaDosElos: { ler: () => null, gravar: () => {} },
       }),
     ),
   );
@@ -226,7 +228,7 @@ async function rodarNumaCara(o: OpcoesDeUmaCara): Promise<MedidaDeUmaCara> {
       soltar();
       await assentar();
     };
-    return { b, tela, ler, servir, daTela: () => tela.raiz.querySelector(".conteudo") ?? tela.raiz };
+    return { m, b, tela, ler, servir, daTela: () => tela.raiz.querySelector(".conteudo") ?? tela.raiz };
   };
   /** As respostas de ensaio chegam em promessas encadeadas: algumas voltas bastam. */
   const assentar = async () => {
@@ -311,6 +313,66 @@ async function rodarNumaCara(o: OpcoesDeUmaCara): Promise<MedidaDeUmaCara> {
     acoes.push({ nome: "agora, responder: o alto não anda", maior: andou, mexeram: andou > 0 ? ["o alto do Agora"] : [], rolagemMudou: false });
     await naLinha("ler de novo", tocarNo("Ler de novo: "));
     responde.tela.desmontar();
+  }
+
+  // Do cartão nasce a sessão, só na cara nova: a linha do cartão, a faixa por cima da sessão e a pergunta no Fechar o dia.
+  if (o.cara === "nova") {
+    const [backlog, fazendo] = ["O caderno abre na última página lida", "Cartaz da porta"];
+    const meus = [
+      { id: "m-1", title: backlog, status: "BACKLOG", sourceKey: null },
+      { id: "m-2", title: fazendo, status: "FAZENDO", sourceKey: null },
+      { id: "m-3", title: "Cobrar a fatura vencida", status: "BACKLOG", sourceKey: "invoice_overdue:1" },
+    ].map((c) => ({ ...c, kind: "TAREFA", archived: false, dueAt: null, assigneeId: "p-lia", product: { line: { slug: "ATELIE" } } }));
+    const doQuadro = novoQuadroDeEnsaio(as14);
+    const doCartao = await doAgora((p, rota) => (p.metodo === "GET" && rota.startsWith("/tasks?assigneeId=") ? { status: 200, corpo: JSON.stringify({ data: meus, message: "ok" }) } : doQuadro(p, rota)));
+    await doCartao.ler();
+    await esperar();
+    const lugares = () => Array.from(doCartao.daTela().querySelectorAll("[data-cartao], [data-cartao] > span, .cn-topo, .fecho h2, .fecho-botoes")).map((x) => x.getBoundingClientRect());
+    const medirAs = async (nome: string, fazer: () => void | Promise<void>) => {
+      const antes = lugares();
+      await medir(doCartao.daTela, `do cartão: ${nome}`, fazer);
+      const depois = lugares();
+      const andou = depois.length === antes.length ? Math.max(0, ...depois.map((d, i) => Math.max(Math.abs(d.x - antes[i].x), Math.abs(d.y - antes[i].y), Math.abs(d.width - antes[i].width), Math.abs(d.height - antes[i].height)))) : 9999;
+      const medida = acoes[acoes.length - 1];
+      if (andou > 0) acoes[acoes.length - 1] = { ...medida, maior: Math.max(medida.maior, andou), mexeram: [...medida.mexeram, "as linhas dos cartões"] };
+    };
+    const tocar = (nome: string) => async () => {
+      const b = Array.from(doCartao.tela.raiz.querySelectorAll<HTMLButtonElement>("button")).find((x) => (x.getAttribute("aria-label") ?? x.textContent ?? "").trim().startsWith(nome));
+      if (!b) throw new Error(`falta o botão ${nome}`);
+      flushSync(() => b.click());
+      for (let i = 0; i < 3; i++) await assentar();
+    };
+    await tocar(`Começar: ${backlog}`)();
+    await esperar();
+    await medirAs("Desfazer, na sessão", tocar("Desfazer"));
+    await tocar("Agora")();
+    await esperar();
+    await medirAs("Levar para Fazendo", tocar("Levar para Fazendo: "));
+    await medirAs("Desfazer", tocar("Desfazer: "));
+    await tocar(`Começar: ${fazendo}`)();
+    await esperar();
+    const sessao = doCartao.b.sessoes().find((x) => x.nome === fazendo);
+    if (!sessao) throw new Error("a sessão do cartão não abriu");
+    // Só há o que perguntar de uma sessão que recebeu o pedido.
+    const recebeu = () => doCartao.m.ensaio.terminais().some((t) => t.pedidos.some((x) => x.includes(fazendo)));
+    for (let i = 0; i < 200 && !recebeu(); i++) await new Promise((f) => setTimeout(f, 50));
+    if (!recebeu()) throw new Error("o pedido do cartão não chegou à sessão");
+    await doCartao.b.encerrar([sessao.id]);
+    await assentar();
+    await esperar();
+    if (!doCartao.tela.raiz.querySelector("[data-regiao=cartao-da-sessao]")) throw new Error("a pergunta do fim não apareceu");
+    await medirAs("Levar para Feito, na sessão", tocar("Levar para Feito"));
+    await medirAs("Desfazer o Feito, na sessão", tocar("Desfazer"));
+    await tocar("Agora")();
+    await esperar();
+    await medirAs("Levar para Feito", tocar("Levar para Feito: "));
+    await medirAs("Desfazer o Feito", tocar("Desfazer: "));
+    await tocar("Fechar o dia")();
+    await esperar();
+    await medirAs("Levar para Feito, no fecho", tocar("Levar para Feito: "));
+    await medirAs("Desfazer, no fecho", tocar("Desfazer: "));
+    await medirAs("Ainda não, no fecho", tocar("Ainda não: "));
+    doCartao.tela.desmontar();
   }
 
   const vazio = await doAgora();

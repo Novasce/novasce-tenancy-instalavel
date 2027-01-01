@@ -213,7 +213,7 @@ describe("autoteste de geometria (E9)", () => {
     const nova = saida.caraNova;
     const passos = (x: { acoes: { nome: string }[] }) => x.acoes.map((a) => a.nome);
     expect([saida.cara, nova.cara, nova.maiorDeslocamento]).toEqual(["hoje", "nova", 0]);
-    expect(passos(nova).filter((n) => !passos(saida).includes(n))).toEqual(["agora: uma sessão termina", "agora: a lista inteira", "agora: uma sessão trabalha", "agora: uma sessão volta a perguntar", ...["Aprovar: Folga", "Desfazer: Folga", "Recusar: Férias", "Desfazer: Férias", "Aceitar: ", "Desfazer: ", "a volta não chega", "o alto não anda", "ler de novo"].map((x) => `agora, responder: ${x}`)]);
+    expect(passos(nova).filter((n) => !passos(saida).includes(n))).toEqual(["agora: uma sessão termina", "agora: a lista inteira", "agora: uma sessão trabalha", "agora: uma sessão volta a perguntar", ...["Aprovar: Folga", "Desfazer: Folga", "Recusar: Férias", "Desfazer: Férias", "Aceitar: ", "Desfazer: ", "a volta não chega", "o alto não anda", "ler de novo"].map((x) => `agora, responder: ${x}`), ...["Desfazer, na sessão", "Levar para Fazendo", "Desfazer", "Levar para Feito, na sessão", "Desfazer o Feito, na sessão", "Levar para Feito", "Desfazer o Feito", "Levar para Feito, no fecho", "Desfazer, no fecho", "Ainda não, no fecho"].map((x) => `do cartão: ${x}`)]);
     expect(passos(saida).filter((n) => !passos(nova).includes(n))).toEqual([]);
   }, 30_000);
 });

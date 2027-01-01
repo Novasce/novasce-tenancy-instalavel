@@ -6,6 +6,7 @@ export * from "./uma-por-vez";
 export * from "./fecho";
 export * from "./semana";
 export * from "./review";
+export * from "./meus";
 export * from "./time";
 export * from "./responder";
 export * from "./leitura";

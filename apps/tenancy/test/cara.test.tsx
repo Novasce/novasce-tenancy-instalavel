@@ -154,7 +154,7 @@ describe("o Agora na cara nova", () => {
     expect(itens().slice(2)).toEqual(["hoje-dinheiro", "review-LOJA", "voltou-t-3"]);
     await m!.clicar("Ver mais 2");
     expect(itens().slice(2)).toEqual(["hoje-dinheiro", "review-LOJA", "voltou-t-3", "hoje-chamados", "hoje-cartoes"]);
-    expect(todos("[data-cartao] strong").map((x) => x.textContent)).toHaveLength(3);
+    expect(todos("[data-cartao]").map((x) => x.getAttribute("data-cartao")!.split("-")[0])).toEqual(["voltou", "meu", "meu", "meu", "entrega", "entrega"]);
     expect(m!.raiz.querySelectorAll(".cn-agora .primario")).toHaveLength(1);
     const pedidos = mao.ensaio.conta.pedidos.map((p) => `${p.metodo} ${rotaDe(p)}`);
     expect([...new Set(pedidos)].sort()).toEqual(["GET /absences/pending", "GET /agenda/compromissos", "GET /auth/me", "GET /finance/semanas", "GET /hoje/fecho", "GET /tasks", "GET /tasks/review/blocos", "GET /team-polls"]);
@@ -183,9 +183,9 @@ describe("o Agora na cara nova", () => {
       await cena({ trocas });
       return [frases()[0], q("[data-regiao=estado]")?.getAttribute("data-estado"), q(".cn-sem-cartao")?.textContent];
     };
-    expect(await de(VAZIO)).toEqual(["Nada espera você.", "vazio", "Nenhum cartão espera o seu aceite, e nenhum voltou para você."]);
+    expect(await de(VAZIO)).toEqual(["Nada espera você.", "vazio", "Nenhum cartão seu está aberto, nenhum espera o seu aceite e nenhum voltou para você."]);
     expect(await de({ ...VAZIO, "/tasks": { status: 500, corpo: "" } })).toEqual(["O Tenancy não respondeu.", "erro", "Os cartões não vieram nesta leitura."]);
-    expect(await de({ ...VAZIO, "/hoje/fecho": { falhaDeRede: "x" } })).toEqual(["Sem conexão.", "offline", "Nenhum cartão espera o seu aceite, e nenhum voltou para você."]);
+    expect(await de({ ...VAZIO, "/hoje/fecho": { falhaDeRede: "x" } })).toEqual(["Sem conexão.", "offline", "Nenhum cartão seu está aberto, nenhum espera o seu aceite e nenhum voltou para você."]);
     expect((await de({ ...VAZIO, "/hoje/fecho": { status: 403, corpo: "{}" } })).slice(0, 2)).toEqual(["O que é daqui.", "sem-permissao"]);
   });
 
@@ -203,7 +203,7 @@ describe("o Agora na cara nova", () => {
     await escolherLinha("LOJA");
     expect(itens()).toEqual(["review-LOJA", "hoje-chamados", "hoje-cartoes"]);
     expect(q(".agora-fora")?.textContent).toBe("Fora de Loja, 2 esperam você: Ateliê 2.");
-    expect(todos("[data-cartao]")).toHaveLength(2);
+    expect(todos("[data-cartao]").map((x) => x.getAttribute("data-cartao")!.split("-")[0])).toEqual(["meu", "meu", "meu", "entrega", "entrega"]);
     await m!.clicar("Uma por vez");
     expect(q("[data-modo=uma-por-vez] h1")?.textContent).toBe("2 entregas para aceitar");
     await m!.clicar("Sair");
@@ -222,9 +222,9 @@ describe("o Agora na cara nova", () => {
     expect(semCartao()).toEqual([0, "Os cartões não vieram nesta leitura."]);
     Object.assign(trocas, VAZIO);
     await ler();
-    expect(semCartao()).toEqual([0, "Nenhum cartão espera o seu aceite, e nenhum voltou para você."]);
+    expect(semCartao()).toEqual([0, "Nenhum cartão seu está aberto, nenhum espera o seu aceite e nenhum voltou para você."]);
     await escolherLinha("ATELIE");
-    expect(semCartao()[1]).toBe("Nenhum cartão espera o seu aceite, e nenhum voltou para você.");
+    expect(semCartao()[1]).toBe("Nenhum cartão seu está aberto, nenhum espera o seu aceite e nenhum voltou para você.");
   });
 
   it("sair da conta tira da tela o que veio dela", async () => {

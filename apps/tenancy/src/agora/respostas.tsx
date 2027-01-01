@@ -25,18 +25,23 @@ export function Apoio(p: { item: ItemDoAgora; andamento: Andamento | null; class
   );
 }
 
+/** Quem apertou um botão pelo teclado segue no mesmo lugar: o botão que apertou acabou de sair. */
+export function useFocoNoLugar(passo: string | null, segura: boolean) {
+  const lugar = useRef<HTMLSpanElement>(null);
+  const foi = useRef(false);
+  useEffect(() => {
+    if (!foi.current || segura) return;
+    foi.current = false;
+    lugar.current?.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus();
+  }, [passo, segura]);
+  return { lugar, clicou: () => void (foi.current = true) };
+}
+
 /** Os botões de quem se responde daqui: as respostas e o que abre no Tenancy web; no caminho, Desfazer ou Ler de novo. */
 export function Botoes(p: { item: ItemDoAgora; andamento: Andamento | null; respostas: Respostas; impedeResponder: string | null; impedeAbrir: string | null; abrir: () => void }) {
   const { item: i, andamento: a } = p;
-  const lugar = useRef<HTMLSpanElement>(null);
-  const clicou = useRef(false);
   const fase = a?.fase ?? null;
-  // Quem respondeu pelo teclado segue no mesmo lugar: o botão que apertou acabou de sair.
-  useEffect(() => {
-    if (!clicou.current || fase === "indo") return;
-    clicou.current = false;
-    lugar.current?.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus();
-  }, [fase]);
+  const { lugar, clicou } = useFocoNoLugar(fase, fase === "indo");
   const chave = chaveDoItem(i)!;
   const botao = (rotulo: string, nome: string, fazer: () => void, impede: string | null = null) => (
     <button
@@ -47,7 +52,7 @@ export function Botoes(p: { item: ItemDoAgora; andamento: Andamento | null; resp
       disabled={impede !== null}
       title={impede ?? undefined}
       onClick={() => {
-        clicou.current = true;
+        clicou();
         fazer();
       }}
     >

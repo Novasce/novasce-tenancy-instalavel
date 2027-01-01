@@ -6,7 +6,7 @@ import type { Bancada } from "../bancada/bancada";
 import type { Telas } from "../bancada/telas";
 import { arrumar, fraseDoResultado, lerPlano } from "./daqui";
 
-export function FecharODia(p: { bancada: Bancada; telas: Telas; semWeb: string | null; abrirNoWeb: () => void; sair: () => void }) {
+export function FecharODia(p: { bancada: Bancada; telas: Telas; semWeb: string | null; abrirNoWeb: () => void; sair: () => void; cartoes?: React.ReactNode; /** Quando o dia já foi fechado no Tenancy web. */ fechadoAs?: string | null }) {
   const [plano, setPlano] = useState<PlanoDoFecho | null>(null);
   const [fora, setFora] = useState<Set<string>>(new Set());
   const [fazendo, setFazendo] = useState(false);
@@ -47,7 +47,7 @@ export function FecharODia(p: { bancada: Bancada; telas: Telas; semWeb: string |
       <section className="fecho" data-regiao="fecho" aria-label="Fechar o dia" aria-busy={!plano || fazendo}>
         <header data-regiao="fecho-topo">
           <h1>Fechar o dia</h1>
-          <p className="explica">Aqui, só o que é deste computador. O dia do Tenancy se fecha no Tenancy web.</p>
+          <p className="explica">{p.fechadoAs ? `O seu dia fechou ${p.fechadoAs}, no Tenancy web. Aqui, só o que é deste computador.` : "Aqui, só o que é deste computador. O dia do Tenancy se fecha no Tenancy web."}</p>
         </header>
         <div className="fecho-lista" data-regiao="fecho-lista">
           {!plano ? (
@@ -82,6 +82,7 @@ export function FecharODia(p: { bancada: Bancada; telas: Telas; semWeb: string |
               ))}
             </>
           )}
+          {p.cartoes}
         </div>
         <p className="fecho-frase" data-regiao="fecho-frase" aria-live="polite">
           {resultado ?? (fazendo ? "Arrumando… O pedido entra quando a sessão mostrar a caixa livre." : plano ? fraseDoFecho(marcadas.length, plano.rodando.length) : "")}

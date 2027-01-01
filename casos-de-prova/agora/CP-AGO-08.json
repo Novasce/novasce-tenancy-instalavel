@@ -1,0 +1,308 @@
+{
+  "id": "CP-AGO-08",
+  "contrato": "agora",
+  "familia": "api",
+  "regra": "Os cartões da pessoa no Agora: só os dela em Backlog e Fazendo; começa quem pode mover cartão na linha, e só o cartão que nasceu à mão; vai a Feito só o que está em Fazendo, por quem fecha cartões na linha; o que nasceu de fatura, proposta ou cobrança, ou não diz de onde veio, só abre a web",
+  "relogio": "2027-01-05T09:00:00-03:00",
+  "fuso": "America/Maceio",
+  "entrada": {
+    "eu": {
+      "id": "p-lia",
+      "casaAccess": true,
+      "fechaEmFeito": "onde-administra",
+      "linhas": [
+        {
+          "slug": "ATELIE",
+          "kind": "CASA",
+          "nome": "Ateliê",
+          "papel": "ADMIN"
+        },
+        {
+          "slug": "LOJA",
+          "kind": "LINHA",
+          "nome": "Loja",
+          "papel": "DEV"
+        },
+        {
+          "slug": "OFICINA",
+          "kind": "LINHA",
+          "nome": "Oficina",
+          "papel": "SOCIO"
+        }
+      ]
+    },
+    "cartoes": [
+      {
+        "id": "a",
+        "title": "Foto da vitrine",
+        "kind": "TAREFA",
+        "status": "BACKLOG",
+        "archived": false,
+        "sourceKey": null,
+        "dueAt": "2027-01-05T12:00:00.000Z",
+        "assigneeId": "p-lia",
+        "product": {
+          "line": {
+            "slug": "ATELIE"
+          }
+        }
+      },
+      {
+        "id": "b",
+        "title": "Cartaz da porta",
+        "kind": "TAREFA",
+        "status": "FAZENDO",
+        "archived": false,
+        "sourceKey": null,
+        "dueAt": "2027-01-04T12:00:00.000Z",
+        "assigneeId": "p-lia",
+        "product": {
+          "line": {
+            "slug": "ATELIE"
+          }
+        }
+      },
+      {
+        "id": "c",
+        "title": "Etiqueta da peça",
+        "kind": "TAREFA",
+        "status": "BACKLOG",
+        "archived": false,
+        "sourceKey": null,
+        "dueAt": "2027-01-09T12:00:00.000Z",
+        "assigneeId": "p-lia",
+        "product": {
+          "line": {
+            "slug": "LOJA"
+          }
+        }
+      },
+      {
+        "id": "d",
+        "title": "Lista de espera",
+        "kind": "TAREFA",
+        "status": "FAZENDO",
+        "archived": false,
+        "sourceKey": null,
+        "dueAt": null,
+        "assigneeId": "p-lia",
+        "product": {
+          "line": {
+            "slug": "LOJA"
+          }
+        }
+      },
+      {
+        "id": "e",
+        "title": "Cobrar a fatura vencida",
+        "kind": "TAREFA",
+        "status": "BACKLOG",
+        "archived": false,
+        "sourceKey": "invoice_overdue:1",
+        "dueAt": null,
+        "assigneeId": "p-lia",
+        "product": {
+          "line": {
+            "slug": "ATELIE"
+          }
+        }
+      },
+      {
+        "id": "f",
+        "title": "Mandar a proposta",
+        "kind": "TAREFA",
+        "status": "FAZENDO",
+        "archived": false,
+        "sourceKey": "proposal_bill:1",
+        "dueAt": null,
+        "assigneeId": "p-lia",
+        "product": {
+          "line": {
+            "slug": "ATELIE"
+          }
+        }
+      },
+      {
+        "id": "g",
+        "title": "Post de sábado",
+        "kind": "CONTEUDO",
+        "status": "FAZENDO",
+        "archived": false,
+        "sourceKey": null,
+        "dueAt": null,
+        "assigneeId": "p-lia",
+        "product": {
+          "line": {
+            "slug": "ATELIE"
+          }
+        }
+      },
+      {
+        "id": "h",
+        "title": "Mesa nova",
+        "kind": "TAREFA",
+        "status": "BACKLOG",
+        "archived": false,
+        "sourceKey": null,
+        "dueAt": null,
+        "assigneeId": "p-lia",
+        "product": {
+          "line": {
+            "slug": "OFICINA"
+          }
+        }
+      },
+      {
+        "id": "i",
+        "title": "De outra pessoa",
+        "kind": "TAREFA",
+        "status": "BACKLOG",
+        "archived": false,
+        "sourceKey": null,
+        "dueAt": null,
+        "assigneeId": "p-rui",
+        "product": {
+          "line": {
+            "slug": "ATELIE"
+          }
+        }
+      },
+      {
+        "id": "j",
+        "title": "Um chamado",
+        "kind": "TICKET",
+        "status": "BACKLOG",
+        "archived": false,
+        "sourceKey": null,
+        "dueAt": null,
+        "assigneeId": "p-lia",
+        "product": {
+          "line": {
+            "slug": "ATELIE"
+          }
+        }
+      },
+      {
+        "id": "k",
+        "title": "Arquivado",
+        "kind": "TAREFA",
+        "status": "BACKLOG",
+        "archived": true,
+        "sourceKey": null,
+        "dueAt": null,
+        "assigneeId": "p-lia",
+        "product": {
+          "line": {
+            "slug": "ATELIE"
+          }
+        }
+      },
+      {
+        "id": "l",
+        "title": "Na Review",
+        "kind": "TAREFA",
+        "status": "REVIEW",
+        "archived": false,
+        "sourceKey": null,
+        "dueAt": null,
+        "assigneeId": "p-lia",
+        "product": {
+          "line": {
+            "slug": "ATELIE"
+          }
+        }
+      },
+      {
+        "id": "m",
+        "title": "Sem dizer de onde veio",
+        "kind": "TAREFA",
+        "status": "BACKLOG",
+        "archived": false,
+        "dueAt": null,
+        "assigneeId": "p-lia",
+        "product": {
+          "line": {
+            "slug": "ATELIE"
+          }
+        }
+      }
+    ],
+    "comSessao": [
+      "g",
+      "m"
+    ]
+  },
+  "esperado": {
+    "cartoes": [
+      {
+        "id": "a",
+        "apoio": "Em Backlog, para hoje.",
+        "comeca": true,
+        "paraFazendo": true,
+        "paraFeito": false
+      },
+      {
+        "id": "b",
+        "apoio": "Em Fazendo, venceu em 04/01.",
+        "comeca": true,
+        "paraFazendo": false,
+        "paraFeito": true
+      },
+      {
+        "id": "c",
+        "apoio": "Em Backlog, para 09/01.",
+        "comeca": true,
+        "paraFazendo": true,
+        "paraFeito": false
+      },
+      {
+        "id": "d",
+        "apoio": "Em Fazendo.",
+        "comeca": true,
+        "paraFazendo": false,
+        "paraFeito": false
+      },
+      {
+        "id": "e",
+        "apoio": "Em Backlog.",
+        "comeca": false,
+        "paraFazendo": false,
+        "paraFeito": false
+      },
+      {
+        "id": "f",
+        "apoio": "Em Fazendo.",
+        "comeca": false,
+        "paraFazendo": false,
+        "paraFeito": false
+      },
+      {
+        "id": "g",
+        "apoio": "Em Fazendo.",
+        "comeca": true,
+        "paraFazendo": false,
+        "paraFeito": false
+      },
+      {
+        "id": "h",
+        "apoio": "Em Backlog.",
+        "comeca": false,
+        "paraFazendo": false,
+        "paraFeito": false
+      },
+      {
+        "id": "m",
+        "apoio": "Em Backlog.",
+        "comeca": false,
+        "paraFazendo": false,
+        "paraFeito": false
+      }
+    ],
+    "aVista": [
+      "a",
+      "g",
+      "m"
+    ]
+  },
+  "mac": "pendente: o Mac ainda não responde do Agora nem lê os casos CP-AGO"
+}
