@@ -8,8 +8,10 @@ import { createRoot } from "react-dom/client";
 import { comparar, esperarQuadros, retratar, rolagemHorizontal, type ResultadoDaAcao } from "../../../sonda/src/medir";
 import { App } from "../App";
 import { Bancada, type EstadoDaSessao } from "../bancada/bancada";
+import { bancoNaMemoria } from "../bancada/banco";
 import type { CriarTerminal } from "../bancada/terminal";
 import { prepararLetras } from "../cara/letras";
+import { ABAS, type Aba } from "../casca/Ajustes";
 import { EstadoDaTela, ESTADOS_DA_TELA } from "../casca/estado";
 import { preferenciasNaMemoria, type Escolhas, type Tema } from "../casca/preferencias";
 import { Atualizacao, type Conferida, type MaoDaAtualizacao } from "@novasce/atualizar";
@@ -72,6 +74,11 @@ function botao(raiz: ParentNode, nome: string): HTMLButtonElement | null {
   );
 }
 
+/** Com a cara nova, o que se mede nos Ajustes precisa da aba aberta: escondido, tudo mede zero. */
+function abrirAba(raiz: ParentNode, aba: Aba): void {
+  flushSync(() => raiz.querySelector<HTMLElement>(`#aba-${aba}`)?.click());
+}
+
 async function montarApp(bancada: Bancada, o: OpcoesDeUmaCara, conta?: Conta, atualizacao?: Atualizacao, escolhas: Partial<Escolhas> = {}) {
   const raiz = document.createElement("div");
   raiz.className = "autoteste-raiz";
@@ -87,6 +94,8 @@ async function montarApp(bancada: Bancada, o: OpcoesDeUmaCara, conta?: Conta, at
         atualizacao,
         criarTerminal: o.criarTerminal,
         semRelogio: true,
+        // Cada tela de ensaio começa sem nenhum cartão ligado a sessão.
+        guardaDosElos: { ler: () => null, gravar: () => {} },
       }),
     ),
   );
@@ -146,6 +155,67 @@ async function rodarNumaCara(o: OpcoesDeUmaCara): Promise<MedidaDeUmaCara> {
   for (const p of r.paginas) await medir(lateral, `pagina: ${p}`, () => flushSync(() => botao(app.raiz, rotulos[p])?.click()));
   for (const nome of ["Agora", "Quadro", "Mensagens", "Notas", "Agentes", "Sessões", "Ajustes", "Para continuar", "Envios", "Trabalho fora da main", "Relatório", "Nova sessão"]) {
     await medir(lateral, `foco: ${nome}`, () => botao(app.raiz, nome)?.focus());
+  }
+
+  if (o.cara === "nova") {
+    // A ajuda entra por cima: a página atrás dela não se mexe. E as abas dos Ajustes ficam onde estão.
+    const apertar = (nome: string) => () => {
+      const b = botao(app.raiz, nome);
+      if (!b) throw new Error(`falta o botão ${nome}`);
+      flushSync(() => b.click());
+    };
+    for (const p of ["quadro", "ajustes"]) {
+      apertar(rotulos[p])();
+      await esperar();
+      await medir(() => app.raiz, `ajuda: ${p}: abrir`, apertar("Ajuda desta tela"));
+      if (!app.raiz.querySelector(".cn-folha-da-ajuda")) throw new Error("a ajuda não abriu");
+      await medir(() => app.raiz, `ajuda: ${p}: fechar`, apertar("Fechar a ajuda"));
+    }
+    const asAbas = () => app.raiz.querySelector(".aj-abas")!;
+    for (const a of ABAS.slice(1)) {
+      await medir(asAbas, `ajustes: aba ${a.rotulo}`, () => flushSync(() => app.raiz.querySelector<HTMLElement>(`#aba-${a.id}`)!.click()));
+      if (!app.raiz.querySelector(`[data-aba=${a.id}]:not([hidden])`)) throw new Error(`a aba ${a.rotulo} não abriu`);
+    }
+  }
+
+  // A folha com a sugestão de quem responde: o texto muda, as caixas não.
+  if (o.cara === "nova") {
+    const apertar = (nome: string) => () => {
+      const b = botao(app.raiz, nome);
+      if (!b) throw new Error(`falta o botão ${nome}`);
+      flushSync(() => b.click());
+    };
+    apertar("Ajustes")();
+    abrirAba(app.raiz, "sua-ia");
+    await esperar();
+    const naAba = () => app.raiz.querySelector("[data-aba=sua-ia]")!;
+    await medir(naAba, "quem responde: ligar", apertar("A IA escolhe quem responde"));
+    await medir(naAba, "quem responde: marcar um assunto", apertar("Mensagem para cliente"));
+    apertar("Nova sessão")();
+    await esperar();
+    const sugestao = () => app.raiz.querySelector("[data-regiao=sugestao-quem]")?.textContent ?? "";
+    const escrever = (texto: string, diz: string) => async () => {
+      const campo = app.raiz.querySelector<HTMLTextAreaElement>("textarea[aria-label=pedido]")!;
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(campo, texto);
+      flushSync(() => void campo.dispatchEvent(new Event("input", { bubbles: true })));
+      // As CLIs e os registros de ensaio respondem em promessas.
+      for (let i = 0; i < 100 && !sugestao().includes(diz); i++) await new Promise((f) => setTimeout(f, 10));
+      if (!sugestao().includes(diz)) throw new Error(`a sugestão não chegou a: ${diz}`);
+    };
+    await medir(conteudo, "quem responde: um pedido pequeno", escrever("Troca a cor do botão", "mais leve"));
+    await medir(conteudo, "quem responde: um pedido longo", escrever("Conta a história da oficina. ".repeat(60), "mais forte"));
+    await medir(conteudo, "quem responde: um assunto marcado", escrever("Troca o nome no contrato", "Você marcou Contratos"));
+    await medir(conteudo, "quem responde: usar a sugestão", apertar("Usar a sugestão"));
+    await medir(conteudo, "quem responde: a pessoa troca", apertar("ChatGPT"));
+    // Na janela estreita o botão está abaixo da dobra: o foco rolaria a página até ele, como em qualquer campo.
+    botao(app.raiz, "Usar a sugestão")?.scrollIntoView?.({ block: "nearest" });
+    await esperar();
+    await medir(conteudo, "quem responde: foco no botão", () => botao(app.raiz, "Usar a sugestão")?.focus());
+    await medir(conteudo, "quem responde: sem pedido", escrever("", "Escreva o pedido"));
+    apertar("Ajustes")();
+    abrirAba(app.raiz, "sua-ia");
+    apertar("A IA escolhe quem responde")();
+    await esperar();
   }
 
   // A folha: trocar de IA troca os campos na mesma área reservada.
@@ -263,7 +333,7 @@ async function rodarNumaCara(o: OpcoesDeUmaCara): Promise<MedidaDeUmaCara> {
       soltar();
       await assentar();
     };
-    return { b, tela, ler, servir, daTela: () => tela.raiz.querySelector(".conteudo") ?? tela.raiz };
+    return { m, b, tela, ler, servir, daTela: () => tela.raiz.querySelector(".conteudo") ?? tela.raiz };
   };
   /** As respostas de ensaio chegam em promessas encadeadas: algumas voltas bastam. */
   const assentar = async () => {
@@ -348,6 +418,66 @@ async function rodarNumaCara(o: OpcoesDeUmaCara): Promise<MedidaDeUmaCara> {
     acoes.push({ nome: "agora, responder: o alto não anda", maior: andou, mexeram: andou > 0 ? ["o alto do Agora"] : [], rolagemMudou: false });
     await naLinha("ler de novo", tocarNo("Ler de novo: "));
     responde.tela.desmontar();
+  }
+
+  // Do cartão nasce a sessão, só na cara nova: a linha do cartão, a faixa por cima da sessão e a pergunta no Fechar o dia.
+  if (o.cara === "nova") {
+    const [backlog, fazendo] = ["O caderno abre na última página lida", "Cartaz da porta"];
+    const meus = [
+      { id: "m-1", title: backlog, status: "BACKLOG", sourceKey: null },
+      { id: "m-2", title: fazendo, status: "FAZENDO", sourceKey: null },
+      { id: "m-3", title: "Cobrar a fatura vencida", status: "BACKLOG", sourceKey: "invoice_overdue:1" },
+    ].map((c) => ({ ...c, kind: "TAREFA", archived: false, dueAt: null, assigneeId: "p-lia", product: { line: { slug: "ATELIE" } } }));
+    const doQuadro = novoQuadroDeEnsaio(as14);
+    const doCartao = await doAgora((p, rota) => (p.metodo === "GET" && rota.startsWith("/tasks?assigneeId=") ? { status: 200, corpo: JSON.stringify({ data: meus, message: "ok" }) } : doQuadro(p, rota)));
+    await doCartao.ler();
+    await esperar();
+    const lugares = () => Array.from(doCartao.daTela().querySelectorAll("[data-cartao], [data-cartao] > span, .cn-topo, .fecho h2, .fecho-botoes")).map((x) => x.getBoundingClientRect());
+    const medirAs = async (nome: string, fazer: () => void | Promise<void>) => {
+      const antes = lugares();
+      await medir(doCartao.daTela, `do cartão: ${nome}`, fazer);
+      const depois = lugares();
+      const andou = depois.length === antes.length ? Math.max(0, ...depois.map((d, i) => Math.max(Math.abs(d.x - antes[i].x), Math.abs(d.y - antes[i].y), Math.abs(d.width - antes[i].width), Math.abs(d.height - antes[i].height)))) : 9999;
+      const medida = acoes[acoes.length - 1];
+      if (andou > 0) acoes[acoes.length - 1] = { ...medida, maior: Math.max(medida.maior, andou), mexeram: [...medida.mexeram, "as linhas dos cartões"] };
+    };
+    const tocar = (nome: string) => async () => {
+      const b = Array.from(doCartao.tela.raiz.querySelectorAll<HTMLButtonElement>("button")).find((x) => (x.getAttribute("aria-label") ?? x.textContent ?? "").trim().startsWith(nome));
+      if (!b) throw new Error(`falta o botão ${nome}`);
+      flushSync(() => b.click());
+      for (let i = 0; i < 3; i++) await assentar();
+    };
+    await tocar(`Começar: ${backlog}`)();
+    await esperar();
+    await medirAs("Desfazer, na sessão", tocar("Desfazer"));
+    await tocar("Agora")();
+    await esperar();
+    await medirAs("Levar para Fazendo", tocar("Levar para Fazendo: "));
+    await medirAs("Desfazer", tocar("Desfazer: "));
+    await tocar(`Começar: ${fazendo}`)();
+    await esperar();
+    const sessao = doCartao.b.sessoes().find((x) => x.nome === fazendo);
+    if (!sessao) throw new Error("a sessão do cartão não abriu");
+    // Só há o que perguntar de uma sessão que recebeu o pedido.
+    const recebeu = () => doCartao.m.ensaio.terminais().some((t) => t.pedidos.some((x) => x.includes(fazendo)));
+    for (let i = 0; i < 200 && !recebeu(); i++) await new Promise((f) => setTimeout(f, 50));
+    if (!recebeu()) throw new Error("o pedido do cartão não chegou à sessão");
+    await doCartao.b.encerrar([sessao.id]);
+    await assentar();
+    await esperar();
+    if (!doCartao.tela.raiz.querySelector("[data-regiao=cartao-da-sessao]")) throw new Error("a pergunta do fim não apareceu");
+    await medirAs("Levar para Feito, na sessão", tocar("Levar para Feito"));
+    await medirAs("Desfazer o Feito, na sessão", tocar("Desfazer"));
+    await tocar("Agora")();
+    await esperar();
+    await medirAs("Levar para Feito", tocar("Levar para Feito: "));
+    await medirAs("Desfazer o Feito", tocar("Desfazer: "));
+    await tocar("Fechar o dia")();
+    await esperar();
+    await medirAs("Levar para Feito, no fecho", tocar("Levar para Feito: "));
+    await medirAs("Desfazer, no fecho", tocar("Desfazer: "));
+    await medirAs("Ainda não, no fecho", tocar("Ainda não: "));
+    doCartao.tela.desmontar();
   }
 
   const vazio = await doAgora();
@@ -510,6 +640,7 @@ async function rodarNumaCara(o: OpcoesDeUmaCara): Promise<MedidaDeUmaCara> {
     const tela = await montarApp(b, o, daConta, a);
     await daConta.abrir();
     flushSync(() => botao(tela.raiz, "Ajustes")?.click());
+    abrirAba(tela.raiz, "conta");
     await assentar();
     await esperar();
     const naVersao = (nome: string, fazer: () => void | Promise<void>) =>
@@ -593,8 +724,12 @@ async function rodarNumaCara(o: OpcoesDeUmaCara): Promise<MedidaDeUmaCara> {
   await naTela("escolher o outro grupo", () => flushSync(() => achar<HTMLButtonElement>(".lista-de-grupos li:nth-child(2) button").click()));
   preencher("nome do grupo", "Papelaria")();
   await naTela("renomear", apertar("Renomear"));
+  abrirAba(comEles.raiz, "geral");
+  await esperar();
   await naTela("ligar o tema das ferramentas", apertar("Tema da Novasce no Claude e no ChatGPT"));
   await naTela("desligar com sessão aberta", apertar("Tema da Novasce no Claude e no ChatGPT"));
+  abrirAba(comEles.raiz, "ligacoes");
+  await esperar();
   preencher("nome da conta", "ateliê")();
   await naTela("conta repetida", apertar("Criar conta"));
   await naTela("estado de uma sessão do grupo", () => flushSync(() => dosGrupos.mudarEstado(doAtelie.id, "pediu-permissao")), () => achar("[data-regiao=lateral]"));
@@ -603,6 +738,36 @@ async function rodarNumaCara(o: OpcoesDeUmaCara): Promise<MedidaDeUmaCara> {
   await esperar();
   await naTela("a folha com um grupo", preencher("grupo", "Ateliê"));
   comEles.desmontar();
+
+  // Por cérebro, só na cara nova: trocar cada escolha não mexe na página, e a que caiu volta sem mexer na lateral.
+  if (o.cara === "nova") {
+    const atelie = "/home/lia/Espaços/Ateliê";
+    const caida = { id: "s1", nome: "Vitrine", nomeManual: true, pasta: `${atelie}/repos/site`, programa: "claude" as const, criadaEm: as14 - 3_600_000, ultimaVez: as14 - 240_000, ordem: 0, aberta: true as const };
+    const dosCerebros = new Bancada(maoDeEnsaio({ espacos: [atelie, `${atelie}, a loja da rua de baixo, com um nome comprido que não cabe na linha`] }), () => as14, bancoNaMemoria([caida]), async () => {});
+    const tela = await montarApp(dosCerebros, o, undefined, undefined, { porCerebro: { [atelie]: { ajudante: "pergunta", caiu: "continua" } } });
+    await assentar();
+    await esperar();
+    if (!dosCerebros.sessoes()[0].terminal) throw new Error("a sessão que caiu não voltou sozinha");
+    flushSync(() => botao(tela.raiz, "Ajustes")?.click());
+    await esperar();
+    const escolher = (rotulo: string, valor: string) => () => {
+      const campo = tela.raiz.querySelector<HTMLSelectElement>(`select[aria-label="${rotulo}"]`);
+      if (!campo) throw new Error(`falta ${rotulo}`);
+      campo.value = valor;
+      flushSync(() => void campo.dispatchEvent(new Event("change", { bubbles: true })));
+    };
+    for (const [nome, rotulo, valor] of [
+      ["a ajudante abre", "A ajudante: Ateliê", "abre"],
+      ["a ajudante pergunta", "A ajudante: Ateliê", "pergunta"],
+      ["a que caiu espera", "A sessão que caiu: Ateliê", "espera"],
+      ["a do Pessoal volta", "A sessão que caiu: Pessoal", "continua"],
+    ]) await medir(() => tela.raiz, `por cérebro: ${nome}`, escolher(rotulo, valor));
+    // À vista antes de medir: o navegador rola a página até quem ganha o foco fora dela.
+    tela.raiz.querySelector("[data-regiao=ajudante-por-cerebro]")?.scrollIntoView?.();
+    await esperar();
+    await medir(() => tela.raiz, "por cérebro: foco", () => tela.raiz.querySelector<HTMLSelectElement>('select[aria-label="A ajudante: Ateliê"]')?.focus());
+    tela.desmontar();
+  }
 
   // O Relatório: cada período e cada estado no mesmo lugar, com duas contas e um arquivo que não abre.
   const lendo = maoDeEnsaio();

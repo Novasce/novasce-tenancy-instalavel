@@ -1,0 +1,265 @@
+{
+  "id": "CP-ESC-03",
+  "contrato": "escolha",
+  "familia": "instalavel",
+  "regra": "Responde a primeira IA instalada; muda para outra só com o limite dela quase cheio e folga sabida na outra, e nunca num assunto marcado",
+  "relogio": "2027-01-04T09:00:00-03:00",
+  "fuso": "America/Maceio",
+  "entrada": {
+    "cenas": [
+      {
+        "ias": [
+          {
+            "quem": "claude",
+            "instalada": true,
+            "usado": 20
+          },
+          {
+            "quem": "codex",
+            "instalada": true,
+            "usado": 10
+          },
+          {
+            "quem": "agy",
+            "instalada": true,
+            "usado": null
+          }
+        ],
+        "pedido": "Troca a cor do botão da vitrine",
+        "sempreNoForte": []
+      },
+      {
+        "ias": [
+          {
+            "quem": "claude",
+            "instalada": false,
+            "usado": null
+          },
+          {
+            "quem": "codex",
+            "instalada": true,
+            "usado": 10
+          },
+          {
+            "quem": "agy",
+            "instalada": true,
+            "usado": null
+          }
+        ],
+        "pedido": "Troca a cor do botão da vitrine",
+        "sempreNoForte": []
+      },
+      {
+        "ias": [
+          {
+            "quem": "claude",
+            "instalada": false,
+            "usado": null
+          },
+          {
+            "quem": "codex",
+            "instalada": false,
+            "usado": null
+          },
+          {
+            "quem": "agy",
+            "instalada": true,
+            "usado": null
+          }
+        ],
+        "pedido": "Troca a cor do botão da vitrine",
+        "sempreNoForte": []
+      },
+      {
+        "ias": [
+          {
+            "quem": "claude",
+            "instalada": false,
+            "usado": null
+          },
+          {
+            "quem": "codex",
+            "instalada": false,
+            "usado": null
+          },
+          {
+            "quem": "agy",
+            "instalada": false,
+            "usado": null
+          }
+        ],
+        "pedido": "Troca a cor do botão da vitrine",
+        "sempreNoForte": []
+      },
+      {
+        "ias": [
+          {
+            "quem": "claude",
+            "instalada": true,
+            "usado": 92.4
+          },
+          {
+            "quem": "codex",
+            "instalada": true,
+            "usado": 10
+          },
+          {
+            "quem": "agy",
+            "instalada": true,
+            "usado": null
+          }
+        ],
+        "pedido": "Troca a cor do botão da vitrine",
+        "sempreNoForte": []
+      },
+      {
+        "ias": [
+          {
+            "quem": "claude",
+            "instalada": true,
+            "usado": 92.4
+          },
+          {
+            "quem": "codex",
+            "instalada": true,
+            "usado": 85
+          },
+          {
+            "quem": "agy",
+            "instalada": true,
+            "usado": null
+          }
+        ],
+        "pedido": "Troca a cor do botão da vitrine",
+        "sempreNoForte": []
+      },
+      {
+        "ias": [
+          {
+            "quem": "claude",
+            "instalada": true,
+            "usado": 92.4
+          },
+          {
+            "quem": "codex",
+            "instalada": true,
+            "usado": null
+          },
+          {
+            "quem": "agy",
+            "instalada": true,
+            "usado": null
+          }
+        ],
+        "pedido": "Troca a cor do botão da vitrine",
+        "sempreNoForte": []
+      },
+      {
+        "ias": [
+          {
+            "quem": "claude",
+            "instalada": true,
+            "usado": 79.9
+          },
+          {
+            "quem": "codex",
+            "instalada": true,
+            "usado": 10
+          },
+          {
+            "quem": "agy",
+            "instalada": true,
+            "usado": null
+          }
+        ],
+        "pedido": "Troca a cor do botão da vitrine",
+        "sempreNoForte": []
+      },
+      {
+        "ias": [
+          {
+            "quem": "claude",
+            "instalada": true,
+            "usado": 92.4
+          },
+          {
+            "quem": "codex",
+            "instalada": true,
+            "usado": 10
+          },
+          {
+            "quem": "agy",
+            "instalada": true,
+            "usado": null
+          }
+        ],
+        "pedido": "Troca o nome no contrato",
+        "sempreNoForte": [
+          "contratos"
+        ]
+      }
+    ]
+  },
+  "esperado": {
+    "sugestoes": [
+      {
+        "quem": "claude",
+        "forca": "leve",
+        "modelo": "haiku",
+        "esforco": "baixo",
+        "porque": "É uma mudança pequena, dita em poucas palavras."
+      },
+      {
+        "quem": "codex",
+        "forca": "leve",
+        "modelo": null,
+        "esforco": "baixo",
+        "porque": "É uma mudança pequena, dita em poucas palavras."
+      },
+      {
+        "quem": "agy",
+        "forca": "leve",
+        "modelo": null,
+        "esforco": "baixo",
+        "porque": "É uma mudança pequena, dita em poucas palavras."
+      },
+      null,
+      {
+        "quem": "codex",
+        "forca": "leve",
+        "modelo": null,
+        "esforco": "baixo",
+        "porque": "É uma mudança pequena, dita em poucas palavras. O Claude já usou 92% do limite, e o ChatGPT tem folga."
+      },
+      {
+        "quem": "claude",
+        "forca": "leve",
+        "modelo": "haiku",
+        "esforco": "baixo",
+        "porque": "É uma mudança pequena, dita em poucas palavras."
+      },
+      {
+        "quem": "claude",
+        "forca": "leve",
+        "modelo": "haiku",
+        "esforco": "baixo",
+        "porque": "É uma mudança pequena, dita em poucas palavras."
+      },
+      {
+        "quem": "claude",
+        "forca": "leve",
+        "modelo": "haiku",
+        "esforco": "baixo",
+        "porque": "É uma mudança pequena, dita em poucas palavras."
+      },
+      {
+        "quem": "claude",
+        "forca": "forte",
+        "modelo": "opus",
+        "esforco": "alto",
+        "porque": "Você marcou Contratos para ir sempre no mais forte."
+      }
+    ]
+  },
+  "mac": "fora"
+}

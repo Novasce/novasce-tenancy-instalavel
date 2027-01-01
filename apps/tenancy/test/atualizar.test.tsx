@@ -181,6 +181,27 @@ describe("as Novidades", () => {
 Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
 Range.prototype.getBoundingClientRect = () => new DOMRect();
 
+const DA_AJUDA_E_DAS_ABAS = [
+  "ajuda: quadro: abrir",
+  "ajuda: quadro: fechar",
+  "ajuda: ajustes: abrir",
+  "ajuda: ajustes: fechar",
+  "ajustes: aba A sua IA",
+  "ajustes: aba Geral",
+  "ajustes: aba Ligações",
+  "ajustes: aba Conta",
+];
+const DE_QUEM_RESPONDE = [
+  "quem responde: ligar",
+  "quem responde: marcar um assunto",
+  "quem responde: um pedido pequeno",
+  "quem responde: um pedido longo",
+  "quem responde: um assunto marcado",
+  "quem responde: usar a sugestão",
+  "quem responde: a pessoa troca",
+  "quem responde: foco no botão",
+  "quem responde: sem pedido",
+];
 const DENTRO_DA_SESSAO = [
   "dentro da sessão: a CLI abriu",
   "dentro da sessão: pergunta antes",
@@ -235,7 +256,10 @@ describe("autoteste de geometria (E9)", () => {
     expect(daFatia).toHaveLength(24);
     for (const n of ["o registro chega", "desfazer", "refazer", "juntar pede o segundo clique", "o rascunho nasce", "ligar", "a folha abre"]) expect(daFatia).toContain(`feitos e rotinas: ${n}`);
     const responder = ["Aprovar: Folga", "Desfazer: Folga", "Recusar: Férias", "Desfazer: Férias", "Aceitar: ", "Desfazer: ", "a volta não chega", "o alto não anda", "ler de novo"].map((x) => `agora, responder: ${x}`);
-    expect(soNaNova.filter((n) => !daFatia.includes(n))).toEqual([...DENTRO_DA_SESSAO, "agora: uma sessão termina", "agora: a lista inteira", "agora: uma sessão trabalha", "agora: uma sessão volta a perguntar", ...responder, "mensagens: a aba Envios", "mensagens: de volta às Conversas"]);
+    const doCartao = ["Desfazer, na sessão", "Levar para Fazendo", "Desfazer", "Levar para Feito, na sessão", "Desfazer o Feito, na sessão", "Levar para Feito", "Desfazer o Feito", "Levar para Feito, no fecho", "Desfazer, no fecho", "Ainda não, no fecho"].map((x) => `do cartão: ${x}`);
+    const porCerebro = ["a ajudante abre", "a ajudante pergunta", "a que caiu espera", "a do Pessoal volta", "foco"].map((n) => `por cérebro: ${n}`);
+    expect(soNaNova.filter((n) => n.startsWith("por cérebro: "))).toEqual(porCerebro);
+    expect(soNaNova.filter((n) => !daFatia.includes(n) && !porCerebro.includes(n))).toEqual([...DA_AJUDA_E_DAS_ABAS, ...DE_QUEM_RESPONDE, ...DENTRO_DA_SESSAO, "agora: uma sessão termina", "agora: a lista inteira", "agora: uma sessão trabalha", "agora: uma sessão volta a perguntar", ...responder, ...doCartao, "mensagens: a aba Envios", "mensagens: de volta às Conversas"]);
     expect(passos(saida).filter((n) => !passos(nova).includes(n))).toEqual([]);
   }, 30_000);
 });

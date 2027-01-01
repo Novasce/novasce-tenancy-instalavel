@@ -2,13 +2,14 @@
 // a forma: as leituras, a ordem, os botões e o que cada um faz vêm de quem chama, iguais aos
 // de hoje. O que muda de conteúdo tem a altura guardada; o que cresce fica no fim.
 import { useState } from "react";
-import { cartoesDoTenancy, foraDaLinha, primario, visiveis, type Andamento, type EstadoDaLista, type ItemDoAgora, type Lido, type Respostas } from "@novasce/agora";
+import { aVista, cartoesDoTenancy, casaDe, doMeu, foraDaLinha, primario, visiveis, type Andamento, type EstadoDaLista, type ItemDoAgora, type Lido, type Meu, type Respostas } from "@novasce/agora";
 import { seletorAparece, TODAS, type EstadoDaConta } from "@novasce/tenancy";
 import { ROTULO_DO_ESTADO, type EstadoDaSessao, type SessaoDaBancada } from "../bancada/bancada";
 import { ehMotor, NOME_DA_IA } from "../bancada/modelo";
 import { EstadoDaTela } from "../casca/estado";
 import { Frequencia } from "../cara/Frequencia";
 import "../cara/agora.css";
+import { aLinhaDo, BotoesDoCartao, useElos, type DosCartoes } from "./cartoes";
 import { frasesDoAgora, resumoDaLista, TRABALHA } from "./frase";
 import { avisoDaLeitura, celulasDoDia, dataPorExtenso, VAZIOS, type Partes } from "./partes";
 import { andamentoDe, Apoio, Botoes } from "./respostas";
@@ -54,6 +55,7 @@ export function AgoraNovo(p: {
   /** O que impede de responder daqui, ou null. */
   impedeResponder: (i: ItemDoAgora) => string | null;
   respostas: Respostas;
+  dosCartoes: DosCartoes;
   andamentos: ReadonlyMap<string, Andamento>;
   levar: (i: ItemDoAgora) => void;
   irParaSessao: (id: string) => void;
@@ -73,8 +75,21 @@ export function AgoraNovo(p: {
   const aviso = avisoDaLeitura({ lido: p.lido, conta, agora: p.agora, semWeb: p.semEndereco });
   const cheio = primario(itens.filter((i) => p.pode(i) === null && !i.respostas.length));
   const escondidos = Math.max(0, itens.length - LINHAS_A_VISTA);
-  const emTodas = eu ? cartoesDoTenancy(p.lido, eu) : [];
-  const cartoes = visiveis(emTodas, escolha);
+  const elos = useElos(p.dosCartoes.elos).filter((e) => e.pessoa === eu?.id);
+  const meus = new Map((eu ? (p.lido.meus.valor ?? []) : []).map((c) => [`meu-${c.id}`, c]));
+  const daLeitura = eu ? cartoesDoTenancy(p.lido, eu) : [];
+  const voltaram = daLeitura.filter((i) => i.id.startsWith("voltou-"));
+  // O que voltou da Review é da pessoa e também vem nos dela: aparece uma vez, com a orientação.
+  const dela = (i: ItemDoAgora): Meu | undefined => meus.get(i.id.replace(/^voltou-/, "meu-"));
+  const jaEstao = new Set(voltaram.map((i) => dela(i)?.id));
+  const abertos = eu ? [...meus.values()].filter((c) => !jaEstao.has(c.id)).map((c) => doMeu(c, { casa: casaDe(eu), vistoEm: p.lido.meus.lidoEm, semConexao: p.lido.meus.estado === "rede", agora: p.agora })) : [];
+  const emTodas = [...voltaram, ...abertos, ...daLeitura.filter((i) => !voltaram.includes(i))];
+  const naLinha = visiveis(emTodas, escolha);
+  const daPessoa = naLinha.flatMap((i) => (i.id.startsWith("meu-") ? [dela(i)!] : []));
+  const mostra = new Set(aVista(daPessoa, new Set(elos.map((e) => e.cartao))).map((c) => `meu-${c.id}`));
+  // Os grupos, e dentro de cada um a ordem da leitura: começar um cartão não o muda de lugar.
+  const cartoes = emTodas.filter((i) => naLinha.includes(i) && (!i.id.startsWith("meu-") || mostra.has(i.id)));
+  const maisNoQuadro = daPessoa.length > mostra.size;
 
   const linha = (i: ItemDoAgora, comAssunto: boolean) => {
     const impede = p.pode(i);
@@ -96,6 +111,25 @@ export function AgoraNovo(p: {
             {i.verbo}
           </button>
         )}
+      </li>
+    );
+  };
+
+  const linhaDoMeu = (i: ItemDoAgora, c: Meu) => {
+    const l = aLinhaDo({ c, eu: eu!, apoio: i.apoio, elo: elos.find((e) => e.cartao === c.id), andamentos: p.andamentos, comSessoes: p.sessoes !== null, d: p.dosCartoes, impedeResponder: p.impedeResponder(i), impedeAbrir: p.pode(i), abrir: () => p.levar(i), irParaSessao: p.irParaSessao });
+    return (
+      <li key={i.id} className="cn-linha cn-responde cn-meu" data-cartao={i.id}>
+        <span className="cn-assunto" />
+        <span className="cn-textos">
+          <strong className="uma-linha" title={i.titulo}>
+            {i.titulo}
+          </strong>
+          <span className={l.alerta ? "cn-apoio uma-linha alerta-texto" : "cn-apoio uma-linha"} role="status" title={l.texto}>
+            {l.texto}
+          </span>
+        </span>
+        <span className="cn-da-linha uma-linha">{seletorAparece(linhas) ? p.nomeDaLinha(i.linha) : ""}</span>
+        <BotoesDoCartao titulo={i.titulo} fase={l.fase} botoes={l.botoes} />
       </li>
     );
   };
@@ -206,7 +240,8 @@ export function AgoraNovo(p: {
           <h2 className="cn-parte" data-regiao="agora-cartoes">
             Do Quadro
           </h2>
-          {cartoes.length ? <ul>{cartoes.map((i) => linha(i, false))}</ul> : <p className="cn-sem-cartao">{eu ? semCartoes(p.lido, foraDaLinha(emTodas, escolha, linhas)) : conta.fase === "fora" || conta.fase === "entrando" ? "Entre para ver os seus cartões." : conta.semRede || conta.recado ? SEM_LEITURA : LENDO_OS_CARTOES}</p>}
+          {cartoes.length ? <ul>{cartoes.map((i) => (dela(i) ? linhaDoMeu(i, dela(i)!) : linha(i, false)))}</ul> : <p className="cn-sem-cartao">{eu ? semCartoes(p.lido, emTodas.length ? (foraDaLinha(daLeitura, escolha, linhas) ?? "Os seus estão em outra linha.") : null) : conta.fase === "fora" || conta.fase === "entrando" ? "Entre para ver os seus cartões." : conta.semRede || conta.recado ? SEM_LEITURA : LENDO_OS_CARTOES}</p>}
+          {maisNoQuadro ? <p className="cn-fora">Há mais cartões seus no Quadro.</p> : null}
         </section>
       </div>
     </div>
@@ -216,14 +251,14 @@ export function AgoraNovo(p: {
 const LENDO_OS_CARTOES = "Lendo os cartões…";
 const SEM_LEITURA = "Os cartões não vieram nesta leitura.";
 
-/** Só diz que não há cartão quando as duas leituras responderam. `fora`: os que há em outra linha. */
+/** Só diz que não há cartão quando as três leituras responderam. `fora`: os que há em outra linha. */
 function semCartoes(l: Lido, fora: string | null): string {
-  const estados = [l.entregas.estado, l.devolvidas.estado];
+  const estados = [l.entregas.estado, l.devolvidas.estado, l.meus.estado];
   if (estados.includes("carregando")) return LENDO_OS_CARTOES;
   if (estados.some((e) => e === "rede" || e === "erro")) return SEM_LEITURA;
   if (estados.includes("sem-acesso")) return "Sem acesso aos cartões da Review.";
   if (fora) return `Nenhum cartão nesta linha. ${fora}`;
-  return "Nenhum cartão espera o seu aceite, e nenhum voltou para você.";
+  return "Nenhum cartão seu está aberto, nenhum espera o seu aceite e nenhum voltou para você.";
 }
 
 /** Um fio por sessão, com o nome e o estado escritos. Sem sessões à vista, um fio só, que acorda enquanto lê. */

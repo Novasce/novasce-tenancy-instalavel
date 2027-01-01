@@ -1,0 +1,33 @@
+/* Cada cérebro numa linha de altura fixa: trocar a escolha só muda o texto. */
+.lista-de-cerebros {
+  list-style: none;
+  padding: 0;
+}
+
+.linha-do-cerebro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 168px;
+  grid-template-rows: 30px 18px;
+  align-items: center;
+  align-content: center;
+  column-gap: 12px;
+  row-gap: 2px;
+  height: 64px;
+}
+
+.linha-do-cerebro + .linha-do-cerebro {
+  border-top: 1px solid var(--nv-linha);
+}
+
+.linha-do-cerebro .nome {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.linha-do-cerebro .explica {
+  grid-column: 1 / -1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

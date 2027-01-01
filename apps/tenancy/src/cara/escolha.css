@@ -1,0 +1,75 @@
+/* A IA escolhe quem responde, na Nova sessão. A página ainda tem as cores e a letra de hoje,
+   e por isso usa os nomes dela. Tudo parte da cara nova, e cada texto tem altura guardada. */
+.janela[data-cara="nova"] .quem-responde {
+  display: grid;
+  gap: 10px;
+}
+
+.janela[data-cara="nova"] .quem-responde textarea {
+  height: 74px;
+  padding: 8px;
+  resize: none;
+}
+
+.janela[data-cara="nova"] .sugestao {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--nv-raio-cartao);
+  box-shadow: inset 0 0 0 1px var(--nv-linha);
+}
+
+.janela[data-cara="nova"] .sugestao[data-vale="sugestao"] {
+  box-shadow: inset 0 0 0 1px var(--nv-acento);
+}
+
+.janela[data-cara="nova"] .sugestao p {
+  margin: 0;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.janela[data-cara="nova"] .sugestao .sugestao-quem {
+  height: 54px;
+}
+
+.janela[data-cara="nova"] .sugestao .sugestao-preco {
+  height: 54px;
+}
+
+.janela[data-cara="nova"] .sugestao-pe {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 30px;
+  font-size: 12px;
+}
+
+.janela[data-cara="nova"] .sugestao-pe span {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  line-height: 30px;
+}
+
+/* Na janela larga o pedido fica ao lado dos campos, e o botão Abrir não desce. */
+@media (min-width: 1101px) {
+  .janela[data-cara="nova"] .folha:has(.quem-responde) {
+    position: relative;
+    width: 920px;
+    padding-right: 474px;
+  }
+
+  .janela[data-cara="nova"] .folha .quem-responde {
+    position: absolute;
+    top: 22px;
+    right: 22px;
+    width: 420px;
+  }
+
+  .janela[data-cara="nova"] .folha .quem-responde textarea {
+    height: 214px;
+  }
+}

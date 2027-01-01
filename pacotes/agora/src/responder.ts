@@ -11,13 +11,17 @@
 // Pagamento e cobrança não têm resposta: `caminhoDe` é a lista fechada do que sai daqui.
 import { decodificarEnvelope, TODAS, type Metodo, type Resultado } from "@novasce/tenancy";
 import { objeto, texto } from "./hora";
+import { nasceuLivre } from "./meus";
 import { entregaSimples } from "./review";
 import { diaCivil, perguntaDeUmToque } from "./time";
 
 export type Resposta =
   | { tipo: "folga"; id: string; aprovar: boolean; de: string; ate: string }
   | { tipo: "enquete"; id: string; pergunta: string; opcao: string; rotulo: string }
-  | { tipo: "aceite"; id: string; enviadaEm: string | null };
+  | { tipo: "aceite"; id: string; enviadaEm: string | null }
+  /** O cartão da pessoa: a Fazendo quando a sessão dele abre, a Feito quando ela diz que acabou. */
+  | { tipo: "comecar"; id: string }
+  | { tipo: "feito"; id: string };
 
 /** Um botão que resolve daqui. */
 export interface Opcao {
@@ -57,6 +61,8 @@ const FEITA: Como = { esta: "feita" };
 const outra = (frase: string): Como => ({ esta: "outra", frase });
 
 const DECIDIDA: Record<string, string> = { APROVADA: "aprovado", RECUSADA: "recusado", CANCELADA: "cancelado" };
+
+const COLUNA: Record<string, string> = { BACKLOG: "Backlog", FAZENDO: "Fazendo", REVIEW: "Review", FEITO: "Feito" };
 
 /** A lista fechada: o que se lê antes, o que se grava e quando ainda vale. */
 function caminhoDe(r: Resposta): Caminho {
@@ -104,6 +110,22 @@ function caminhoDe(r: Resposta): Caminho {
           return texto(d.reviewSentAt) === r.enviadaEm ? IGUAL : outra("A entrega mudou depois que você viu.");
         },
       };
+    case "comecar":
+    case "feito": {
+      const [de, para] = r.tipo === "comecar" ? ["BACKLOG", "FAZENDO"] : ["FAZENDO", "FEITO"];
+      return {
+        ler: `/tasks/${id}`,
+        metodo: "PATCH",
+        rota: `/tasks/${id}/status`,
+        corpo: { status: para },
+        como: (d) => {
+          if (d.archived === true) return outra("O cartão foi arquivado.");
+          if (d.status === para) return FEITA;
+          if (d.status !== de) return outra(`O cartão mudou de coluna no Tenancy${Object.hasOwn(COLUNA, String(d.status)) ? `: está em ${COLUNA[String(d.status)]}` : ""}.`);
+          return (r.tipo === "comecar" ? nasceuLivre(d) : entregaSimples(d)) ? IGUAL : outra("Este cartão se resolve no Tenancy web.");
+        },
+      };
+    }
   }
 }
 

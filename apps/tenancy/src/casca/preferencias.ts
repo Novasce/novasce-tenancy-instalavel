@@ -1,6 +1,8 @@
 // As escolhas da pessoa neste computador: modo avançado e tema. Guardadas na
 // janela local; leitura que falha volta ao de fábrica.
+import { porCerebroValido, type PorCerebro } from "../bancada/cerebros";
 import { contasValidas, type ContaDoClaude } from "../bancada/contas";
+import { ASSUNTOS, type AssuntoForte } from "@novasce/sessoes";
 import type { EscolhaDoTema } from "../bancada/tema-das-ferramentas";
 
 export type Tema = "claro" | "escuro" | "sistema";
@@ -19,9 +21,15 @@ export interface Escolhas {
   temaDasFerramentas: EscolhaDoTema;
   /** Depois de quantos dias úteis um envio sem resposta pede cobrança (1 a 10). */
   diasParaCobrar: number;
+  /** A ajudante e a sessão que caiu, pela pasta de cada cérebro. Sem escolha, pergunta e espera. */
+  porCerebro: PorCerebro;
+  /** A sugestão de quem responde, na Nova sessão. De fábrica desligada, e só vale com a cara nova. */
+  iaEscolhe: boolean;
+  /** Os assuntos em que a sugestão é sempre a mais forte. */
+  sempreNoForte: AssuntoForte[];
 }
 
-export const DE_FABRICA: Escolhas = { modoAvancado: false, tema: "claro", caraNova: false, contasDoClaude: [], gruposRecolhidos: [], temaDasFerramentas: "desligado", diasParaCobrar: 3 };
+export const DE_FABRICA: Escolhas = { modoAvancado: false, tema: "claro", caraNova: false, contasDoClaude: [], gruposRecolhidos: [], temaDasFerramentas: "desligado", diasParaCobrar: 3, porCerebro: {}, iaEscolhe: false, sempreNoForte: ["contratos", "dinheiro", "no-ar"] };
 
 export interface Preferencias {
   ler(): Escolhas;
@@ -40,6 +48,9 @@ function validas(bruto: unknown): Escolhas {
     gruposRecolhidos: Array.isArray(e.gruposRecolhidos) ? e.gruposRecolhidos.filter((n) => typeof n === "string") : [],
     temaDasFerramentas: e.temaDasFerramentas === "ligado" || e.temaDasFerramentas === "saindo" ? e.temaDasFerramentas : "desligado",
     diasParaCobrar: Number.isInteger(e.diasParaCobrar) ? Math.min(10, Math.max(1, e.diasParaCobrar!)) : 3,
+    porCerebro: porCerebroValido(e.porCerebro),
+    iaEscolhe: e.iaEscolhe === true,
+    sempreNoForte: Array.isArray(e.sempreNoForte) ? ASSUNTOS.map((a) => a.id).filter((id) => e.sempreNoForte!.includes(id)) : DE_FABRICA.sempreNoForte,
   };
 }
 

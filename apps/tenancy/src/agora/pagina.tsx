@@ -2,7 +2,7 @@
 // do web que resolve, ou a sessão deste computador. Todo lugar que muda de conteúdo
 // tem altura reservada: carregar, falhar e voltar não movem nada.
 import { useEffect, useReducer, useState, useSyncExternalStore } from "react";
-import { agrupar, estadoDaLista, foraDaLinha, LIMITE_DA_LISTA, porEtapa, primario, ROTULO_DA_ETAPA, titulo, UmaPorVez, type EstadoDaLista, type ItemDoAgora, type LeituraDoAgora, type Respostas } from "@novasce/agora";
+import { agrupar, estadoDaLista, foraDaLinha, LIMITE_DA_LISTA, porEtapa, primario, ROTULO_DA_ETAPA, titulo, UmaPorVez, type EstadoDaLista, type ItemDoAgora, type LeituraDoAgora, type Respostas, vistoAs } from "@novasce/agora";
 import { seletorAparece, TODAS, type Conta } from "@novasce/tenancy";
 import type { Bancada } from "../bancada/bancada";
 import type { Telas } from "../bancada/telas";
@@ -11,6 +11,7 @@ import { EstadoDaTela } from "../casca/estado";
 import { useConta } from "../conta/usar";
 import { oQueEspera } from "./daqui";
 import { FecharODia } from "./fechar";
+import { CartoesNoFecho, type DosCartoes } from "./cartoes";
 import { AgoraNovo } from "./nova";
 import { avisoDaLeitura, celulasDoDia, dataPorExtenso, TITULO, VAZIOS, type Partes } from "./partes";
 import { useRespostas } from "./respostas";
@@ -28,6 +29,8 @@ export function PaginaDoAgora(p: {
   leitura: LeituraDoAgora;
   /** O que se responde com um toque: só a cara nova mostra. */
   respostas: Respostas;
+  /** Começar de um cartão e a pergunta do fim: também só da cara nova. */
+  dosCartoes: DosCartoes;
   bancada: Bancada;
   telas: Telas;
   /** Sem o modo avançado, as sessões não aparecem. */
@@ -109,7 +112,9 @@ export function PaginaDoAgora(p: {
     return <TelaUmaPorVez passada={p.passada} itens={itens} agora={() => p.bancada.agora()} nomeDaLinha={nomeDaLinha} pode={pode} levar={levar} sair={() => p.mudarPassada(null)} />;
   }
   if (fechando) {
-    return <FecharODia bancada={p.bancada} telas={p.telas} semWeb={semWeb} abrirNoWeb={() => void abrirNoWeb("/meu-dia?fechar=1")} sair={() => setFechando(false)} />;
+    const fechadoEm = lido.hoje.valor?.fechadoEm ?? null;
+    const daNova = p.nova && eu ? { cartoes: <CartoesNoFecho lido={lido} eu={eu} andamentos={andamentos} d={p.dosCartoes} semRede={conta.semRede} />, fechadoAs: fechadoEm === null ? null : vistoAs(fechadoEm, agora) } : {};
+    return <FecharODia bancada={p.bancada} telas={p.telas} semWeb={semWeb} abrirNoWeb={() => void abrirNoWeb("/meu-dia?fechar=1")} sair={() => setFechando(false)} {...daNova} />;
   }
 
   const comecarPassada = () => p.mudarPassada({ uma: new UmaPorVez(itens), comecou: p.bancada.agora(), acabou: null });
@@ -130,6 +135,7 @@ export function PaginaDoAgora(p: {
         pode={pode}
         impedeResponder={impedeResponder}
         respostas={p.respostas}
+        dosCartoes={p.dosCartoes}
         andamentos={andamentos}
         levar={(i) => void levar(i)}
         irParaSessao={p.irParaSessao}

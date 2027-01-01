@@ -1,0 +1,119 @@
+{
+  "id": "CP-ESC-01",
+  "contrato": "escolha",
+  "familia": "instalavel",
+  "regra": "A força sai do texto: mudança pequena no mais leve, difícil ou longo no mais forte, e na dúvida o do meio; sem texto não há sugestão",
+  "relogio": "2027-01-04T09:00:00-03:00",
+  "fuso": "America/Maceio",
+  "entrada": {
+    "ias": [
+      {
+        "quem": "claude",
+        "instalada": true,
+        "usado": null
+      },
+      {
+        "quem": "codex",
+        "instalada": true,
+        "usado": null
+      },
+      {
+        "quem": "agy",
+        "instalada": true,
+        "usado": null
+      }
+    ],
+    "sempreNoForte": [],
+    "pedidos": [
+      "Troca a cor do botão da vitrine",
+      "Por favor, traduz esta frase para o espanhol",
+      "Corrige o erro que às vezes aparece na entrada",
+      "Faz um app de caderno",
+      "Por que o teste da lista não passa?",
+      "Escreve a página de contato do ateliê com o mapa e o horário",
+      "Troca a arquitetura da busca",
+      "Apague os registros velhos do banco de dados",
+      "Quero uma página nova para a loja. Ela mostra as peças da semana com a foto e a medida de cada uma. Ela mostra as peças da semana com a foto e a medida de cada uma. Ela mostra as peças da semana com a foto e a medida de cada uma. Ela mostra as peças da semana com a foto e a medida de cada uma. Ela mostra as peças da semana com a foto e a medida de cada uma. Ela mostra as peças da semana com a foto e a medida de cada uma. Ela mostra as peças da semana com a foto e a medida de cada uma. Ela mostra as peças da semana com a foto e a medida de cada uma. Ela mostra as peças da semana com a foto e a medida de cada uma. Ela mostra as peças da semana com a foto e a medida de cada uma. ",
+      "Na loja:\n- muda o título\n- troca a foto\n- arruma o rodapé\n- tira o aviso",
+      "",
+      "  \n "
+    ]
+  },
+  "esperado": {
+    "sugestoes": [
+      {
+        "quem": "claude",
+        "forca": "leve",
+        "modelo": "haiku",
+        "esforco": "baixo",
+        "porque": "É uma mudança pequena, dita em poucas palavras."
+      },
+      {
+        "quem": "claude",
+        "forca": "leve",
+        "modelo": "haiku",
+        "esforco": "baixo",
+        "porque": "É uma mudança pequena, dita em poucas palavras."
+      },
+      {
+        "quem": "claude",
+        "forca": "medio",
+        "modelo": "sonnet",
+        "esforco": "médio",
+        "porque": "É um pedido comum, nem pequeno nem difícil."
+      },
+      {
+        "quem": "claude",
+        "forca": "medio",
+        "modelo": "sonnet",
+        "esforco": "médio",
+        "porque": "É um pedido comum, nem pequeno nem difícil."
+      },
+      {
+        "quem": "claude",
+        "forca": "medio",
+        "modelo": "sonnet",
+        "esforco": "médio",
+        "porque": "É um pedido comum, nem pequeno nem difícil."
+      },
+      {
+        "quem": "claude",
+        "forca": "medio",
+        "modelo": "sonnet",
+        "esforco": "médio",
+        "porque": "É um pedido comum, nem pequeno nem difícil."
+      },
+      {
+        "quem": "claude",
+        "forca": "forte",
+        "modelo": "opus",
+        "esforco": "alto",
+        "porque": "Fala de algo difícil de desfazer ou de acertar de primeira."
+      },
+      {
+        "quem": "claude",
+        "forca": "forte",
+        "modelo": "opus",
+        "esforco": "alto",
+        "porque": "Fala de algo difícil de desfazer ou de acertar de primeira."
+      },
+      {
+        "quem": "claude",
+        "forca": "forte",
+        "modelo": "opus",
+        "esforco": "alto",
+        "porque": "É um pedido longo ou com várias partes."
+      },
+      {
+        "quem": "claude",
+        "forca": "forte",
+        "modelo": "opus",
+        "esforco": "alto",
+        "porque": "É um pedido longo ou com várias partes."
+      },
+      null,
+      null
+    ]
+  },
+  "mac": "fora"
+}

@@ -21,6 +21,8 @@ interface CartaoDeEnsaio {
   reviewProof: string | null;
   reviewSentOrigem: string | null;
   repeteId: string | null;
+  /** O fato do sistema de que o cartão nasceu; null em quem nasceu à mão. */
+  sourceKey: string | null;
   _count: { attachments: number };
 }
 
@@ -87,6 +89,7 @@ export function quadroDeEnsaio(agora: number, daReview: unknown[]): QuadroDeEnsa
       reviewProof: i % 18 === 8 ? "https://codigo.exemplo.invalid/atelie/vitrine/pull/8" : null,
       reviewSentOrigem: null,
       repeteId: i % 10 === 3 ? `s-${i}` : null,
+      sourceKey: i % 12 === 8 ? `invoice_overdue:${i}` : null,
       _count: { attachments: 0 },
     };
   });
