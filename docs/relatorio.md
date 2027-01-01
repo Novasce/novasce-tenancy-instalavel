@@ -36,6 +36,7 @@ Nada. O resumo fica na memória enquanto o app está aberto, e se refaz na próx
 - O custo gravado pelo próprio Claude vence a soma dos tokens. Uma sessão que atravessa o período deixa nele a parte das horas que fez ali.
 - Preço: a tabela de `pacotes/relatorio/src/preco.ts`, a mesma do Mac, com o dia em que foi lida à vista. Modelo fora dela aparece como sem preço, e o total vira "a partir de". Só a data da versão (`-20261201`) e o contexto (`[1m]`) podem vir depois do nome: um modelo novo não herda o preço do antigo.
 - O cache escrito vale 1,25 vez a entrada (o de 5 minutos), como no Mac. O de 1 hora custa mais, e a diferença não aparece.
+- O Haiku cobra mais caro o pedido acima de 100 mil tokens, e a tabela só tem o preço do menor: sem o custo gravado pela CLI, o número dele pode sair baixo. Faltam o preço do pedido grande, com fonte, e a contagem por tamanho de pedido na leitura dos registros, que hoje soma por modelo.
 - Uso por assinatura não é gasto, e a tela diz isso ao lado do número.
 - O limite de cada conta é o último número que a CLI guardou. Vale só para quem está logado, e até a hora em que renova.
 
