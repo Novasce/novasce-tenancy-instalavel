@@ -118,6 +118,16 @@ try {
     await ate(nome, () => ha(pagina ? `[data-pagina=${pagina}]` : "[data-regiao=cabeca-da-sessao]"));
   }
   passa("as páginas abrem na janela nova", true);
+  // Nas duas larguras, nada do menu passa da coluna dele: o que passa some sob o cartão da página.
+  for (const largura of [1024, 1264]) {
+    await http("POST", `/session/${s}/window/rect`, { width: largura, height: 728 });
+    await espera(600);
+    const [alem, quem] = await js(`const m = document.querySelector(".cn-menu"); const fim = m.getBoundingClientRect().right - parseFloat(getComputedStyle(m).paddingRight); return [...m.querySelectorAll("*")].map((e) => [Math.round((e.getBoundingClientRect().right - fim) * 10) / 10, String(e.className?.baseVal ?? e.className) || e.tagName]).sort((a, b) => b[0] - a[0])[0];`);
+    passa(`o menu cabe na coluna dele, na janela de ${largura}`, alem <= 0, `${alem} px além, em ${quem}`);
+    const cortados = await js(`return [...document.querySelectorAll(".cn-item > span:first-of-type")].filter((e) => e.scrollWidth > e.clientWidth).map((e) => e.textContent).join(", ");`);
+    passa(`nenhum nome do menu sai cortado, na janela de ${largura}`, !cortados, cortados);
+    await foto(`4-menu-${largura}`);
+  }
 
   // Os Envios são uma aba das Mensagens: o Enviei move a pasta de verdade, e o Desfazer a traz de volta.
   await clicar("Mensagens", ".cn-menu");
