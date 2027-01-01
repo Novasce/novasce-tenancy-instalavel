@@ -1898,28 +1898,6 @@ li.linha-da-fila {
   border-radius: var(--nv-raio-cartao);
 }
 
-/* Quem se responde daqui: o lugar dos botões é o mesmo antes, durante e depois da resposta. */
-.agora-responde {
-  grid-template-columns: minmax(0, 1fr) 110px 252px;
-}
-
-.agora-respostas {
-  display: flex;
-  justify-content: flex-end;
-  gap: 6px;
-  min-width: 0;
-}
-
-.agora-respostas button {
-  padding: 0 11px;
-  white-space: nowrap;
-}
-
-/* As entregas de uma linha, uma a uma, recuadas embaixo dela. */
-.agora-item[data-cartao] {
-  padding-left: 34px;
-}
-
 .agora-linha-do-item {
   text-align: right;
 }

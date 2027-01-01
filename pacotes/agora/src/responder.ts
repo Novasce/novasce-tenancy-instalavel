@@ -189,6 +189,13 @@ export class Respostas {
     return indo.every((chave) => !this.andamentos.has(chave));
   }
 
+  /** O responder foi desligado: sem botão não há Desfazer, então o que esperava não sai, e a pessoa fica sabendo. */
+  cancelar() {
+    const esperando = [...this.andamentos].filter(([, a]) => a.fase === "espera");
+    for (const [chave] of esperando) this.desfazer(chave);
+    if (esperando.length) this.avisar("Com a cara nova desligada, não se responde daqui: o que esperava não foi enviado.", true);
+  }
+
   /** Saiu da conta: o que esperava não sai, e a pessoa fica sabendo. */
   limpar() {
     this.volta += 1;

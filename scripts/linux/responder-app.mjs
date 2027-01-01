@@ -1,4 +1,5 @@
-// A prova de responder do Agora no app de verdade, no Linux: a folga, a enquete e a entrega saem uma
+// A prova de responder do Agora no app de verdade, no Linux. Com a cara nova desligada, nenhum botão de
+// responder e nenhuma leitura de folga nem de enquete. Com ela ligada: a folga, a enquete e a entrega saem uma
 // vez, dez segundos depois do toque, e quem lê o mesmo servidor (como a web) já as vê respondidas;
 // Desfazer não manda nada, e a volta que não chega vira dúvida. Servidor falso neste computador,
 // casa temporária. Precisa do mesmo que o `p3-app.mjs`.
@@ -31,10 +32,12 @@ const cartao = { id: "t-1", title: "Página de contato", kind: "FEATURE", status
 const fatura = { ...cartao, id: "t-2", title: "Cobrar a fatura vencida", sourceKey: "invoice_overdue:1" };
 
 const gravou = [];
+const lidas = [];
 let engolir = false;
 /** O que a API responde, com memória: o app e quem confere pela web leem daqui. */
 function responder(metodo, rota, corpo) {
   if (metodo === "GET") {
+    lidas.push(rota);
     const f = folgas.find((x) => rota === `/absences/${x.id}`);
     if (f) return { ausencia: f, podeDecidir: f.status === "PENDENTE" };
     return {
@@ -112,14 +115,29 @@ try {
   await digitar("email", "lia@exemplo.invalid");
   await digitar("senha", "senha-inventada-na-prova");
   await js(`document.querySelector("form button[type=submit], form .primario").click();`);
-  await ate("a lista do Agora", () => ha('[data-item="folga-f-1"]'));
-  await foto("1-hoje");
+  await ate("a lista do Agora", () => ha('[data-item="review-ATELIE"]'));
+  await clicar("Ler de novo");
+  await espera(1500);
+  const doTime = () => lidas.filter((r) => /^\/(absences|team-polls)/.test(r));
+  const deHoje = await js(`return [...document.querySelectorAll(".agora-item button")].map((b) => b.textContent).join();`);
+  passa("desligada: só os botões de hoje", deHoje === "Abrir a Semana,Ver as 2" && !(await ha(".agora-respostas, .agora-responde, [data-cartao]")), deHoje);
+  passa("desligada: a folga e a enquete nem são lidas", lidas.includes("/hoje/fecho") && doTime().length === 0, [...new Set(lidas)].sort().join(" "));
+  await foto("1-desligada");
+
+  const trocarDeCara = async () => {
+    await clicar("Ajustes");
+    await clicar("Cara nova");
+    await clicar("Agora");
+  };
+  await trocarDeCara();
+  await ate("o Agora novo", () => ha('.cn-agora [data-item="folga-f-1"]'));
+  await clicar("Ver mais");
 
   await clicar("Aprovar: Folga de Rui Prado");
   await clicar("Recusar: Férias de Ana Luz");
   await clicar("Na praia: ");
   passa("nada sai no toque", gravou.length === 0 && (await apoio("folga-f-1")) === "Aprova em 10 segundos.", await apoio("folga-f-1"));
-  await foto("2-hoje-esperando");
+  await foto("2-esperando");
   await clicar("Desfazer: Férias de Ana Luz");
   await ate("as duas respostas", () => gravou.length === 2, 14_000);
   await espera(1500);
@@ -127,18 +145,14 @@ try {
   passa("a web já as vê respondidas", (await naWeb("/absences/f-1")).ausencia.status === "APROVADA" && (await naWeb("/team-polls/e-1")).myAnswer.answers.q1 === "o2" && (await naWeb("/absences/f-2")).ausencia.status === "PENDENTE");
   passa("e elas saíram da lista", !(await ha('[data-item="folga-f-1"], [data-item="enquete-e-1"]')) && (await ha('[data-item="folga-f-2"]')));
 
-  await clicar("Ajustes");
-  await clicar("Cara nova");
-  await clicar("Agora");
-  await ate("o Agora novo", () => ha(".cn-agora"));
   const daFatura = await js(`return [...document.querySelectorAll('[data-cartao="entrega-t-2"] button, [data-item="hoje-dinheiro"] button')].map((b) => b.textContent).join();`);
   passa("o que é dinheiro só tem o botão que abre a web", daFatura === "Abrir a Semana,Abrir o cartão", daFatura);
   await clicar("Aceitar: Página de contato");
   engolir = true;
   await clicar("Aprovar: Provas de Bia Reis");
-  await foto("3-nova-esperando");
+  await foto("3-dinheiro-e-aceite");
   await ate("a dúvida", async () => (await apoio("folga-f-3"))?.startsWith("Não dá para saber"), 14_000);
-  await foto("4-nova-duvida");
+  await foto("4-duvida");
   passa("a volta que não chega vira dúvida, e o item fica", await ha('[data-item="folga-f-3"] [data-fase=duvida]'));
   const antes = gravou.length;
   await espera(1000);
@@ -146,6 +160,15 @@ try {
   await clicar("Ler de novo: Provas de Bia Reis");
   await ate("a dúvida resolvida", async () => !(await ha('[data-item="folga-f-3"]')));
   passa("ler de novo resolve sem gravar outra vez", gravou.length === antes && gravou.filter((g) => g.includes("f-3")).length === 1);
+
+  // Desligar no meio da espera: sem botão não há Desfazer, então nada sai.
+  await clicar("Aprovar: Férias de Ana Luz");
+  await trocarDeCara();
+  await ate("a cara de hoje", () => ha('.lateral'));
+  const [gravadas, lidasAntes] = [gravou.length, doTime().length];
+  await clicar("Ler de novo");
+  await espera(11_000);
+  passa("desligar no meio da espera: nada sai, e as leituras param", gravou.length === gravadas && doTime().length === lidasAntes && !(await ha(".agora-respostas")) && folgas[1].status === "PENDENTE");
   await http("DELETE", `/session/${s}`);
 } catch (e) {
   passa("a prova correu até o fim", false, e.message);

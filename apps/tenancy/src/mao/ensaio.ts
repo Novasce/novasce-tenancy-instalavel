@@ -248,6 +248,13 @@ export const novoQuadroDeEnsaio = (agora = Date.now()): QuadroDeEnsaio => {
   return (p, rota) => mensagens.responder(p, rota) ?? quadro(p, rota);
 };
 
+/** O quadro de sempre e os pedidos e enquetes do time, que só a cara nova lê. */
+const quadroComOTime = (agora = Date.now()): QuadroDeEnsaio => {
+  const quadro = novoQuadroDeEnsaio(agora);
+  const time = timeDeEnsaio(agora);
+  return (p, rota) => time(p, rota) ?? quadro(p, rota);
+};
+
 /** O mesmo quadro, com o que se responde do Agora: os pedidos e as enquetes do time e uma entrega que a pessoa aceita. */
 export const quadroComRespostas = (agora = Date.now()): QuadroDeEnsaio => {
   const daReview = agoraDeEnsaio(agora)["/tasks"] as { status: string }[];
@@ -412,7 +419,7 @@ export function maoDeEnsaio(o: OpcoesDoEnsaio = {}): MaoDeEnsaio {
     repos: Object.fromEntries(reposIniciais.map((r) => [r.pasta, r])),
     clis: { ...CLIS_DE_ENSAIO, ...o.clis },
     telaInicial: { claude: telaDeEnsaio("CP-TEL-01.txt") },
-    conta: { guardada: o.semConta ? null : chaveDeEnsaio(), responder: (p) => servidorDeEnsaio(p, undefined, (quadro ??= quadroComRespostas())), pedidos: [] },
+    conta: { guardada: o.semConta ? null : chaveDeEnsaio(), responder: (p) => servidorDeEnsaio(p, undefined, (quadro ??= quadroComOTime())), pedidos: [] },
     login: { tem: true, troca: { codigo: "codigo-de-ensaio", validoAte: "2026-10-28T12:01:00Z" } },
     gits: [],
     atualizacao: { modo: null, instalada: VERSAO_DE_ENSAIO, conferir: () => ({ nada: true }), baixar: async () => ({ ok: true }), instalar: async () => {}, instalou: 0 },

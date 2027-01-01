@@ -86,6 +86,20 @@ describe("CP-AGO", () => {
     expect(itens.map((i) => ({ id: i.id, titulo: i.titulo, apoio: i.apoio, respostas: i.respostas.map((r) => r.rotulo), rota: i.leva.tipo === "web" ? i.leva.rota : null }))).toEqual(c.esperado.itens);
     expect(cartoesDoTenancy(l.ver(), eu).map((i) => ({ id: i.id, respostas: i.respostas.map((r) => r.rotulo) }))).toEqual(c.esperado.cartoes);
     expect(JSON.stringify(itens)).not.toContain("Texto que não aparece");
+    const rotas: string[] = [];
+    const semResponder = new LeituraDoAgora(
+      async (rota): Promise<Resultado> => {
+        rotas.push(rota.split("?")[0]);
+        const corpo = c.entrada.respostas[rota.split("?")[0]];
+        return corpo ? { tipo: "ok", status: 200, corpo } : { tipo: "http", status: 404, mensagem: "" };
+      },
+      undefined,
+      false,
+    );
+    await semResponder.ler(eu);
+    const { naoLe, comResposta } = c.esperado.desligado;
+    expect([rotas.length > 0, rotas.filter((r) => naoLe.some((x: string) => r.startsWith(x)))]).toEqual([true, []]);
+    expect([...itensDoTenancy(semResponder.ver(), eu), ...cartoesDoTenancy(semResponder.ver(), eu)].filter((i) => i.respostas.length)).toEqual(comResposta);
   });
 
   it(`CP-AGO-07: ${caso(7).regra}`, async () => {

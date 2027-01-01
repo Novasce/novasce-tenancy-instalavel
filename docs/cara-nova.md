@@ -12,7 +12,7 @@ O desenho novo da janela, do Agora, da sessão da frente, das Notas, das Mensage
 | A janela e o menu | `cara/janela.css` e `cara/Menu.tsx` |
 | O Agora | `agora/nova.tsx` (a forma), `agora/frase.ts` (as duas frases do alto) e `cara/agora.css` |
 | Dentro da sessão | `bancada/dentro.tsx` (a cabeça, só as falas e a folha) e `cara/sessao.css`, com o porquê em [dentro-da-sessao.md](dentro-da-sessao.md) |
-| O que as duas caras do Agora dividem | `agora/partes.ts`; as leituras e os botões continuam em `agora/pagina.tsx`. Responder com um toque é `agora/respostas.tsx` ([docs/agora.md](agora.md)) |
+| O que as duas caras do Agora dividem | `agora/partes.ts`; as leituras e os botões continuam em `agora/pagina.tsx`. Responder com um toque é só da cara nova: `agora/respostas.tsx` ([docs/agora.md](agora.md)) |
 | O alto das páginas de lista, as abas e as folhas | `cara/Pagina.tsx` e `cara/pagina.css` |
 | As Notas | `notas/cara.css`; a página é a mesma nas duas caras (`notas/pagina.tsx`, com `nova`) |
 | As Mensagens, com as Conversas e os Envios em abas | `mensagens/nova.tsx`, que junta `Conversas` (`mensagens/pagina.tsx`) e `ListaDosEnvios` (`pastas/Envios.tsx`); `mensagens/cara.css` |

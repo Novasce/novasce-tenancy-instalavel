@@ -221,6 +221,30 @@ describe("a leitura do Agora", () => {
     expect(folgas()).toEqual(["f1"]);
   });
 
+  it("com o responder desligado, a folga e a enquete nem são pedidas, e nenhuma entrega se aceita daqui", async () => {
+    const entrega = { id: "a", title: "Página de contato", kind: "TAREFA", status: "REVIEW", archived: false, sourceKey: null, product: { line: { slug: linhas[0].slug } } };
+    const pedido = { id: "f1", kind: "FOLGA", status: "PENDENTE", startsOn: "2026-12-07T00:00:00.000Z", endsOn: "2026-12-07T00:00:00.000Z", days: 1, person: { name: "Rui Prado" } };
+    const c = cena({}, { "/tasks": () => ok([entrega]), "/absences/pending": () => ok([pedido]), "/team-polls": () => ok([]) });
+    await c.conta.abrir();
+    const comResposta = () => cartoesDoTenancy(c.leitura.ver(), c.eu()).concat(itensDoTenancy(c.leitura.ver(), c.eu())).filter((i) => i.respostas.length).map((i) => i.id);
+    const doTime = () => c.rotas().filter((r) => /absences|team-polls/.test(r)).length;
+    c.leitura.comRespostas(false);
+    await c.leitura.ler(c.eu());
+    expect([doTime(), comResposta(), leituraInteira(c.leitura.ver()), c.leitura.ver().folgas.estado]).toEqual([0, [], true, "nao-pede"]);
+    // Ligar com uma leitura no caminho: a que saiu sem as folgas não vale por inteira.
+    const velha = c.leitura.ler(c.eu());
+    c.leitura.comRespostas(true);
+    expect(leituraInteira(c.leitura.ver())).toBe(false);
+    await Promise.all([velha, c.leitura.ler(c.eu())]);
+    expect([doTime(), comResposta().sort(), leituraInteira(c.leitura.ver())]).toEqual([2, ["entrega-a", "folga-f1", `review-${linhas[0].slug}`], true]);
+    // Desligar com uma leitura no caminho: o que ela traz para responder não entra.
+    const indo = c.leitura.ler(c.eu());
+    c.leitura.comRespostas(false);
+    expect(comResposta()).toEqual([]);
+    await indo;
+    expect([comResposta(), c.leitura.ver().folgas, c.leitura.ver().enquetes.estado]).toEqual([[], { estado: "nao-pede", valor: null, lidoEm: null }, "nao-pede"]);
+  });
+
   it("a enquete que não abre segue na lista; a que já tinha as opções não as perde", async () => {
     const enquete = { id: "e1", title: "Onde vai ser?", status: "open", isParticipant: true, myAnswerAt: null, questionCount: 1, closesAt: "2026-11-27T21:00:00.000Z" };
     const aberta = { canAnswer: true, myAnswer: null, config: { context: [], questions: [{ id: "q", kind: "single", title: "Onde vai ser?", options: [{ id: "a", label: "Sede" }, { id: "b", label: "Praia" }] }] } };

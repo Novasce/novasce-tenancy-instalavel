@@ -309,44 +309,46 @@ async function rodarNumaCara(o: OpcoesDeUmaCara): Promise<MedidaDeUmaCara> {
   await noAgora("fechar o dia: o plano", assentar);
   cheio.tela.desmontar();
 
-  // Responder com um toque: cada passo troca os botões e a frase dentro do lugar guardado. Quem confirma
+  // Responder com um toque, só na cara nova: cada passo troca os botões e a frase dentro do lugar guardado. Quem confirma
   // tira o item da lista, e aí é a lista que encolhe: o que está acima dela não anda.
-  const responde = await doAgora(quadroComRespostas(as14));
-  await responde.ler();
-  // Além das regiões, cada linha da lista, os textos dela e o lugar dos botões.
-  const lugares = () => Array.from(responde.daTela().querySelectorAll("[data-item], [data-cartao], [data-item] > span, [data-cartao] > span")).map((x) => x.getBoundingClientRect());
-  const naLinha = async (nome: string, fazer: () => void | Promise<void>) => {
-    const antes = lugares();
-    await medir(responde.daTela, `agora, responder: ${nome}`, fazer);
-    const depois = lugares();
-    const andou = depois.length === antes.length ? Math.max(...depois.map((d, i) => Math.max(Math.abs(d.x - antes[i].x), Math.abs(d.y - antes[i].y), Math.abs(d.width - antes[i].width), Math.abs(d.height - antes[i].height)))) : Infinity;
-    const medida = acoes[acoes.length - 1];
-    if (andou > 0) acoes[acoes.length - 1] = { ...medida, maior: Math.max(medida.maior, andou === Infinity ? 9999 : andou), mexeram: [...medida.mexeram, "as linhas do Agora"] };
-  };
-  const tocarNo = (nome: string) => async () => {
-    const b = Array.from(responde.tela.raiz.querySelectorAll<HTMLButtonElement>(".agora-respostas button")).find((x) => (x.getAttribute("aria-label") ?? "").startsWith(nome));
-    if (!b) throw new Error(`o Agora não tem a resposta ${nome}`);
-    flushSync(() => b.click());
-    await assentar();
-  };
-  for (const nome of ["Aprovar: Folga", "Desfazer: Folga", "Recusar: Férias", "Desfazer: Férias", "Aceitar: ", "Desfazer: "]) await naLinha(nome, tocarNo(nome));
-  const topo = () => Array.from(responde.daTela().querySelectorAll("[data-regiao=agora-topo], [data-regiao=agora-aviso], [data-regiao=agora-dia]")).map((x) => x.getBoundingClientRect());
-  await tocarNo("Aprovar: Folga")();
-  await esperar();
-  const alto = topo();
-  // Fechar o app manda na hora o que esperava: aqui, sem esperar os dez segundos.
-  const semResposta = (p: Pedido): Resposta => (p.metodo === "PATCH" ? { falhaDeRede: "ensaio" } : responde.servir(p));
-  await responde.ler(semResposta);
-  await naLinha("a volta não chega", async () => {
-    window.dispatchEvent(new Event("tenancy:sair"));
-    for (let i = 0; i < 4; i++) await assentar();
-  });
-  if (!responde.daTela().querySelector(".agora-respostas[data-fase=duvida]")) throw new Error("a dúvida da resposta não apareceu");
-  const depois = topo();
-  const andou = Math.max(...depois.map((d, i) => Math.max(Math.abs(d.y - alto[i].y), Math.abs(d.height - alto[i].height), Math.abs(d.width - alto[i].width))));
-  acoes.push({ nome: "agora, responder: o alto não anda", maior: andou, mexeram: andou > 0 ? ["o alto do Agora"] : [], rolagemMudou: false });
-  await naLinha("ler de novo", tocarNo("Ler de novo: "));
-  responde.tela.desmontar();
+  if (o.cara === "nova") {
+    const responde = await doAgora(quadroComRespostas(as14));
+    await responde.ler();
+    // Além das regiões, cada linha da lista, os textos dela e o lugar dos botões.
+    const lugares = () => Array.from(responde.daTela().querySelectorAll("[data-item], [data-cartao], [data-item] > span, [data-cartao] > span")).map((x) => x.getBoundingClientRect());
+    const naLinha = async (nome: string, fazer: () => void | Promise<void>) => {
+      const antes = lugares();
+      await medir(responde.daTela, `agora, responder: ${nome}`, fazer);
+      const depois = lugares();
+      const andou = depois.length === antes.length ? Math.max(...depois.map((d, i) => Math.max(Math.abs(d.x - antes[i].x), Math.abs(d.y - antes[i].y), Math.abs(d.width - antes[i].width), Math.abs(d.height - antes[i].height)))) : Infinity;
+      const medida = acoes[acoes.length - 1];
+      if (andou > 0) acoes[acoes.length - 1] = { ...medida, maior: Math.max(medida.maior, andou === Infinity ? 9999 : andou), mexeram: [...medida.mexeram, "as linhas do Agora"] };
+    };
+    const tocarNo = (nome: string) => async () => {
+      const b = Array.from(responde.tela.raiz.querySelectorAll<HTMLButtonElement>(".agora-respostas button")).find((x) => (x.getAttribute("aria-label") ?? "").startsWith(nome));
+      if (!b) throw new Error(`o Agora não tem a resposta ${nome}`);
+      flushSync(() => b.click());
+      await assentar();
+    };
+    for (const nome of ["Aprovar: Folga", "Desfazer: Folga", "Recusar: Férias", "Desfazer: Férias", "Aceitar: ", "Desfazer: "]) await naLinha(nome, tocarNo(nome));
+    const topo = () => Array.from(responde.daTela().querySelectorAll("[data-regiao=agora-topo], [data-regiao=agora-aviso], [data-regiao=agora-dia]")).map((x) => x.getBoundingClientRect());
+    await tocarNo("Aprovar: Folga")();
+    await esperar();
+    const alto = topo();
+    // Fechar o app manda na hora o que esperava: aqui, sem esperar os dez segundos.
+    const semResposta = (p: Pedido): Resposta => (p.metodo === "PATCH" ? { falhaDeRede: "ensaio" } : responde.servir(p));
+    await responde.ler(semResposta);
+    await naLinha("a volta não chega", async () => {
+      window.dispatchEvent(new Event("tenancy:sair"));
+      for (let i = 0; i < 4; i++) await assentar();
+    });
+    if (!responde.daTela().querySelector(".agora-respostas[data-fase=duvida]")) throw new Error("a dúvida da resposta não apareceu");
+    const depois = topo();
+    const andou = Math.max(...depois.map((d, i) => Math.max(Math.abs(d.y - alto[i].y), Math.abs(d.height - alto[i].height), Math.abs(d.width - alto[i].width))));
+    acoes.push({ nome: "agora, responder: o alto não anda", maior: andou, mexeram: andou > 0 ? ["o alto do Agora"] : [], rolagemMudou: false });
+    await naLinha("ler de novo", tocarNo("Ler de novo: "));
+    responde.tela.desmontar();
+  }
 
   const vazio = await doAgora();
   const nada = (p: Pedido): Resposta => {
