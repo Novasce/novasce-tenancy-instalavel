@@ -12,6 +12,7 @@ O desenho novo da janela e do Agora, atrás do interruptor **Cara nova** (Ajuste
 | A janela e o menu | `cara/janela.css` e `cara/Menu.tsx` |
 | O Agora | `agora/nova.tsx` (a forma), `agora/frase.ts` (as duas frases do alto) e `cara/agora.css` |
 | Dentro da sessão | `bancada/dentro.tsx` (a cabeça, só as falas e a folha) e `cara/sessao.css`, com o porquê em [dentro-da-sessao.md](dentro-da-sessao.md) |
+| Os Ajustes em cinco abas e o ? de cada tela | `casca/Ajustes.tsx`, `cara/Ajuda.tsx` e `cara/ajustes.css`, com a tabela em [ajustes.md](ajustes.md) |
 | O que as duas caras do Agora dividem | `agora/partes.ts`; as leituras e os botões continuam em `agora/pagina.tsx` |
 | A frequência | `cara/Frequencia.tsx` |
 | As letras livres e as licenças | `apps/tenancy/public/letras/` (Inter Tight e Instrument Serif, OFL) |

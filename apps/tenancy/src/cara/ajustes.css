@@ -53,6 +53,12 @@
   margin-bottom: 10px;
 }
 
+/* A faixa tem a linha da altura dela; aqui dentro vale a do texto. */
+.cara .cn-folha-da-ajuda .secundario {
+  flex: none;
+  line-height: 23px;
+}
+
 .cara .cn-folha-da-ajuda h2,
 .cara .cn-folha-da-ajuda p {
   margin: 0;
@@ -140,6 +146,10 @@
 .ajustes.cara .grupo h3 {
   margin: 10px 0 0;
   font: 400 var(--cn-texto) var(--cn-letra);
+}
+
+.ajustes.cara .link {
+  font-weight: 400;
 }
 
 .ajustes.cara .explica {

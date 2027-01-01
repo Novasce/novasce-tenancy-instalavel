@@ -20,3 +20,31 @@ Todo ajuste que o app tem, onde estava e onde fica. Nenhum muda de nome, de valo
 | Cobrar depois de quantos dias úteis | Envios, Aguardando | no mesmo lugar | 2 |
 | Linha escolhida | Agora e Quadro | no mesmo lugar | 1 |
 | Grupo recolhido na lista | a lista de sessões, no menu | no mesmo lugar | 1 |
+
+## Onde está cada coisa
+
+| O quê | Onde |
+|---|---|
+| A página, nas duas caras | `apps/tenancy/src/casca/Ajustes.tsx`. As seções são as mesmas; a cara só decide onde cada uma fica |
+| Quem entrou e a troca da chave de acesso | `conta/nos-ajustes.tsx` |
+| O ? e o texto de cada tela | `cara/Ajuda.tsx`. Página nova sem texto não compila |
+| O desenho | `cara/ajustes.css`, com toda regra presa a `.cara` |
+
+## As regras
+
+- **Ajuste novo entra numa aba e na tabela.** O `ajustes.test.tsx` compara as linhas daqui com as dele e cobra, nas duas caras, no máximo dois cliques e o valor da pessoa.
+- **As cinco abas ficam montadas e só uma aparece:** um texto pela metade sobrevive à troca. Quem procura um botão num teste confere se ele está à vista.
+- **Pelo menu abre em Sessões;** a volta das Novidades cai em Conta; quem liga a cara nova cai em Geral, diante do interruptor.
+- **Sem o modo avançado,** A sua IA e Ligações dizem onde ele se liga.
+- **Chave:** o app guarda uma só, a de acesso da conta, no cofre. Ela se troca saindo e entrando, em passos, e o valor nunca vai para a tela. O login de cada conta do Claude é da própria CLI.
+- **O texto do ?** sai do que a tela faz neste app, em uma ou duas frases, e entra por cima: nada atrás dele se mexe.
+
+## Como se prova
+
+`scripts/linux/ajustes-app.mjs` faz o caminho no app de verdade: cada parte na aba da tabela, os controles da página antiga todos presentes, as escolhas iguais antes e depois, a ajuda de cada tela e a volta à página única.
+
+![A aba Sessões](ajustes/sessoes.png)
+
+![A aba Conta](ajustes/conta.png)
+
+![A ajuda de uma tela](ajustes/ajuda.png)

@@ -148,6 +148,22 @@ try {
     vistos.push(...(await aVista(controles)));
     await foto(`${n++}-${["sessoes", "a-sua-ia", "geral", "ligacoes", "conta"][n - 2]}`);
   }
+  // A janela estreita: uma coluna só, e nada passa da borda.
+  await http("POST", `/session/${s}/window/rect`, { width: 1024, height: 728 });
+  const estreitou = await ate("a janela estreita", () => js(`return innerWidth <= 1100;`), 3000).catch(() => false);
+  if (!estreitou) console.log("nota  a janela não estreitou aqui: a coluna única não foi conferida");
+  else {
+    const sobras = [];
+    for (const nome of Object.keys(ABAS)) {
+      await aba(nome);
+      if ((await sobra()) > 0) sobras.push(nome);
+    }
+    await aba("Sessões");
+    passa("na janela estreita, uma coluna e nada passa da borda", !sobras.length && (await js(`const [a, b] = document.querySelectorAll("[data-aba=sessoes] > .grupo"); return a.getBoundingClientRect().x === b.getBoundingClientRect().x;`)), sobras.join(", "));
+    await foto("7-estreita");
+    await http("POST", `/session/${s}/window/rect`, { width: 1264, height: 728 });
+    await ate("a janela de volta", () => js(`return innerWidth > 1100;`));
+  }
   const faltam = antigos.filter((x) => !vistos.includes(x));
   passa("todo controle da página antiga está em alguma aba", !faltam.length, faltam.join(", ") || `${antigos.length} de ${antigos.length}`);
   passa("andar pelas abas não mudou escolha nenhuma", JSON.stringify({ ...JSON.parse(await escolhas()), caraNova: false }) === JSON.stringify(antes));

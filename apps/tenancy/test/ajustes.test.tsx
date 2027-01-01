@@ -74,7 +74,7 @@ const LINHAS: { ajuste: RegExp; antes: string[]; agora: string[]; ler: () => str
 
 describe("a tabela de-para", () => {
   it("o documento e este teste têm as mesmas linhas, na mesma ordem", () => {
-    const nomes = Array.from(tabela.slice(tabela.indexOf("|---")).matchAll(/^\| (.+?) \|/gm), (x) => x[1]);
+    const nomes = Array.from(tabela.slice(tabela.indexOf("|---"), tabela.indexOf("## Onde está")).matchAll(/^\| (.+?) \|/gm), (x) => x[1]);
     expect(nomes.length).toBe(LINHAS.length);
     nomes.forEach((n, i) => expect(n).toMatch(LINHAS[i].ajuste));
   });
