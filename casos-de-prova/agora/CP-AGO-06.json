@@ -1,0 +1,140 @@
+{
+  "id": "CP-AGO-06",
+  "contrato": "agora",
+  "familia": "api",
+  "regra": "O que se responde com um toque: a folga que espera, a enquete de uma pergunta que cabe na linha e a entrega simples de quem fecha; o resto, e tudo o que é pagamento ou cobrança, só abre a web",
+  "relogio": "2027-01-05T09:00:00-03:00",
+  "fuso": "America/Maceio",
+  "entrada": {
+    "eu": {
+      "id": "p-lia",
+      "casaAccess": true,
+      "fechaEmFeito": "onde-administra",
+      "linhas": [
+        {
+          "slug": "ATELIE",
+          "kind": "CASA",
+          "nome": "Ateliê",
+          "papel": "ADMIN"
+        },
+        {
+          "slug": "LOJA",
+          "kind": "LINHA",
+          "nome": "Loja",
+          "papel": "DEV"
+        }
+      ]
+    },
+    "respostas": {
+      "/hoje/fecho": "{\"data\": {\"dia\": \"2027-01-05\", \"itens\": [{\"id\": \"dinheiro\", \"titulo\": \"A fila da semana\", \"texto\": \"fica: 2 pagamentos vencem hoje\"}, {\"id\": \"funil\", \"titulo\": \"O funil\", \"texto\": \"fica: 1 proposta para cobrar\"}]}, \"message\": \"ok\"}",
+      "/absences/pending": "{\"data\": [{\"id\": \"f1\", \"kind\": \"FOLGA\", \"status\": \"PENDENTE\", \"startsOn\": \"2027-01-07T00:00:00.000Z\", \"endsOn\": \"2027-01-08T00:00:00.000Z\", \"days\": 2, \"reason\": \"Texto que não aparece\", \"createdAt\": \"2027-01-04T12:00:00.000Z\", \"person\": {\"id\": \"g-f1\", \"name\": \"Rui Prado\"}}, {\"id\": \"f2\", \"kind\": \"ATESTADO\", \"status\": \"PENDENTE\", \"startsOn\": \"2027-01-05T00:00:00.000Z\", \"endsOn\": \"2027-01-05T00:00:00.000Z\", \"days\": 1, \"reason\": \"Texto que não aparece\", \"createdAt\": \"2027-01-04T12:00:00.000Z\", \"person\": {\"id\": \"g-f2\", \"name\": \"Ana Luz\"}}, {\"id\": \"f3\", \"kind\": \"FERIAS\", \"status\": \"APROVADA\", \"startsOn\": \"2027-01-11T00:00:00.000Z\", \"endsOn\": \"2027-01-20T00:00:00.000Z\", \"days\": 10, \"reason\": \"Texto que não aparece\", \"createdAt\": \"2027-01-04T12:00:00.000Z\", \"person\": {\"id\": \"g-f3\", \"name\": \"Bia Reis\"}}], \"message\": \"ok\"}",
+      "/team-polls": "{\"data\": [{\"id\": \"e1\", \"title\": \"O encontro de janeiro: onde vai ser?\", \"status\": \"open\", \"isParticipant\": true, \"myAnswerAt\": null, \"questionCount\": 1, \"createdBy\": {\"id\": \"p-ana\", \"name\": \"Ana Luz\"}, \"createdAt\": \"2027-01-04T12:00:00.000Z\", \"closesAt\": \"2027-01-08T21:00:00.000Z\"}, {\"id\": \"e2\", \"title\": \"Qual horário para a reunião?\", \"status\": \"open\", \"isParticipant\": true, \"myAnswerAt\": null, \"questionCount\": 1, \"createdBy\": {\"id\": \"p-ana\", \"name\": \"Ana Luz\"}, \"createdAt\": \"2027-01-04T12:00:00.000Z\", \"closesAt\": \"2027-01-08T21:00:00.000Z\"}, {\"id\": \"e3\", \"title\": \"Como foi o mês?\", \"status\": \"open\", \"isParticipant\": true, \"myAnswerAt\": null, \"questionCount\": 4, \"createdBy\": {\"id\": \"p-ana\", \"name\": \"Ana Luz\"}, \"createdAt\": \"2027-01-04T12:00:00.000Z\", \"closesAt\": \"2027-01-08T21:00:00.000Z\"}, {\"id\": \"e4\", \"title\": \"Já respondida\", \"status\": \"open\", \"isParticipant\": true, \"myAnswerAt\": \"2027-01-04T13:00:00.000Z\", \"questionCount\": 1, \"createdBy\": {\"id\": \"p-ana\", \"name\": \"Ana Luz\"}, \"createdAt\": \"2027-01-04T12:00:00.000Z\", \"closesAt\": \"2027-01-08T21:00:00.000Z\"}, {\"id\": \"e5\", \"title\": \"Fechada\", \"status\": \"closed\", \"isParticipant\": true, \"myAnswerAt\": null, \"questionCount\": 1, \"createdBy\": {\"id\": \"p-ana\", \"name\": \"Ana Luz\"}, \"createdAt\": \"2027-01-04T12:00:00.000Z\", \"closesAt\": \"2027-01-08T21:00:00.000Z\"}, {\"id\": \"e6\", \"title\": \"De outra pessoa\", \"status\": \"open\", \"isParticipant\": false, \"myAnswerAt\": null, \"questionCount\": 1, \"createdBy\": {\"id\": \"p-ana\", \"name\": \"Ana Luz\"}, \"createdAt\": \"2027-01-04T12:00:00.000Z\", \"closesAt\": \"2027-01-08T21:00:00.000Z\"}, {\"id\": \"e7\", \"title\": \"Qual das duas capas?\", \"status\": \"open\", \"isParticipant\": true, \"myAnswerAt\": null, \"questionCount\": 1, \"createdBy\": {\"id\": \"p-ana\", \"name\": \"Ana Luz\"}, \"createdAt\": \"2027-01-04T12:00:00.000Z\", \"closesAt\": \"2027-01-08T21:00:00.000Z\"}], \"message\": \"ok\"}",
+      "/team-polls/e1": "{\"data\": {\"id\": \"e1\", \"title\": \"O encontro de janeiro: onde vai ser?\", \"intro\": null, \"status\": \"open\", \"canAnswer\": true, \"myAnswer\": null, \"config\": {\"questions\": [{\"id\": \"q1\", \"kind\": \"single\", \"title\": \"O encontro de janeiro: onde vai ser?\", \"options\": [{\"id\": \"o1\", \"label\": \"Na sede\"}, {\"id\": \"o2\", \"label\": \"Na praia\"}, {\"id\": \"o3\", \"label\": \"Tanto faz\"}]}], \"context\": []}}, \"message\": \"ok\"}",
+      "/team-polls/e2": "{\"data\": {\"id\": \"e2\", \"title\": \"Qual horário para a reunião?\", \"intro\": null, \"status\": \"open\", \"canAnswer\": true, \"myAnswer\": null, \"config\": {\"questions\": [{\"id\": \"q1\", \"kind\": \"single\", \"title\": \"Qual horário para a reunião?\", \"options\": [{\"id\": \"o1\", \"label\": \"Logo cedo, às oito\"}, {\"id\": \"o2\", \"label\": \"No fim da tarde\"}]}], \"context\": []}}, \"message\": \"ok\"}",
+      "/team-polls/e7": "{\"data\": {\"id\": \"e7\", \"title\": \"Qual das duas capas?\", \"intro\": null, \"status\": \"open\", \"canAnswer\": true, \"myAnswer\": null, \"config\": {\"questions\": [{\"id\": \"q1\", \"kind\": \"single\", \"title\": \"Qual das duas capas?\", \"options\": [{\"id\": \"o1\", \"label\": \"A\"}, {\"id\": \"o2\", \"label\": \"B\"}]}], \"context\": [{\"kind\": \"text\", \"title\": \"Leia antes\", \"body\": \"O contexto que só a web mostra\"}]}}, \"message\": \"ok\"}",
+      "/tasks": "{\"data\": [{\"id\": \"a\", \"title\": \"Página de contato\", \"kind\": \"TAREFA\", \"status\": \"REVIEW\", \"archived\": false, \"sourceKey\": null, \"reviewSentAt\": \"2027-01-05T10:00:00.000Z\", \"product\": {\"line\": {\"slug\": \"ATELIE\"}}}, {\"id\": \"b\", \"title\": \"Fotos da vitrine\", \"kind\": \"TAREFA\", \"status\": \"REVIEW\", \"archived\": false, \"sourceKey\": null, \"reviewSentAt\": \"2027-01-05T10:00:00.000Z\", \"product\": {\"line\": {\"slug\": \"LOJA\"}}}, {\"id\": \"c\", \"title\": \"Carrossel da semana\", \"kind\": \"CONTEUDO\", \"status\": \"REVIEW\", \"archived\": false, \"sourceKey\": null, \"reviewSentAt\": \"2027-01-05T10:00:00.000Z\", \"product\": {\"line\": {\"slug\": \"ATELIE\"}}}, {\"id\": \"d\", \"title\": \"Cobrar a fatura vencida\", \"kind\": \"TAREFA\", \"status\": \"REVIEW\", \"archived\": false, \"sourceKey\": \"invoice_overdue:1\", \"reviewSentAt\": \"2027-01-05T10:00:00.000Z\", \"product\": {\"line\": {\"slug\": \"ATELIE\"}}}, {\"id\": \"e\", \"title\": \"Cartão sem dizer de onde veio\", \"kind\": \"TAREFA\", \"status\": \"REVIEW\", \"archived\": false, \"reviewSentAt\": \"2027-01-05T10:00:00.000Z\", \"product\": {\"line\": {\"slug\": \"ATELIE\"}}}, {\"id\": \"f\", \"title\": \"Sem produto\", \"kind\": \"TAREFA\", \"status\": \"REVIEW\", \"archived\": false, \"sourceKey\": null, \"reviewSentAt\": \"2027-01-05T10:00:00.000Z\", \"product\": null}], \"message\": \"ok\"}",
+      "/tasks/review/blocos": "{\"data\": {\"devolvidos\": []}, \"message\": \"ok\"}"
+    }
+  },
+  "esperado": {
+    "itens": [
+      {
+        "id": "hoje-dinheiro",
+        "titulo": "A fila da semana",
+        "apoio": "2 pagamentos vencem hoje.",
+        "respostas": [],
+        "rota": "/financeiro/semana"
+      },
+      {
+        "id": "hoje-funil",
+        "titulo": "O funil",
+        "apoio": "1 proposta para cobrar.",
+        "respostas": [],
+        "rota": "/comercial/funil"
+      },
+      {
+        "id": "folga-f1",
+        "titulo": "Folga de Rui Prado: 07/01 a 08/01",
+        "apoio": "2 dias corridos. Detalhes na web.",
+        "respostas": [
+          "Aprovar",
+          "Recusar"
+        ],
+        "rota": "/time?ausencia=f1"
+      },
+      {
+        "id": "folga-f2",
+        "titulo": "Ausência de Ana Luz: 05/01",
+        "apoio": "1 dia. Detalhes na web.",
+        "respostas": [
+          "Aprovar",
+          "Recusar"
+        ],
+        "rota": "/time?ausencia=f2"
+      },
+      {
+        "id": "enquete-e1",
+        "titulo": "O encontro de janeiro: onde vai ser?",
+        "apoio": "Enquete de Ana Luz. Fecha em 08/01 às 18h00.",
+        "respostas": [
+          "Na sede",
+          "Na praia",
+          "Tanto faz"
+        ],
+        "rota": "/time/enquetes/e1"
+      },
+      {
+        "id": "enquete-e2",
+        "titulo": "Qual horário para a reunião?",
+        "apoio": "Enquete de Ana Luz. Fecha em 08/01 às 18h00.",
+        "respostas": [],
+        "rota": "/time/enquetes/e2"
+      },
+      {
+        "id": "enquete-e3",
+        "titulo": "Como foi o mês?",
+        "apoio": "Enquete de Ana Luz, com 4 perguntas. Fecha em 08/01 às 18h00.",
+        "respostas": [],
+        "rota": "/time/enquetes/e3"
+      },
+      {
+        "id": "enquete-e7",
+        "titulo": "Qual das duas capas?",
+        "apoio": "Enquete de Ana Luz. Fecha em 08/01 às 18h00.",
+        "respostas": [],
+        "rota": "/time/enquetes/e7"
+      }
+    ],
+    "cartoes": [
+      {
+        "id": "entrega-a",
+        "respostas": [
+          "Aceitar"
+        ]
+      },
+      {
+        "id": "entrega-b",
+        "respostas": []
+      },
+      {
+        "id": "entrega-c",
+        "respostas": []
+      },
+      {
+        "id": "entrega-d",
+        "respostas": []
+      },
+      {
+        "id": "entrega-e",
+        "respostas": []
+      },
+      {
+        "id": "entrega-f",
+        "respostas": [
+          "Aceitar"
+        ]
+      }
+    ]
+  },
+  "mac": "pendente: o Mac ainda não responde do Agora nem lê os casos CP-AGO"
+}

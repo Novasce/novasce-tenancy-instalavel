@@ -1,13 +1,18 @@
-// A Review no Agora: o que a pessoa aceita e o que voltou para ela. Aceitar e
-// devolver são do Tenancy web; daqui só se vai até lá.
-import { linhasAutorizadas, papelDe, type Eu } from "@novasce/tenancy";
+// A Review no Agora: o que a pessoa aceita e o que voltou para ela. A entrega simples se
+// aceita daqui; devolver pede orientação escrita e é do Tenancy web.
+import { linhasAutorizadas, papelDe, papelDoRegistro, type Eu } from "@novasce/tenancy";
 import { item, type ItemDoAgora } from "./agora";
 import { instante, objeto, texto } from "./hora";
+import type { Opcao } from "./responder";
 
 export interface Entrega {
   id: string;
   titulo: string;
   linha: string | null;
+  /** Pode ser aceita daqui, por quem fecha (`entregaSimples`). */
+  simples?: boolean;
+  /** Quando foi entregue: outra entrega do mesmo cartão tem outra hora. */
+  enviadaEm?: string | null;
 }
 export interface Devolvida extends Entrega {
   quando: number | null;
@@ -15,11 +20,30 @@ export interface Devolvida extends Entrega {
   orientacao: string | null;
 }
 
+type QuemFecha = Eu & { fechaEmFeito?: string };
+
 /** Quem leva a Feito: o que a API diz; sem ela dizer, quem é ADMIN em alguma linha. */
-export function aceitaEntregas(eu: Eu & { fechaEmFeito?: string }): boolean {
+export function aceitaEntregas(eu: QuemFecha): boolean {
   if (eu.fechaEmFeito === "todas") return true;
   if (eu.fechaEmFeito === "nenhuma") return false;
   return linhasAutorizadas(eu).some((l) => papelDe(l.papel) === "ADMIN");
+}
+
+/**
+ * O cartão que se aceita com um toque. Fica para a web a peça de conteúdo (aprovar é pôr no ar, com
+ * as travas dela) e todo cartão que nasceu de um fato do sistema (`sourceKey`): a fatura vencida, a
+ * proposta a cobrar. Se a API não disser de onde ele veio, também fica para a web.
+ */
+export function entregaSimples(c: Record<string, unknown>): boolean {
+  return typeof c.kind === "string" && c.kind !== "TICKET" && c.kind !== "CONTEUDO" && c.sourceKey === null;
+}
+
+/** O Aceitar, se esta pessoa fecha cartões na linha dele. Quem autoriza de verdade é a API. */
+function aceitar(e: Entrega, eu: QuemFecha | null): Opcao[] {
+  if (!e.simples || !eu || eu.fechaEmFeito === "nenhuma") return [];
+  const naLinha = papelDoRegistro(eu, { id: e.id, product: e.linha === null ? null : { line: { slug: e.linha } } });
+  if (eu.fechaEmFeito !== "todas" && naLinha !== "ADMIN") return [];
+  return [{ rotulo: "Aceitar", oque: e.titulo, vai: "Aceita", feito: `Entrega aceita: ${e.titulo}.`, resposta: { tipo: "aceite", id: e.id, enviadaEm: e.enviadaEm ?? null } }];
 }
 
 function cartao(b: unknown, estados: string[]): (Entrega & { dono: string | null }) | null {
@@ -39,7 +63,7 @@ export function lerEntregas(bruto: unknown): Entrega[] | null {
   if (!Array.isArray(bruto)) return null;
   return bruto.flatMap((b) => {
     const c = cartao(b, ["REVIEW"]);
-    return c ? [{ id: c.id, titulo: c.titulo, linha: c.linha }] : [];
+    return c ? [{ id: c.id, titulo: c.titulo, linha: c.linha, simples: entregaSimples(b as Record<string, unknown>), enviadaEm: texto((b as Record<string, unknown>).reviewSentAt) }] : [];
   });
 }
 
@@ -59,6 +83,8 @@ interface Leitura {
   casa: string | null;
   vistoEm: number | null;
   semConexao: boolean;
+  /** Quem lê: sem ela, ninguém aceita daqui. */
+  eu?: QuemFecha;
 }
 
 /** Uma linha por linha da casa: "3 entregas para aceitar". Sem produto, a entrega é da Casa. */
@@ -80,6 +106,7 @@ export function dasEntregas(entregas: Entrega[], o: Leitura): ItemDoAgora[] {
       leva: { tipo: "web", rota: "/tarefas/review" },
       esperaConexao: o.semConexao,
       vistoEm: o.vistoEm,
+      respostas: n === 1 ? aceitar(lista[0], o.eu ?? null) : [],
     });
   });
 }
@@ -97,6 +124,7 @@ export function cadaEntrega(entregas: Entrega[], o: Leitura): ItemDoAgora[] {
       leva: { tipo: "web", rota: `/tarefas/${encodeURIComponent(e.id)}` },
       esperaConexao: o.semConexao,
       vistoEm: o.vistoEm,
+      respostas: aceitar(e, o.eu ?? null),
     }),
   );
 }

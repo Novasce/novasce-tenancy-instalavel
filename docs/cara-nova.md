@@ -11,7 +11,7 @@ O desenho novo da janela, do Agora, das Notas, das Mensagens, dos Envios e do Pa
 | Letras, cores, medidas e movimentos | `apps/tenancy/src/cara/molde.css`, e só lá. Nenhum outro arquivo escreve cor ou letra solta |
 | A janela e o menu | `cara/janela.css` e `cara/Menu.tsx` |
 | O Agora | `agora/nova.tsx` (a forma), `agora/frase.ts` (as duas frases do alto) e `cara/agora.css` |
-| O que as duas caras do Agora dividem | `agora/partes.ts`; as leituras e os botões continuam em `agora/pagina.tsx` |
+| O que as duas caras do Agora dividem | `agora/partes.ts`; as leituras e os botões continuam em `agora/pagina.tsx`. Responder com um toque é `agora/respostas.tsx` ([docs/agora.md](agora.md)) |
 | O alto das páginas de lista, as abas e as folhas | `cara/Pagina.tsx` e `cara/pagina.css` |
 | As Notas | `notas/cara.css`; a página é a mesma nas duas caras (`notas/pagina.tsx`, com `nova`) |
 | As Mensagens, com as Conversas e os Envios em abas | `mensagens/nova.tsx`, que junta `Conversas` (`mensagens/pagina.tsx`) e `ListaDosEnvios` (`pastas/Envios.tsx`); `mensagens/cara.css` |

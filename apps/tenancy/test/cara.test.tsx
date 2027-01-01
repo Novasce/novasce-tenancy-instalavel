@@ -226,7 +226,7 @@ describe("o Agora na cara nova", () => {
     expect(todos("[data-cartao] strong").map((x) => x.textContent)).toHaveLength(3);
     expect(m!.raiz.querySelectorAll(".cn-agora .primario")).toHaveLength(1);
     const pedidos = mao.ensaio.conta.pedidos.map((p) => `${p.metodo} ${rotaDe(p)}`);
-    expect([...new Set(pedidos)].sort()).toEqual(["GET /agenda/compromissos", "GET /auth/me", "GET /finance/semanas", "GET /hoje/fecho", "GET /tasks", "GET /tasks/review/blocos"]);
+    expect([...new Set(pedidos)].sort()).toEqual(["GET /absences/pending", "GET /agenda/compromissos", "GET /auth/me", "GET /finance/semanas", "GET /hoje/fecho", "GET /tasks", "GET /tasks/review/blocos", "GET /team-polls"]);
   });
 
   it("os botões levam aonde levam hoje, e nada além de GET sai para a API", async () => {

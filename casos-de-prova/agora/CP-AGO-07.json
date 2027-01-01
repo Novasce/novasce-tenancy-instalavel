@@ -1,0 +1,243 @@
+{
+  "id": "CP-AGO-07",
+  "contrato": "agora",
+  "familia": "api",
+  "regra": "Responder: espera 10 s com Desfazer, lê de novo, grava uma vez e nunca repete; nada sai da lista sem o servidor confirmar, e volta que não chega é dúvida",
+  "relogio": "2027-01-05T09:00:00-03:00",
+  "fuso": "America/Maceio",
+  "entrada": {
+    "esperaMs": 10000,
+    "cenas": [
+      {
+        "nome": "gravou",
+        "resposta": "folga",
+        "desfazAntes": false,
+        "antes": "PENDENTE",
+        "aoGravar": 200,
+        "depois": "APROVADA"
+      },
+      {
+        "nome": "desfez antes de sair",
+        "resposta": "folga",
+        "desfazAntes": true,
+        "antes": "PENDENTE",
+        "aoGravar": 200,
+        "depois": "PENDENTE"
+      },
+      {
+        "nome": "outra pessoa decidiu antes",
+        "resposta": "folga",
+        "desfazAntes": false,
+        "antes": "RECUSADA",
+        "aoGravar": 200,
+        "depois": "RECUSADA"
+      },
+      {
+        "nome": "já estava aprovado",
+        "resposta": "folga",
+        "desfazAntes": false,
+        "antes": "APROVADA",
+        "aoGravar": 200,
+        "depois": "APROVADA"
+      },
+      {
+        "nome": "a rede caiu antes de sair",
+        "resposta": "folga",
+        "desfazAntes": false,
+        "antes": "rede",
+        "aoGravar": 200,
+        "depois": "PENDENTE"
+      },
+      {
+        "nome": "a rede caiu e tinha gravado",
+        "resposta": "folga",
+        "desfazAntes": false,
+        "antes": "PENDENTE",
+        "aoGravar": "rede",
+        "depois": "APROVADA"
+      },
+      {
+        "nome": "o servidor falhou no meio",
+        "resposta": "folga",
+        "desfazAntes": false,
+        "antes": "PENDENTE",
+        "aoGravar": 502,
+        "depois": "PENDENTE"
+      },
+      {
+        "nome": "o papel não deixa",
+        "resposta": "folga",
+        "desfazAntes": false,
+        "antes": "PENDENTE",
+        "aoGravar": 403,
+        "depois": "PENDENTE"
+      },
+      {
+        "nome": "a enquete gravou",
+        "resposta": "enquete",
+        "desfazAntes": false,
+        "antes": "aberta",
+        "aoGravar": 200,
+        "depois": "o1"
+      },
+      {
+        "nome": "a pessoa já respondeu na web",
+        "resposta": "enquete",
+        "desfazAntes": false,
+        "antes": "o2",
+        "aoGravar": 200,
+        "depois": "o2"
+      },
+      {
+        "nome": "a enquete fechou",
+        "resposta": "enquete",
+        "desfazAntes": false,
+        "antes": "fechada",
+        "aoGravar": 200,
+        "depois": "fechada"
+      },
+      {
+        "nome": "a entrega foi aceita",
+        "resposta": "aceite",
+        "desfazAntes": false,
+        "antes": "REVIEW",
+        "aoGravar": 200,
+        "depois": "FEITO"
+      },
+      {
+        "nome": "o cartão saiu da Review",
+        "resposta": "aceite",
+        "desfazAntes": false,
+        "antes": "FAZENDO",
+        "aoGravar": 200,
+        "depois": "FAZENDO"
+      },
+      {
+        "nome": "a entrega é outra",
+        "resposta": "aceite",
+        "desfazAntes": false,
+        "antes": "outra entrega",
+        "aoGravar": 200,
+        "depois": "outra entrega"
+      },
+      {
+        "nome": "a tarefa está segura",
+        "resposta": "aceite",
+        "desfazAntes": false,
+        "antes": "REVIEW",
+        "aoGravar": 409,
+        "depois": "REVIEW"
+      }
+    ]
+  },
+  "esperado": {
+    "cenas": [
+      {
+        "gravacoes": 1,
+        "fase": null,
+        "aviso": "A folga de Rui Prado foi aprovada.",
+        "aoLerDeNovo": null,
+        "saiDaLista": true
+      },
+      {
+        "gravacoes": 0,
+        "fase": null,
+        "aviso": null,
+        "aoLerDeNovo": null,
+        "saiDaLista": false
+      },
+      {
+        "gravacoes": 0,
+        "fase": "nao",
+        "aviso": "Folga de Rui Prado. O pedido já foi recusado. Nada foi enviado.",
+        "aoLerDeNovo": null,
+        "saiDaLista": false
+      },
+      {
+        "gravacoes": 0,
+        "fase": null,
+        "aviso": "A folga de Rui Prado foi aprovada.",
+        "aoLerDeNovo": null,
+        "saiDaLista": true
+      },
+      {
+        "gravacoes": 0,
+        "fase": "nao",
+        "aviso": "Folga de Rui Prado. Sem conexão: nada foi enviado.",
+        "aoLerDeNovo": null,
+        "saiDaLista": false
+      },
+      {
+        "gravacoes": 1,
+        "fase": "duvida",
+        "aviso": "Folga de Rui Prado. Não dá para saber se a resposta foi gravada: a volta do Tenancy não chegou. Leia de novo antes de responder outra vez.",
+        "aoLerDeNovo": "A folga de Rui Prado foi aprovada.",
+        "saiDaLista": true
+      },
+      {
+        "gravacoes": 1,
+        "fase": "duvida",
+        "aviso": "Folga de Rui Prado. Não dá para saber se a resposta foi gravada: a volta do Tenancy não chegou. Leia de novo antes de responder outra vez.",
+        "aoLerDeNovo": "Folga de Rui Prado. A resposta não foi gravada. Pode responder de novo.",
+        "saiDaLista": false
+      },
+      {
+        "gravacoes": 1,
+        "fase": "nao",
+        "aviso": "Folga de Rui Prado. O seu papel não alcança isso. Nada foi alterado.",
+        "aoLerDeNovo": null,
+        "saiDaLista": false
+      },
+      {
+        "gravacoes": 1,
+        "fase": null,
+        "aviso": "Enquete respondida: Na sede.",
+        "aoLerDeNovo": null,
+        "saiDaLista": true
+      },
+      {
+        "gravacoes": 0,
+        "fase": "nao",
+        "aviso": "Onde vai ser? Você já respondeu esta enquete no Tenancy web. Nada foi enviado.",
+        "aoLerDeNovo": null,
+        "saiDaLista": false
+      },
+      {
+        "gravacoes": 0,
+        "fase": "nao",
+        "aviso": "Onde vai ser? A enquete já fechou. Nada foi enviado.",
+        "aoLerDeNovo": null,
+        "saiDaLista": false
+      },
+      {
+        "gravacoes": 1,
+        "fase": null,
+        "aviso": "Entrega aceita: Página de contato.",
+        "aoLerDeNovo": null,
+        "saiDaLista": true
+      },
+      {
+        "gravacoes": 0,
+        "fase": "nao",
+        "aviso": "Página de contato. O cartão não está mais na Review. Nada foi enviado.",
+        "aoLerDeNovo": null,
+        "saiDaLista": false
+      },
+      {
+        "gravacoes": 0,
+        "fase": "nao",
+        "aviso": "Página de contato. A entrega mudou depois que você viu. Nada foi enviado.",
+        "aoLerDeNovo": null,
+        "saiDaLista": false
+      },
+      {
+        "gravacoes": 1,
+        "fase": "nao",
+        "aviso": "Página de contato. Recusado pelo Tenancy. Nada foi alterado.",
+        "aoLerDeNovo": null,
+        "saiDaLista": false
+      }
+    ]
+  },
+  "mac": "pendente: o Mac ainda não responde do Agora nem lê os casos CP-AGO"
+}
