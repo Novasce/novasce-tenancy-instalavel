@@ -138,7 +138,7 @@ try {
   await escrever("[aria-label=modelo]", "sonnet");
   await escrever("[aria-label='esforço']", "máximo");
   await pedir("Troca o nome no contrato", "Você marcou Contratos");
-  passa("o que a pessoa fixou fica", (await folha()) === "Claude|sonnet|máximo" && (await regiao("sugestao-vale")) === "Vale o que você escolheu embaixo.", await folha());
+  passa("o que a pessoa fixou fica", (await folha()) === "Claude|sonnet|máximo" && (await regiao("sugestao-vale")) === "Vale o que você escolheu.", await folha());
   await foto("4-fixada");
   await clicar("Abrir");
   await ate("abrir, mesmo na mesma pasta", async () => {

@@ -137,7 +137,7 @@ describe("o que a pessoa fixa vence", () => {
     await mudarEsforco("máximo");
     for (const pedido of ["Troca a cor do botão", "Troca o nome no contrato", "Faz um app de caderno", "Apague o banco de dados"]) {
       await escrever(pedido);
-      expect([pedido, folha(), regiao("sugestao-vale")]).toEqual([pedido, ["Claude", "opus", "máximo"], "Vale o que você escolheu embaixo."]);
+      expect([pedido, folha(), regiao("sugestao-vale")]).toEqual([pedido, ["Claude", "opus", "máximo"], "Vale o que você escolheu."]);
     }
     await m!.clicar("Abrir");
     expect(mao.ensaio.terminais().at(-1)!.pedido.args[2]).toBe("exec claude --model opus --effort max");
@@ -149,7 +149,7 @@ describe("o que a pessoa fixa vence", () => {
     await m!.clicar("Usar a sugestão");
     await m!.clicar("ChatGPT");
     await escrever("Troca a cor do título");
-    expect([folha(), regiao("sugestao-vale")]).toEqual([["ChatGPT", "", "baixo"], "Vale o que você escolheu embaixo."]);
+    expect([folha(), regiao("sugestao-vale")]).toEqual([["ChatGPT", "", "baixo"], "Vale o que você escolheu."]);
   });
 
   it("o assunto marcado nos Ajustes vai no mais forte, também com o limite quase cheio", async () => {

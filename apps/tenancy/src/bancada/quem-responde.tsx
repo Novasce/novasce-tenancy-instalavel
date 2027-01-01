@@ -99,7 +99,7 @@ export function QuemResponde(
           </p>
         </div>
         <div className="sugestao-pe">
-          <span data-regiao="sugestao-vale">{!s ? "" : igual ? "É assim que vai abrir." : fixou ? "Vale o que você escolheu embaixo." : "Nada muda sem o seu toque."}</span>
+          <span data-regiao="sugestao-vale">{!s ? "" : igual ? "É assim que vai abrir." : fixou ? "Vale o que você escolheu." : "Nada muda sem o seu toque."}</span>
           <button type="button" className="secundario" data-regiao="usar-a-sugestao" disabled={!s || igual} onClick={() => s && p.usar(s)}>
             Usar a sugestão
           </button>
