@@ -129,6 +129,11 @@
   grid-column: 1 / -1;
 }
 
+/* As regras também, com vizinhas na aba: em meia coluna o nome quebra por cima da linha de baixo e cobre o Revogar. */
+.ajustes.cara .aj-corpo > .regras {
+  grid-column: 1 / -1;
+}
+
 .ajustes.cara .grupo {
   gap: 12px;
   max-width: none;

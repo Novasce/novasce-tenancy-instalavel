@@ -44,7 +44,7 @@ Todo ajuste que o app tem, onde estava e onde fica. Nenhum muda de nome, de valo
 
 ## Como se prova
 
-`scripts/linux/ajustes-app.mjs` faz o caminho no app de verdade: cada parte na aba da tabela, os controles da página antiga todos presentes, as escolhas iguais antes e depois, a ajuda de cada tela e a volta à página única.
+`scripts/linux/ajustes-app.mjs` faz o caminho no app de verdade: cada parte na aba da tabela, os controles da página antiga todos presentes, as escolhas iguais antes e depois, a ajuda de cada tela e a volta à página única. Nas regras de O que faz sem perguntar, mede em 1024, 1264 e 1600 que nenhum texto fica por cima de outro e que o clique em cada Revogar pega o da sua regra.
 
 ![A aba Sessões](ajustes/sessoes.png)
 

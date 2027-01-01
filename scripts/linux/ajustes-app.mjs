@@ -18,7 +18,9 @@ const casa = mkdtempSync(join(tmpdir(), "casa da Lia "));
 mkdirSync(fotos, { recursive: true });
 for (const p of ["_meta", ".claude"]) mkdirSync(join(casa, "Brain", p), { recursive: true });
 writeFileSync(join(casa, "Brain/_meta/grupos.md"), "# Grupos\n\n## Oficina\ncor: food\nrepos: oficina\n\n## Cadernos\ncor: #2A5BD7\n");
-writeFileSync(join(casa, "Brain/.claude/settings.local.json"), '{"permissions":{"allow":["Bash(npm test)","Bash(git status)"]}}\n');
+/** Regras como a pessoa as tem, de mais de uma palavra: é com elas que o nome quebra de linha quando falta largura. */
+const REGRAS = ["Bash(npm test)", "Bash(git status --short)", "Bash(git push origin HEAD)", "WebFetch(domain:docs.exemplo.invalid)", "Bash(npm run build --workspaces)", "Bash(git log --oneline -20)"];
+writeFileSync(join(casa, "Brain/.claude/settings.local.json"), `${JSON.stringify({ permissions: { allow: REGRAS } })}\n`);
 
 const parte = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
 const chave = `${parte({ alg: "none" })}.${parte({ sub: "p-lia", exp: Math.floor(Date.now() / 1000) + 3600 })}.prova`;
@@ -101,10 +103,40 @@ const aba = async (nome) => {
 };
 const sobra = () => js(`const p = document.querySelector("[data-pagina=ajustes]"); return p.scrollWidth - p.clientWidth;`);
 
+/** A largura do nome, e as regras com texto por cima do texto de outra, ou do vizinho na mesma linha. */
+const regrasNaTela = () =>
+  js(`
+    const textos = [...document.querySelectorAll(".linha-de-regra")].flatMap((linha, n) =>
+      [...linha.children].flatMap((e) => {
+        const r = document.createRange();
+        r.selectNodeContents(e);
+        return [...r.getClientRects()].map((c) => ({ n, e, c }));
+      }));
+    const sobrepostas = new Set();
+    for (const a of textos)
+      for (const b of textos)
+        if (a.e !== b.e && Math.min(a.c.right, b.c.right) - Math.max(a.c.left, b.c.left) > 1 && Math.min(a.c.bottom, b.c.bottom) - Math.max(a.c.top, b.c.top) > 1) sobrepostas.add(a.n);
+    const nomes = [...document.querySelectorAll(".linha-de-regra code")];
+    return { linhas: nomes.length, nome: Math.round(Math.min(...nomes.map((c) => c.getBoundingClientRect().width))), sobrepostas: sobrepostas.size };
+  `);
+/** Clica de verdade no meio de cada Revogar e devolve os que pegaram outro. O clique é anotado e não segue: nada se revoga aqui. */
+async function revogarErrado() {
+  await js(`window.pegou = (e) => { window.pego = e.target.closest("button")?.getAttribute("aria-label") ?? "nada"; e.stopImmediatePropagation(); e.preventDefault(); }; addEventListener("click", window.pegou, true);`);
+  const errados = [];
+  for (const regra of REGRAS) {
+    const meio = await js(`window.pego = null; const b = [...document.querySelectorAll(".linha-de-regra button")].find((x) => x.getAttribute("aria-label") === arguments[0]); b.scrollIntoView({ block: "center" }); const r = b.getBoundingClientRect(); return { x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) };`, `Revogar ${regra}`);
+    await http("POST", `/session/${s}/actions`, { actions: [{ type: "pointer", id: "mouse", parameters: { pointerType: "mouse" }, actions: [{ type: "pointerMove", duration: 0, origin: "viewport", ...meio }, { type: "pointerDown", button: 0 }, { type: "pointerUp", button: 0 }] }] });
+    const pego = await ate(`o clique em Revogar ${regra}`, () => js(`return window.pego;`), 3000);
+    if (pego !== `Revogar ${regra}`) errados.push(`${regra} pegou ${pego}`);
+  }
+  await js(`removeEventListener("click", window.pegou, true);`);
+  return errados;
+}
+
 /** O que cada aba mostra, pelo título de cada parte: a tabela de docs/ajustes.md. */
 const ABAS = {
   "Sessões": ["Sessões", "Grupos de sessões"],
-  "A sua IA": ["Quem responde", "O que faz sem perguntar: 2", "A sessão ajudante", "A sessão que caiu"],
+  "A sua IA": ["Quem responde", `O que faz sem perguntar: ${REGRAS.length}`, "A sessão ajudante", "A sessão que caiu"],
   Geral: ["Aparência", "Cores das ferramentas"],
   "Ligações": ["Contas do Claude"],
   Conta: ["Sua conta", "Versão"],
@@ -164,6 +196,23 @@ try {
     await http("POST", `/session/${s}/window/rect`, { width: 1264, height: 728 });
     await ate("a janela de volta", () => js(`return innerWidth > 1100;`));
   }
+  // As regras dividem a aba com outras partes: o nome precisa caber, e cada Revogar ser o da sua linha.
+  // Revogar grava na hora e não tem Desfazer.
+  await aba("A sua IA");
+  for (const [width, height] of [[1024, 728], [1264, 728], [1600, 1000]]) {
+    await http("POST", `/session/${s}/window/rect`, { width, height });
+    await ate(`a janela de ${width}`, () => js(`return innerWidth === arguments[0];`, width));
+    await espera(250);
+    const m = await regrasNaTela();
+    passa(`em ${width}, nenhuma regra com texto por cima de outra`, m.linhas === REGRAS.length && m.sobrepostas === 0, `${m.sobrepostas} de ${m.linhas}, nome com ${m.nome} px`);
+    const errados = await revogarErrado();
+    passa(`em ${width}, o clique em cada Revogar pega o da sua regra`, !errados.length, errados.join("; ") || `${REGRAS.length} de ${REGRAS.length}`);
+    await js(`document.querySelector(".regras").scrollIntoView({ block: "start" });`);
+    await foto(`8-regras-${width}`);
+  }
+  passa("nenhuma regra saiu do arquivo", JSON.stringify(JSON.parse(readFileSync(join(casa, "Brain/.claude/settings.local.json"), "utf8")).permissions.allow) === JSON.stringify(REGRAS));
+  await http("POST", `/session/${s}/window/rect`, { width: 1264, height: 728 });
+  await ate("a janela de volta", () => js(`return innerWidth === 1264;`));
   const faltam = antigos.filter((x) => !vistos.includes(x));
   passa("todo controle da página antiga está em alguma aba", !faltam.length, faltam.join(", ") || `${antigos.length} de ${antigos.length}`);
   passa("andar pelas abas não mudou escolha nenhuma", JSON.stringify({ ...JSON.parse(await escolhas()), caraNova: false }) === JSON.stringify(antes));
