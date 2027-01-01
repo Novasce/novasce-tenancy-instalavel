@@ -229,6 +229,27 @@ describe("a sessão que caiu", () => {
     expect(marcas()).toEqual([undefined, undefined, undefined, undefined]);
   });
 
+  it("a que a pessoa mandou encerrar e não saiu nem à força não volta sozinha depois de o app cair", async () => {
+    const c = await cena({ escolhas: continua(ATELIE) });
+    await act(async () => void (await c.bancada.abrir({ programa: "claude", pasta: `${ATELIE}/repos/site`, nome: "Vitrine" })));
+    const s = c.bancada.sessoes()[0];
+    const processo = c.mao.ensaio.processos.find((p) => p.pid === s.terminal!.pid)!;
+    processo.imortal = true;
+    await act(async () => void (await c.bancada.encerrar([s.id])));
+    c.bancada.carimbar();
+    expect([s.terminal !== null, s.pendencia?.tipo, c.disco.linhas[0].aberta]).toEqual([true, "nao-saiu", undefined]);
+    // "ficar" só fecha a faixa: quem mandou encerrar não pediu a sessão de volta.
+    await act(async () => c.bancada.ficar(s.id));
+    expect(c.disco.linhas[0].aberta).toBeUndefined();
+    const noDisco = c.disco.linhas;
+    m!.desmontar();
+    const depois = await cena({ banco: noDisco, escolhas: continua(ATELIE) });
+    expect([args(depois), espera(depois)]).toEqual([[], [[false, "retomar"]]]);
+    // Reaberta pela pessoa, volta a contar como qualquer outra.
+    await act(async () => void (await depois.bancada.reabrir(s.id)));
+    expect(depois.disco.linhas[0].aberta).toBe(true);
+  });
+
   it("com a cara nova desligada o banco grava a linha de sempre, e desligar tira a marca", async () => {
     const c = await cena({ escolhas: { caraNova: false } });
     await act(async () => void (await c.bancada.abrir({ programa: "claude", pasta: ATELIE, nome: "A" })));
