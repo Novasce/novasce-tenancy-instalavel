@@ -1,6 +1,6 @@
 // A sessão que caiu volta sozinha, se a pessoa escolheu isso para o cérebro dela. Cair é
 // o app, o computador ou a mão pararem com a sessão aberta; a que a pessoa encerrou, e a
-// que fechou junto com o app, não caíram. Volta a conversa, e nada se escreve na CLI.
+// que fechou junto com o app, não caíram. Volta a última conversa da pasta, e nada se escreve na CLI.
 import type { Bancada, SessaoDaBancada } from "./bancada";
 import { divideAConversa, opcoesDeRetomar } from "./guardas";
 
@@ -29,7 +29,8 @@ export async function voltarAsQueCairam(bancada: Bancada, o: { continua(s: Sessa
   return voltaram;
 }
 
+/** A CLI reabre a última conversa da pasta, e quem usou a mesma IA ali por fora do app deixou outra: o recado diz isso. */
 export function fraseDasQueVoltaram(nomes: string[]): string {
-  if (nomes.length === 1) return `${nomes[0]} tinha caído e voltou sozinha, na mesma conversa.`;
-  return `${nomes.length} sessões tinham caído e voltaram sozinhas, cada uma na mesma conversa.`;
+  if (nomes.length === 1) return `${nomes[0]} tinha caído e voltou sozinha, na última conversa da pasta dela. Confira se é a mesma.`;
+  return `${nomes.length} sessões tinham caído e voltaram sozinhas, cada uma na última conversa da pasta dela. Confira se são as mesmas.`;
 }

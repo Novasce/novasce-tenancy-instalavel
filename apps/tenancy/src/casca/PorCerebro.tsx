@@ -66,7 +66,7 @@ export function SecaoPorCerebro(p: Da) {
         <p className="explica">Ela cai quando o Tenancy ou o computador param com a sessão aberta. A conversa fica guardada. A que você encerrou não volta sozinha.</p>
         <ul className="lista-de-cerebros">
           {cerebros.map((c, i) => (
-            <Linha key={c.raiz} regiao={`caiu-${i}`} nome={c.nome} diz={de(c).caiu === "continua" ? "Ao abrir o Tenancy, a conversa volta onde estava. O próximo pedido é seu." : "Ao abrir o Tenancy, ela espera o seu clique para continuar."}>
+            <Linha key={c.raiz} regiao={`caiu-${i}`} nome={c.nome} diz={de(c).caiu === "continua" ? "Ao abrir o Tenancy, volta a última conversa da pasta. O próximo pedido é seu." : "Ao abrir o Tenancy, ela espera o seu clique para continuar."}>
               <Escolha {...p} cerebro={c} campo="caiu" rotulo="A sessão que caiu" opcoes={[["espera", "Com o meu clique"], ["continua", "Sozinha"]]} />
             </Linha>
           ))}

@@ -156,18 +156,18 @@ describe("a sessão que caiu", () => {
   const continua = (...raizes: string[]): Partial<Escolhas> => ({ porCerebro: Object.fromEntries(raizes.map((r) => [r, { ajudante: "pergunta", caiu: "continua" }])) });
   const espera = (c: NaCena) => c.bancada.sessoes().map((s) => [s.terminal !== null, s.pendencia?.tipo]);
 
-  it("com a escolha do cérebro dela, volta na mesma conversa, sem nada escrito na CLI", async () => {
+  it("com a escolha do cérebro dela, volta na última conversa da pasta e diz isso, sem nada escrito na CLI", async () => {
     const c = await cena({ banco: [caida()], escolhas: continua(ATELIE) });
     expect(args(c)).toEqual(["exec claude --continue"]);
     expect(espera(c)).toEqual([[true, undefined]]);
-    expect(c.bancada.recadoAtual).toMatchObject({ texto: "Vitrine tinha caído e voltou sozinha, na mesma conversa.", erro: false });
+    expect(c.bancada.recadoAtual).toMatchObject({ texto: "Vitrine tinha caído e voltou sozinha, na última conversa da pasta dela. Confira se é a mesma.", erro: false });
     expect(c.mao.ensaio.escrito(c.bancada.sessoes()[0].terminal!.id)).toEqual([]);
   });
 
   it("o ChatGPT também, e a do Pessoal quando a pessoa escolheu para o Pessoal", async () => {
     const c = await cena({ banco: [caida({ programa: "codex" }), caida({ id: "s2", nome: "Ideias", pasta: BRAIN, ordem: 1 })], escolhas: continua(ATELIE, BRAIN) });
     expect(args(c)).toEqual(["exec codex resume --last", "exec claude --continue"]);
-    expect(c.bancada.recadoAtual?.texto).toBe("2 sessões tinham caído e voltaram sozinhas, cada uma na mesma conversa.");
+    expect(c.bancada.recadoAtual?.texto).toBe("2 sessões tinham caído e voltaram sozinhas, cada uma na última conversa da pasta dela. Confira se são as mesmas.");
   });
 
   const esperam: [string, Cena][] = [
