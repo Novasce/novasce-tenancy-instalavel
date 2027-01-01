@@ -1,0 +1,165 @@
+{
+  "id": "CP-ESC-02",
+  "contrato": "escolha",
+  "familia": "instalavel",
+  "regra": "O assunto que a pessoa marcou vai sempre no mais forte, antes de qualquer outra regra; o que ela não marcou, não",
+  "relogio": "2027-01-04T09:00:00-03:00",
+  "fuso": "America/Maceio",
+  "entrada": {
+    "ias": [
+      {
+        "quem": "claude",
+        "instalada": true,
+        "usado": null
+      },
+      {
+        "quem": "codex",
+        "instalada": true,
+        "usado": null
+      },
+      {
+        "quem": "agy",
+        "instalada": true,
+        "usado": null
+      }
+    ],
+    "pares": [
+      {
+        "pedido": "Troca o nome no contrato",
+        "sempreNoForte": [
+          "contratos"
+        ]
+      },
+      {
+        "pedido": "Troca o nome no contrato",
+        "sempreNoForte": []
+      },
+      {
+        "pedido": "Muda a CLÁUSULA três",
+        "sempreNoForte": [
+          "contratos"
+        ]
+      },
+      {
+        "pedido": "Arruma o preço da caneca",
+        "sempreNoForte": [
+          "dinheiro"
+        ]
+      },
+      {
+        "pedido": "Aumenta a caixa de texto",
+        "sempreNoForte": [
+          "dinheiro"
+        ]
+      },
+      {
+        "pedido": "Escreve a resposta para a cliente da oficina",
+        "sempreNoForte": [
+          "cliente"
+        ]
+      },
+      {
+        "pedido": "Corrige o título e põe no ar",
+        "sempreNoForte": [
+          "no-ar"
+        ]
+      },
+      {
+        "pedido": "Muda a cor da página pública",
+        "sempreNoForte": [
+          "no-ar"
+        ]
+      },
+      {
+        "pedido": "Resume o contrato e o pagamento",
+        "sempreNoForte": [
+          "dinheiro",
+          "contratos"
+        ]
+      },
+      {
+        "pedido": "Escreve a resposta para a cliente da oficina",
+        "sempreNoForte": [
+          "contratos",
+          "dinheiro",
+          "no-ar"
+        ]
+      }
+    ]
+  },
+  "esperado": {
+    "sugestoes": [
+      {
+        "quem": "claude",
+        "forca": "forte",
+        "modelo": "opus",
+        "esforco": "alto",
+        "porque": "Você marcou Contratos para ir sempre no mais forte."
+      },
+      {
+        "quem": "claude",
+        "forca": "leve",
+        "modelo": "haiku",
+        "esforco": "baixo",
+        "porque": "É uma mudança pequena, dita em poucas palavras."
+      },
+      {
+        "quem": "claude",
+        "forca": "forte",
+        "modelo": "opus",
+        "esforco": "alto",
+        "porque": "Você marcou Contratos para ir sempre no mais forte."
+      },
+      {
+        "quem": "claude",
+        "forca": "forte",
+        "modelo": "opus",
+        "esforco": "alto",
+        "porque": "Você marcou Dinheiro para ir sempre no mais forte."
+      },
+      {
+        "quem": "claude",
+        "forca": "leve",
+        "modelo": "haiku",
+        "esforco": "baixo",
+        "porque": "É uma mudança pequena, dita em poucas palavras."
+      },
+      {
+        "quem": "claude",
+        "forca": "forte",
+        "modelo": "opus",
+        "esforco": "alto",
+        "porque": "Você marcou Mensagem para cliente para ir sempre no mais forte."
+      },
+      {
+        "quem": "claude",
+        "forca": "forte",
+        "modelo": "opus",
+        "esforco": "alto",
+        "porque": "Você marcou O que vai ao ar para ir sempre no mais forte."
+      },
+      {
+        "quem": "claude",
+        "forca": "leve",
+        "modelo": "haiku",
+        "esforco": "baixo",
+        "porque": "É uma mudança pequena, dita em poucas palavras."
+      },
+      {
+        "quem": "claude",
+        "forca": "forte",
+        "modelo": "opus",
+        "esforco": "alto",
+        "porque": "Você marcou Contratos para ir sempre no mais forte."
+      },
+      {
+        "quem": "claude",
+        "forca": "medio",
+        "modelo": "sonnet",
+        "esforco": "médio",
+        "porque": "É um pedido comum, nem pequeno nem difícil."
+      }
+    ]
+  },
+  "mac": "fora"
+}

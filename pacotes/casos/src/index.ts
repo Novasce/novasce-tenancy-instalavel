@@ -71,6 +71,7 @@ export const FAMILIA_DO_CONTRATO: Record<string, Familia> = {
   atualizacao: "instalavel",
   novidades: "instalavel",
   mensagens: "instalavel",
+  escolha: "instalavel",
   dia: "arquivado",
   lote: "arquivado",
 };
@@ -106,6 +107,8 @@ export const CONTRATO_DO_PREFIXO: Record<string, string> = {
   "CP-GRP": "grupos",
   // As Conversas da empresa (P6).
   "CP-MSG": "mensagens",
+  // Quem responde a um pedido, na cara nova.
+  "CP-ESC": "escolha",
 };
 
 function tipo(valor: unknown): string {
