@@ -1,5 +1,7 @@
 /* Dentro da sessão, na cara nova. As cores e as letras saem do molde. O terminal guarda o
-   tamanho dele nas duas vistas: a das falas entra por cima, no mesmo lugar da grade. */
+   tamanho dele nas duas vistas: a das falas entra por cima, no mesmo lugar da grade.
+   Toda regra parte de `.cara`: esta folha se carrega nas duas caras, e um nome solto
+   alcança a de hoje. O `:where` prende sem mudar a força da regra. */
 .janela[data-cara="nova"] .bancada.cara {
   grid-template-rows: 40px minmax(0, 1fr);
 }
@@ -20,7 +22,7 @@
   grid-template-rows: 88px auto minmax(0, 1fr);
 }
 
-.cabeca-de-dentro {
+:where(.cara) .cabeca-de-dentro {
   display: grid;
   grid-template-rows: 44px 36px;
   padding: 0 20px 8px;
@@ -28,7 +30,7 @@
   min-width: 0;
 }
 
-.cabeca-de-dentro > div {
+:where(.cara) .cabeca-de-dentro > div {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -36,14 +38,14 @@
   white-space: nowrap;
 }
 
-.cabeca-de-dentro .nome {
+:where(.cara) .cabeca-de-dentro .nome {
   flex: 0 1 auto;
   min-width: 60px;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.cabeca-de-dentro .detalhe {
+:where(.cara) .cabeca-de-dentro .detalhe {
   flex: 1 1 0;
   min-width: 0;
   overflow: hidden;
@@ -53,7 +55,7 @@
 }
 
 .cara .sessao-da-frente .icone-texto,
-.folha-da-sessao .icone-texto {
+:where(.cara) .folha-da-sessao .icone-texto {
   height: var(--cn-botao);
   padding: 0 10px;
   border: 0;
@@ -63,12 +65,12 @@
 }
 
 .cara .sessao-da-frente .icone-texto:hover:not(:disabled),
-.folha-da-sessao .icone-texto:hover {
+:where(.cara) .folha-da-sessao .icone-texto:hover {
   background: var(--cn-passa);
 }
 
 /* O jeito: as duas escolhas lado a lado, e o nome do modo quando é outro. */
-.jeito {
+:where(.cara) .jeito {
   flex: 1 1 0;
   display: flex;
   align-items: center;
@@ -76,7 +78,7 @@
   min-width: 0;
 }
 
-.cabeca-de-dentro :is(.jeito button, .vista) {
+:where(.cara) .cabeca-de-dentro :is(.jeito button, .vista) {
   flex: none;
   height: var(--cn-botao);
   padding: 0 11px;
@@ -88,26 +90,26 @@
   transition: background var(--cn-troca) var(--cn-suave);
 }
 
-.cabeca-de-dentro :is(.jeito button, .vista):hover:not(:disabled) {
+:where(.cara) .cabeca-de-dentro :is(.jeito button, .vista):hover:not(:disabled) {
   background: var(--cn-passa);
 }
 
-.cabeca-de-dentro .jeito button[aria-pressed="true"] {
+:where(.cara) .cabeca-de-dentro .jeito button[aria-pressed="true"] {
   background: var(--cn-verde-claro);
   color: var(--cn-verde);
   opacity: 1;
 }
 
-.cabeca-de-dentro .vista {
+:where(.cara) .cabeca-de-dentro .vista {
   box-shadow: inset 0 0 0 1px var(--cn-fio);
 }
 
-.cabeca-de-dentro .vista:is([aria-pressed="true"], [aria-expanded="true"]) {
+:where(.cara) .cabeca-de-dentro .vista:is([aria-pressed="true"], [aria-expanded="true"]) {
   background: var(--cn-verde-claro);
   color: var(--cn-verde);
 }
 
-.outro-jeito {
+:where(.cara) .outro-jeito {
   flex: 1 1 0;
   min-width: 0;
   padding-left: 6px;
@@ -118,7 +120,7 @@
 }
 
 /* O número tem o lugar dele guardado: chegar um item não empurra o botão ao lado. */
-.vista .quantas {
+:where(.cara) .vista .quantas {
   display: inline-block;
   min-width: 2ch;
   text-align: right;
@@ -132,7 +134,7 @@
 
 /* Só as falas. */
 .cara .paineis > .painel-do-terminal:first-child,
-.so-as-falas {
+:where(.cara) .so-as-falas {
   grid-area: 1 / 1;
 }
 
@@ -140,14 +142,14 @@
   visibility: hidden;
 }
 
-.so-as-falas {
+:where(.cara) .so-as-falas {
   display: grid;
   grid-template: minmax(0, 1fr) 44px / minmax(0, 1fr);
   min-width: 0;
   min-height: 0;
 }
 
-.rolo-das-falas {
+:where(.cara) .rolo-das-falas {
   overflow-y: auto;
   scrollbar-gutter: stable;
   padding: 8px 12px 20px 0;
@@ -155,21 +157,21 @@
   user-select: text;
 }
 
-.rolo-das-falas > * {
+:where(.cara) .rolo-das-falas > * {
   max-width: 720px;
 }
 
-.fala {
+.cara .so-as-falas .fala {
   margin: 0 0 14px;
 }
 
-.fala p {
+.cara .so-as-falas .fala p {
   margin: 0 0 8px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
-.fala.da-pessoa {
+.cara .so-as-falas .fala.da-pessoa {
   width: fit-content;
   margin-top: 18px;
   padding: 9px 14px 1px;
@@ -177,24 +179,24 @@
   background: var(--cn-passa);
 }
 
-.rolo-das-falas pre {
+:where(.cara) .rolo-das-falas pre {
   margin: 0 0 14px;
   overflow-x: auto;
   font: 400 var(--cn-tela);
   color: var(--cn-chumbo);
 }
 
-.rolo-das-falas pre[data-trecho="pedido"] {
+:where(.cara) .rolo-das-falas pre[data-trecho="pedido"] {
   padding: 12px 14px;
   border-radius: var(--cn-raio);
   box-shadow: inset 0 0 0 1px var(--cn-verde);
 }
 
-.recolhido {
+:where(.cara) .recolhido {
   margin-bottom: 10px;
 }
 
-.recolhido button {
+:where(.cara) .recolhido button {
   display: inline-flex;
   align-items: center;
   gap: 9px;
@@ -207,11 +209,11 @@
   color: var(--cn-fraco);
 }
 
-.recolhido button:hover {
+:where(.cara) .recolhido button:hover {
   color: var(--cn-verde);
 }
 
-.recolhido svg {
+:where(.cara) .recolhido svg {
   flex: none;
   width: 14px;
   height: 14px;
@@ -221,25 +223,25 @@
   transition: rotate var(--cn-troca) var(--cn-suave);
 }
 
-.recolhido button[aria-expanded="true"] svg {
+:where(.cara) .recolhido button[aria-expanded="true"] svg {
   rotate: 180deg;
 }
 
-.recolhido pre {
+:where(.cara) .recolhido pre {
   margin: 4px 0 0;
   padding: 10px 14px;
   border-radius: var(--cn-raio-item);
   background: var(--cn-chao);
 }
 
-.pe-das-falas {
+:where(.cara) .pe-das-falas {
   display: flex;
   align-items: center;
   gap: 12px;
   border-top: 1px solid var(--cn-fio);
 }
 
-.pe-das-falas .explica {
+:where(.cara) .pe-das-falas .explica {
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -248,7 +250,7 @@
 }
 
 /* A folha Desta sessão: por cima do terminal, à direita, com a cabeça e Quem espera à vista. */
-.folha-da-sessao {
+:where(.cara) .folha-da-sessao {
   position: absolute;
   z-index: 3;
   top: 88px;
@@ -261,55 +263,55 @@
   background: var(--cn-branco);
 }
 
-.folha-da-sessao > header {
+:where(.cara) .folha-da-sessao > header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 0 12px 0 22px;
 }
 
-.folha-da-sessao h2 {
+:where(.cara) .folha-da-sessao h2 {
   margin: 0;
   font: 400 var(--cn-texto) var(--cn-letra);
 }
 
-.corpo-da-folha {
+:where(.cara) .corpo-da-folha {
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-gutter: stable;
   padding: 0 22px 22px;
 }
 
-.folha-da-sessao .campo-do-nome {
+:where(.cara) .folha-da-sessao .campo-do-nome {
   display: grid;
   height: auto;
   gap: 5px;
 }
 
-.folha-da-sessao small {
+:where(.cara) .folha-da-sessao small {
   display: block;
   font: 400 var(--cn-apoio) var(--cn-letra);
   color: var(--cn-fraco);
 }
 
-.campo-do-nome .campo {
+:where(.cara) .campo-do-nome .campo {
   height: 40px;
   border-color: var(--cn-fio);
 }
 
-.grupo-da-folha h3 {
+:where(.cara) .grupo-da-folha h3 {
   margin: 22px 0 0;
   font: 400 var(--cn-apoio) var(--cn-letra);
   color: var(--cn-fraco);
 }
 
-.grupo-da-folha ul {
+:where(.cara) .grupo-da-folha ul {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.grupo-da-folha li {
+:where(.cara) .grupo-da-folha li {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -317,7 +319,7 @@
   border-bottom: 1px solid var(--cn-fio);
 }
 
-.grupo-da-folha .que {
+:where(.cara) .grupo-da-folha .que {
   flex: 1;
   min-width: 0;
 }
@@ -334,24 +336,24 @@
   color: var(--cn-fraco);
 }
 
-.corpo-da-folha > .explica {
+:where(.cara) .corpo-da-folha > .explica {
   margin: 18px 0 0;
 }
 
-.copiar-a-ultima {
+:where(.cara) .copiar-a-ultima {
   margin-top: 12px;
 }
 
 @media (max-width: 1100px) {
-  .cabeca-de-dentro {
+  :where(.cara) .cabeca-de-dentro {
     padding: 0 12px 8px;
   }
 
-  .cabeca-de-dentro > div {
+  :where(.cara) .cabeca-de-dentro > div {
     gap: 4px;
   }
 
-  .cabeca-de-dentro :is(.jeito button, .vista) {
+  :where(.cara) .cabeca-de-dentro :is(.jeito button, .vista) {
     padding: 0 9px;
   }
 

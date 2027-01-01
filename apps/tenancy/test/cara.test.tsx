@@ -435,6 +435,17 @@ describe("o molde", () => {
       expect(seletores.flatMap((x) => x.split(/,(?![^(]*\))/)).filter((x) => !/\.cn-/.test(x))).toEqual([]);
     }
   });
+  it("nenhuma folha da cara nova alcança a de hoje: todo seletor diz de qual cara é", () => {
+    const folhas = import.meta.glob("../src/cara/*.css", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+    expect(Object.keys(folhas).sort()).toEqual(["agora", "janela", "molde", "pagina", "sessao"].map((x) => `../src/cara/${x}.css`));
+    const soltos = Object.entries(folhas).flatMap(([nome, texto]) => {
+      const limpo = texto.replace(/\/\*[\s\S]*?\*\//g, "");
+      expect([nome, limpo.length > 500]).toEqual([nome, true]);
+      const seletores = [...limpo.matchAll(/([^{};]+)\{/g)].map((x) => x[1].trim()).filter((x) => !/^(@|from$|to$|\d+%)/.test(x));
+      return seletores.flatMap((x) => x.split(/,(?![^(]*\))/)).map((x) => `${nome.replace("../src/cara/", "")}: ${x.trim()}`).filter((x) => !/\.cn-|\.cara\b|\[data-cara="nova"\]/.test(x));
+    });
+    expect(soltos).toEqual([]);
+  });
   it("as quatro cores são as da marca, e as letras vêm do pacote com a licença ao lado", () => {
     expect(["branco", "preto", "chumbo", "verde"].map(cor)).toEqual(["#ffffff", "#060808", "#3a4245", "#00666c"]);
     const letras = Object.keys(import.meta.glob("../public/letras/*", { query: "?url" })).map((x) => x.replace("../public", ""));
