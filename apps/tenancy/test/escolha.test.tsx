@@ -84,7 +84,7 @@ describe("nasce desligada", () => {
   });
 
   it("nenhuma regra de estilo escapa da cara nova", () => {
-    const regras = Array.from(css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{/g), (r) => r[1].trim());
+    const regras = Array.from(css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{/g), (r) => r[1].trim()).filter((r) => !r.startsWith("@"));
     expect(regras.length).toBeGreaterThan(5);
     expect(regras.filter((r) => !r.startsWith('.janela[data-cara="nova"] '))).toEqual([]);
   });

@@ -46,3 +46,30 @@
   height: 30px;
   font-size: 12px;
 }
+
+.janela[data-cara="nova"] .sugestao-pe span {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  line-height: 30px;
+}
+
+/* Na janela larga o pedido fica ao lado dos campos, e o botão Abrir não desce. */
+@media (min-width: 1101px) {
+  .janela[data-cara="nova"] .folha:has(.quem-responde) {
+    position: relative;
+    width: 920px;
+    padding-right: 474px;
+  }
+
+  .janela[data-cara="nova"] .folha .quem-responde {
+    position: absolute;
+    top: 22px;
+    right: 22px;
+    width: 420px;
+  }
+
+  .janela[data-cara="nova"] .folha .quem-responde textarea {
+    height: 214px;
+  }
+}

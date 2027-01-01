@@ -203,6 +203,9 @@ async function rodarNumaCara(o: OpcoesDeUmaCara): Promise<MedidaDeUmaCara> {
     await medir(conteudo, "quem responde: um assunto marcado", escrever("Troca o nome no contrato", "Você marcou Contratos"));
     await medir(conteudo, "quem responde: usar a sugestão", apertar("Usar a sugestão"));
     await medir(conteudo, "quem responde: a pessoa troca", apertar("ChatGPT"));
+    // Na janela estreita o botão está abaixo da dobra: o foco rolaria a página até ele, como em qualquer campo.
+    botao(app.raiz, "Usar a sugestão")?.scrollIntoView?.({ block: "nearest" });
+    await esperar();
     await medir(conteudo, "quem responde: foco no botão", () => botao(app.raiz, "Usar a sugestão")?.focus());
     await medir(conteudo, "quem responde: sem pedido", escrever("", "Escreva o pedido"));
     apertar("Ajustes")();
