@@ -17,6 +17,6 @@ Todo ajuste que o app tem, onde estava e onde fica. Nenhum muda de nome, de valo
 | Contas do Claude: criar e tirar | Ajustes, Contas do Claude | aba **Ligações** | 2 |
 | Versão: Novidades, Procurar agora, baixar, trocar | Ajustes, Versão | aba **Conta** | 2 |
 | Entrar, sair, atualizar e o que você alcança | página da conta, no pé do menu | no mesmo lugar, e a aba **Conta** leva até ela | 1 |
-| Cobrar depois de quantos dias úteis | Envios | no mesmo lugar | 1 |
-| Linha escolhida | Agora, Quadro e Mensagens | no mesmo lugar | 1 |
+| Cobrar depois de quantos dias úteis | Envios, Aguardando | no mesmo lugar | 2 |
+| Linha escolhida | Agora e Quadro | no mesmo lugar | 1 |
 | Grupo recolhido na lista | a lista de sessões, no menu | no mesmo lugar | 1 |

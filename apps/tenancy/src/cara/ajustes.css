@@ -1,0 +1,203 @@
+/* Os Ajustes em cinco abas e a ajuda de cada tela. Tudo parte de .cara, que só existe com
+   a cara nova ligada. */
+.cn-faixa.cara {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.cn-faixa.cara .cn-ajuda {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--cn-fraco);
+  transition: box-shadow var(--cn-troca) var(--cn-suave);
+}
+
+.cn-faixa.cara .cn-ajuda:is(:hover, [aria-expanded="true"]) {
+  color: var(--cn-verde);
+  box-shadow: inset 0 0 0 1px var(--cn-verde);
+}
+
+.cn-faixa.cara .cn-ajuda svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.cara .cn-folha-da-ajuda {
+  position: absolute;
+  z-index: 30;
+  top: var(--cn-faixa);
+  right: var(--cn-folga);
+  width: min(380px, calc(100% - var(--cn-menu) - 2 * var(--cn-folga)));
+  padding: 14px 18px 20px;
+  border: 1px solid var(--cn-fio-forte);
+  border-radius: var(--cn-raio);
+  background: var(--cn-branco);
+}
+
+.cara .cn-folha-da-ajuda header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.cara .cn-folha-da-ajuda h2,
+.cara .cn-folha-da-ajuda p {
+  margin: 0;
+  font: 400 var(--cn-texto) var(--cn-letra);
+}
+
+.cara .cn-folha-da-ajuda p {
+  color: var(--cn-chumbo);
+}
+
+.ajustes.cara {
+  padding: 26px 24px 72px;
+}
+
+.ajustes.cara > :is(h1, .aj-abas, .aj-corpo) {
+  max-width: var(--cn-miolo);
+  margin-inline: auto;
+}
+
+.ajustes.cara h1 {
+  margin-block: 0 14px;
+  font: 400 var(--cn-titulo) var(--cn-letra);
+  letter-spacing: -0.035em;
+}
+
+.ajustes.cara .aj-abas {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 20px;
+}
+
+.ajustes.cara .chip {
+  height: var(--cn-botao);
+  padding: 0 13px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--cn-branco);
+  color: var(--cn-chumbo);
+  box-shadow: inset 0 0 0 1px var(--cn-fio);
+  font: 400 var(--cn-texto) var(--cn-letra);
+  white-space: nowrap;
+  transition: box-shadow var(--cn-troca) var(--cn-suave);
+}
+
+.ajustes.cara .chip:hover:not(:disabled) {
+  box-shadow: inset 0 0 0 1px var(--cn-verde);
+}
+
+.ajustes.cara .chip.ativo {
+  background: var(--cn-verde-claro);
+  color: var(--cn-verde);
+  box-shadow: inset 0 0 0 1px var(--cn-verde);
+}
+
+.ajustes.cara .aj-corpo {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 34px 48px;
+}
+
+.ajustes.cara .aj-corpo[hidden] {
+  display: none;
+}
+
+/* Uma seção sozinha na aba usa a largura toda: as linhas de regra e de conta pedem espaço. */
+.ajustes.cara .aj-corpo > :only-child {
+  grid-column: 1 / -1;
+}
+
+.ajustes.cara .grupo {
+  gap: 12px;
+  max-width: none;
+  padding: 0;
+  border: 0;
+}
+
+.ajustes.cara .grupo h2 {
+  margin: 0;
+  padding-bottom: 9px;
+  border-bottom: 1px solid var(--cn-fio);
+  font: 400 var(--cn-texto) var(--cn-letra);
+}
+
+.ajustes.cara .grupo h3 {
+  margin: 10px 0 0;
+  font: 400 var(--cn-texto) var(--cn-letra);
+}
+
+.ajustes.cara .explica {
+  font: 400 var(--cn-apoio) var(--cn-letra);
+}
+
+.ajustes.cara :is(.interruptor, .campo) {
+  height: var(--cn-botao);
+}
+
+.ajustes.cara .lista-de-grupos button {
+  height: 32px;
+}
+
+.ajustes.cara :is(.linha-de-conta, .linha-de-regra) {
+  height: 32px;
+}
+
+.ajustes.cara .editor-de-grupo {
+  grid-template-columns: 74px minmax(0, 1fr) 108px;
+}
+
+.ajustes.cara :is(.aviso-dos-grupos, .aviso-dos-grupos .link) {
+  line-height: 20px;
+}
+
+.ajustes.cara .aviso-dos-grupos {
+  height: 40px;
+}
+
+.ajustes.cara .aviso-dos-grupos .link {
+  height: 20px;
+}
+
+.ajustes.cara .aj-passos {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 20px;
+  font: 400 var(--cn-apoio) var(--cn-letra);
+  color: var(--cn-chumbo);
+}
+
+/* O que troca de texto tem a altura da letra daqui: aparecer não empurra nada. */
+.ajustes.cara .aviso-reservado {
+  min-height: 136px;
+}
+
+.ajustes.cara .versao-textos {
+  height: 66px;
+}
+
+.ajustes.cara .versao-botoes {
+  height: var(--cn-botao);
+}
+
+@media (max-width: 1100px) {
+  .ajustes.cara .aj-corpo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

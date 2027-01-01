@@ -28,7 +28,8 @@ import { LER_A_CADA_MS } from "./bancada/tela";
 import { criarTerminalXterm, type CriarTerminal } from "./bancada/terminal";
 import { prepararLetras } from "./cara/letras";
 import { Menu, NOME_DA_PAGINA } from "./cara/Menu";
-import { Ajustes } from "./casca/Ajustes";
+import { Ajuda } from "./cara/Ajuda";
+import { Ajustes, type Aba } from "./casca/Ajustes";
 import { useTemaSaindo } from "./casca/TemaDasFerramentas";
 import { enderecoDosAgentes, estadoPelaUrl, type EstadoDosAgentes } from "./agentes/agentes";
 import { PaginaDosAgentes } from "./agentes/pagina";
@@ -39,6 +40,7 @@ import { PaginaDoQuadro, type LugarNoQuadro } from "./quadro/pagina";
 import { PaginaDoRelatorio } from "./relatorio/pagina";
 import { FaixaDaVersao, FaixaDeAtualizar, impactoDaAtualizacao, mesmoImpacto, type Impacto } from "./casca/atualizar";
 import { EstadoDaTela } from "./casca/estado";
+import { ContaNosAjustes } from "./conta/nos-ajustes";
 import { FaixaDaSessaoVencida, PaginaDaConta } from "./conta/pagina";
 import { rotuloDaConta, useConta } from "./conta/usar";
 import { Lateral, type Pagina } from "./casca/Lateral";
@@ -85,6 +87,7 @@ export function App(p: {
   const [vencidaDepois, setVencidaDepois] = useState(false);
   const [escolhas, setEscolhas] = useState<Escolhas>(() => p.preferencias.ler());
   const [pagina, setPagina] = useState<Pagina>("agora");
+  const [aba, setAba] = useState<Aba>("sessoes");
   const [ativa, setAtiva] = useState<string | null>(null);
   // A cara nova só existe clara; o tema escolhido fica guardado e volta com a cara de hoje.
   const nova = escolhas.caraNova;
@@ -387,9 +390,15 @@ export function App(p: {
   const sessoesVisiveis = escolhas.modoAvancado;
   const atual: Pagina = !sessoesVisiveis && !["agora", "quadro", "mensagens", "agentes", "notas", "ajustes", "novidades", "conta"].includes(pagina) ? "agora" : pagina;
 
+  // Pelo menu, os Ajustes abrem na primeira aba; a volta das Novidades cai na aba de onde se saiu.
+  const abrirAjustes = (em: Aba = "sessoes") => {
+    setAba(em);
+    setPagina("ajustes");
+  };
+
   const daLateral = {
     pagina: atual,
-    ir: setPagina,
+    ir: (para: Pagina) => (para === "ajustes" ? abrirAjustes() : setPagina(para)),
     modoAvancado: escolhas.modoAvancado,
     bancada,
     conta: rotuloDaConta(daConta),
@@ -402,7 +411,7 @@ export function App(p: {
         ir={irPara}
         recolhidos={escolhas.gruposRecolhidos}
         recolher={(gruposRecolhidos) => mudar({ ...escolhas, gruposRecolhidos })}
-        abrirAjustes={() => setPagina("ajustes")}
+        abrirAjustes={() => abrirAjustes()}
       />
     ),
   };
@@ -411,9 +420,23 @@ export function App(p: {
   return (
     <div className="janela" data-cara={nova ? "nova" : undefined}>
       {nova ? <Menu {...daLateral} leitura={leitura} daConta={daConta} telas={telas} /> : <Lateral {...daLateral} espaco="Brain" />}
-      <main className={nova && (atual === "agora" || atual === "bancada") ? "conteudo clara" : "conteudo"}>
+      <main className={nova && (atual === "agora" || atual === "bancada" || atual === "ajustes") ? "conteudo clara" : "conteudo"}>
         {atual === "ajustes" ? (
-          <Ajustes escolhas={escolhas} mudar={mudar} bancada={bancada} grupos={grupos} versao={<BlocoDaVersao atualizacao={atualizacao} novidades={() => setPagina("novidades")} />} regras={escolhas.modoAvancado ? <RegrasSempre bancada={bancada} /> : null} />
+          <Ajustes
+            escolhas={escolhas}
+            mudar={(e) => {
+              // Quem liga a cara nova continua diante do interruptor que acabou de ligar.
+              if (e.caraNova && !escolhas.caraNova) setAba("geral");
+              mudar(e);
+            }}
+            bancada={bancada}
+            grupos={grupos}
+            versao={<BlocoDaVersao atualizacao={atualizacao} novidades={() => setPagina("novidades")} />}
+            regras={escolhas.modoAvancado ? <RegrasSempre bancada={bancada} /> : null}
+            aba={nova ? aba : undefined}
+            irParaAba={setAba}
+            conta={<ContaNosAjustes e={daConta} abrir={() => setPagina("conta")} />}
+          />
         ) : atual === "novidades" ? (
           <PaginaDasNovidades conta={conta} sistema={p.mao.sistema} instalada={versao.instalada ?? ""} agora={bancada.agora()} entrar={() => setPagina("conta")} voltar={() => setPagina("ajustes")} />
         ) : atual === "conta" ? (
@@ -459,8 +482,9 @@ export function App(p: {
         )}
       </main>
       {nova ? (
-        <div className="cn-faixa cara" data-regiao="faixa" aria-hidden="true">
-          {NOME_DA_PAGINA[atual]}
+        <div className="cn-faixa cara" data-regiao="faixa">
+          <span aria-hidden="true">{NOME_DA_PAGINA[atual]}</span>
+          <Ajuda key={atual} pagina={atual} />
         </div>
       ) : null}
       <footer className="pe-da-janela">

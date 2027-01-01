@@ -10,6 +10,7 @@ import { App } from "../App";
 import { Bancada, type EstadoDaSessao } from "../bancada/bancada";
 import type { CriarTerminal } from "../bancada/terminal";
 import { prepararLetras } from "../cara/letras";
+import { ABAS, type Aba } from "../casca/Ajustes";
 import { EstadoDaTela, ESTADOS_DA_TELA } from "../casca/estado";
 import { preferenciasNaMemoria, type Escolhas, type Tema } from "../casca/preferencias";
 import { Atualizacao, type Conferida, type MaoDaAtualizacao } from "@novasce/atualizar";
@@ -69,6 +70,11 @@ function botao(raiz: ParentNode, nome: string): HTMLButtonElement | null {
   return (
     Array.from(raiz.querySelectorAll<HTMLButtonElement>("button")).find((b) => (b.getAttribute("aria-label") ?? b.textContent ?? "").trim() === nome) ?? null
   );
+}
+
+/** Com a cara nova, o que se mede nos Ajustes precisa da aba aberta: escondido, tudo mede zero. */
+function abrirAba(raiz: ParentNode, aba: Aba): void {
+  flushSync(() => raiz.querySelector<HTMLElement>(`#aba-${aba}`)?.click());
 }
 
 async function montarApp(bancada: Bancada, o: OpcoesDeUmaCara, conta?: Conta, atualizacao?: Atualizacao, escolhas: Partial<Escolhas> = {}) {
@@ -145,6 +151,27 @@ async function rodarNumaCara(o: OpcoesDeUmaCara): Promise<MedidaDeUmaCara> {
   for (const p of r.paginas) await medir(lateral, `pagina: ${p}`, () => flushSync(() => botao(app.raiz, rotulos[p])?.click()));
   for (const nome of ["Agora", "Quadro", "Mensagens", "Notas", "Agentes", "Sessões", "Ajustes", "Para continuar", "Envios", "Trabalho fora da main", "Relatório", "Nova sessão"]) {
     await medir(lateral, `foco: ${nome}`, () => botao(app.raiz, nome)?.focus());
+  }
+
+  if (o.cara === "nova") {
+    // A ajuda entra por cima: a página atrás dela não se mexe. E as abas dos Ajustes ficam onde estão.
+    const apertar = (nome: string) => () => {
+      const b = botao(app.raiz, nome);
+      if (!b) throw new Error(`falta o botão ${nome}`);
+      flushSync(() => b.click());
+    };
+    for (const p of ["quadro", "ajustes"]) {
+      apertar(rotulos[p])();
+      await esperar();
+      await medir(() => app.raiz, `ajuda: ${p}: abrir`, apertar("Ajuda desta tela"));
+      if (!app.raiz.querySelector(".cn-folha-da-ajuda")) throw new Error("a ajuda não abriu");
+      await medir(() => app.raiz, `ajuda: ${p}: fechar`, apertar("Fechar a ajuda"));
+    }
+    const asAbas = () => app.raiz.querySelector(".aj-abas")!;
+    for (const a of ABAS.slice(1)) {
+      await medir(asAbas, `ajustes: aba ${a.rotulo}`, () => flushSync(() => app.raiz.querySelector<HTMLElement>(`#aba-${a.id}`)!.click()));
+      if (!app.raiz.querySelector(`[data-aba=${a.id}]:not([hidden])`)) throw new Error(`a aba ${a.rotulo} não abriu`);
+    }
   }
 
   // A folha: trocar de IA troca os campos na mesma área reservada.
@@ -458,6 +485,7 @@ async function rodarNumaCara(o: OpcoesDeUmaCara): Promise<MedidaDeUmaCara> {
     const tela = await montarApp(b, o, daConta, a);
     await daConta.abrir();
     flushSync(() => botao(tela.raiz, "Ajustes")?.click());
+    abrirAba(tela.raiz, "conta");
     await assentar();
     await esperar();
     const naVersao = (nome: string, fazer: () => void | Promise<void>) =>
@@ -541,8 +569,12 @@ async function rodarNumaCara(o: OpcoesDeUmaCara): Promise<MedidaDeUmaCara> {
   await naTela("escolher o outro grupo", () => flushSync(() => achar<HTMLButtonElement>(".lista-de-grupos li:nth-child(2) button").click()));
   preencher("nome do grupo", "Papelaria")();
   await naTela("renomear", apertar("Renomear"));
+  abrirAba(comEles.raiz, "geral");
+  await esperar();
   await naTela("ligar o tema das ferramentas", apertar("Tema da Novasce no Claude e no ChatGPT"));
   await naTela("desligar com sessão aberta", apertar("Tema da Novasce no Claude e no ChatGPT"));
+  abrirAba(comEles.raiz, "ligacoes");
+  await esperar();
   preencher("nome da conta", "ateliê")();
   await naTela("conta repetida", apertar("Criar conta"));
   await naTela("estado de uma sessão do grupo", () => flushSync(() => dosGrupos.mudarEstado(doAtelie.id, "pediu-permissao")), () => achar("[data-regiao=lateral]"));

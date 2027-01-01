@@ -96,7 +96,9 @@ describe("a janela nova", () => {
     for (const [nome, id] of Object.entries(paginas)) {
       await m!.clicar(nome);
       expect(q("[data-pagina]")?.getAttribute("data-pagina")).toBe(id);
-      expect([q("main")!.className, todos("main .cara").length, todos(".cn-menu [aria-current]").length]).toEqual(["conteudo", 0, 1]);
+      // Os Ajustes já têm o desenho novo; o que se cobra deles está em ajustes.test.tsx.
+      const mudou = id === "ajustes";
+      expect([q("main")!.className, todos("main .cara").length, todos(".cn-menu [aria-current]").length]).toEqual([mudou ? "conteudo clara" : "conteudo", mudou ? 1 : 0, 1]);
     }
     await m!.clicar("Agora");
     expect(q("main")!.className).toBe("conteudo clara");

@@ -181,6 +181,16 @@ describe("as Novidades", () => {
 Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
 Range.prototype.getBoundingClientRect = () => new DOMRect();
 
+const DA_AJUDA_E_DAS_ABAS = [
+  "ajuda: quadro: abrir",
+  "ajuda: quadro: fechar",
+  "ajuda: ajustes: abrir",
+  "ajuda: ajustes: fechar",
+  "ajustes: aba A sua IA",
+  "ajustes: aba Geral",
+  "ajustes: aba Ligações",
+  "ajustes: aba Conta",
+];
 const DENTRO_DA_SESSAO = [
   "dentro da sessão: a CLI abriu",
   "dentro da sessão: pergunta antes",
@@ -230,7 +240,7 @@ describe("autoteste de geometria (E9)", () => {
     const nova = saida.caraNova;
     const passos = (x: { acoes: { nome: string }[] }) => x.acoes.map((a) => a.nome);
     expect([saida.cara, nova.cara, nova.maiorDeslocamento]).toEqual(["hoje", "nova", 0]);
-    expect(passos(nova).filter((n) => !passos(saida).includes(n))).toEqual([...DENTRO_DA_SESSAO, "agora: uma sessão termina", "agora: a lista inteira", "agora: uma sessão trabalha", "agora: uma sessão volta a perguntar"]);
+    expect(passos(nova).filter((n) => !passos(saida).includes(n))).toEqual([...DA_AJUDA_E_DAS_ABAS, ...DENTRO_DA_SESSAO, "agora: uma sessão termina", "agora: a lista inteira", "agora: uma sessão trabalha", "agora: uma sessão volta a perguntar"]);
     expect(passos(saida).filter((n) => !passos(nova).includes(n))).toEqual([]);
   }, 30_000);
 });

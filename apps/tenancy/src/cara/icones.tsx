@@ -12,6 +12,7 @@ const TRACOS = {
   fora: "M7 4v16M7 14c0-4 10-2 10-7M17 4a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3",
   relatorio: "M5 20V11M12 20V4M19 20v-6",
   ajustes: "M4 7h9M17 7h3M4 17h3M11 17h9M15 5a2 2 0 1 0 0 4 2 2 0 0 0 0-4M9 15a2 2 0 1 0 0 4 2 2 0 0 0 0-4",
+  ajuda: "M9 9a3 3 0 1 1 4.5 2.6c-1 .6-1.5 1.2-1.5 2.4M12 17.5h.01",
 } as const;
 export type NomeDoIcone = keyof typeof TRACOS;
 
