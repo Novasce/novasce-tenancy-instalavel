@@ -5,6 +5,7 @@ export default defineConfig({
   plugins: [react()],
   clearScreen: false,
   server: { port: 1432, strictPort: true, fs: { allow: ["../.."] } },
-  // Só o molde da cara nova chega aos testes como texto: o contraste se mede nele.
-  test: { environment: "jsdom", css: { include: [/molde\.css/] } },
+  // Dois estilos da cara nova chegam aos testes como texto: o molde, onde o contraste se
+  // mede, e o da sessão, que não pode alcançar a cara de hoje.
+  test: { environment: "jsdom", css: { include: [/cara\/(molde|sessao)\.css/] } },
 });
