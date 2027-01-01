@@ -29,6 +29,8 @@ A sessão é a CLI de verdade num terminal, e o app nunca lê do disco o texto d
 
 - **Como se prova:** `dentro.test.tsx` corre os ciclos de toda partida, com e sem linha de status; `scripts/linux/jeito-app.mjs` faz o mesmo no app de verdade, com 3, 4 e 5 modos, e mede o cartão de Quem espera com a cara nova desligada.
 
+![Sem ler o jeito, nenhuma tecla](dentro-da-sessao/sem-ler-o-jeito.png)
+
 ## Desta sessão
 
 `bancada/deixou.ts` compara com o que havia quando a sessão abriu (o campo `antes`, anotado só com a cara nova ligada):

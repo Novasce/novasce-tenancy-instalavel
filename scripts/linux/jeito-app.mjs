@@ -16,7 +16,6 @@ const raiz = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const fotos = resolve(process.argv[2] ?? join(tmpdir(), "jeito-fotos"));
 const binario = process.env.BINARIO ?? join(raiz, "target/debug/novasce-tenancy");
 const PORTA = Number(process.env.PORTA ?? 4463);
-const ALTURA_DO_CARTAO = 50;
 const casa = mkdtempSync(join(tmpdir(), "casa da Lia "));
 const repo = join(casa, "Brain/repos/atelie-site");
 mkdirSync(fotos, { recursive: true });
@@ -105,8 +104,9 @@ try {
   await ate("a licença", () => linhasDe("licencas.txt").length === 1);
   await ate("o cartão", () => ha(".cartao-espera"));
   await espera(300);
-  const altura = await js(`return document.querySelector(".cartao-espera").getBoundingClientRect().height;`);
-  passa("com a cara nova desligada, o cartão de Quem espera tem a altura de sempre", altura === ALTURA_DO_CARTAO, `${altura} px`);
+  // A altura muda com as letras da máquina; o que não pode haver é margem a mais na frase do cartão.
+  const altura = await js(`const c = document.querySelector(".cartao-espera"), f = c.querySelector(".fala"), com = c.getBoundingClientRect().height; f.style.margin = "0"; const sem = c.getBoundingClientRect().height; f.style.margin = ""; return { com, sem };`);
+  passa("com a cara nova desligada, o cartão de Quem espera tem a altura de sempre", altura.com === altura.sem, `${altura.com} px, ${altura.com - altura.sem} a mais`);
   await foto("1-hoje-quem-espera");
 
   if (!process.env.SO_O_CARTAO) {
