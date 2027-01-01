@@ -2,6 +2,30 @@
 
 Duas escolhas da pessoa para cada cérebro, só com a cara nova ligada (Ajustes): se a sessão ajudante pergunta antes de abrir, e se a sessão que caiu volta sozinha. As duas nascem no lado mais conservador: pergunta, e espera.
 
+![As duas escolhas nos Ajustes](por-cerebro/ajustes.png)
+
+## Como funciona
+
+| O quê | Onde |
+|---|---|
+| A regra: de que cérebro é uma pasta, e o que vale nele | `apps/tenancy/src/bancada/cerebros.ts`, e só lá |
+| A volta da sessão que caiu | `bancada/caiu.ts`, chamada pelo `App.tsx` depois de `restaurar` |
+| Quem estava aberta na hora da queda | A marca `aberta` na linha do banco das sessões (`linhaNoDisco`, em `bancada/banco.ts`) |
+| A tela | `casca/PorCerebro.tsx`, nos Ajustes |
+| A escolha guardada | `porCerebro`, nas escolhas da pessoa neste computador, pela pasta de cada cérebro |
+
+- **Sem escolha, o lado conservador.** Cérebro novo, pasta fora de todos, valor torto no disco, mão que não responde: pergunta, e espera. Só o que saiu do conservador fica gravado. Cérebro que muda de pasta volta a perguntar.
+- **No Pessoal a ajudante sempre pergunta.** Quem decide é a regra na leitura, e não a tela: valor posto à mão no arquivo de ajuste não vale. O que fica dentro do Pessoal é do Pessoal, também por um atalho em `Espaços`.
+- **A ajudante ainda não existe aqui.** A escolha fica guardada, e a tela diz isso. Quando ela existir, só abre passando por `ajudantePergunta`.
+- **Cair é parar com a sessão aberta:** o app, o computador ou a mão. A que a pessoa encerrou, a CLI que ela fechou por dentro e a que fechou junto com o app não caíram.
+- **Voltar é só reabrir a conversa** (`--continue`, `resume --last`). Nada se escreve na CLI: o próximo pedido é da pessoa.
+- **Na dúvida, a faixa de retomar.** Outra conversa da mesma IA na mesma pasta, CLI que não aceita retomar, mais de 7 dias ou um processo de antes ainda de pé: a sessão espera o clique.
+- **Desligada a cara nova, nada disto existe:** a parte some dos Ajustes, a linha do banco é a de antes, e a escolha gravada não faz nada. Com as Sessões escondidas (modo avançado desligado), também nada volta sozinho.
+
+## Como se prova
+
+`apps/tenancy/test/por-cerebro.test.tsx` cobre a regra, a tela e cada caso em que a sessão espera. No app de verdade, no Linux, `scripts/linux/caiu-app.mjs` derruba o app com `kill -9` e reabre. O autoteste de geometria troca cada escolha na cara nova.
+
 ## O que o aplicativo já tinha
 
 Lido no código da `main`, antes de construir.
