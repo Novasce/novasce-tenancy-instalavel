@@ -4,9 +4,8 @@
 // pergunta, troca de modo no Shift+Tab e mexe em arquivos de verdade na pasta.
 // Em $HOME: `conversa.txt` tem cada linha que ela escreveu, `teclas.txt` cada troca de modo,
 // `tamanhos.txt` cada tamanho de terminal, e `argumentos.txt` como ela abriu, uma linha por vez.
-// O modo de verdade fica em `modo.txt`. O que a prova escreve em `rodape.txt` muda o rodapé na hora:
-// `linha própria` é a linha de status da pessoa, sem marca no modo que pergunta; `some` não diz mais modo
-// nenhum a partir da próxima troca. Nos dois, o ciclo tem cinco modos.
+// Com `$HOME/modos.json` ({ ciclo, partida, status }), ela abre noutro ciclo de modos e com a linha
+// de status da pessoa, que tira a dica dos atalhos do rodapé; `modo.txt` diz em que modo está.
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
 const args = process.argv.slice(2);
@@ -21,13 +20,19 @@ const tamanho = () => anotar("tamanhos.txt", `${process.stdout.columns}x${proces
 anotar("argumentos.txt", args.join(" ") || "(nada)");
 tamanho();
 
-const MODOS = ["  ? for shortcuts", "  ⏵⏵ accept edits on (shift+tab to cycle)", "  ⏸ plan mode on (shift+tab to cycle)", "  ⏵⏵ bypass permissions on (shift+tab to cycle)", "  ⏵⏵ auto mode on (shift+tab to cycle)"];
-const NOMES = ["pergunta", "segue", "planeja", "nunca pergunta", "decide"];
-const LINHA_PROPRIA = "  lia · Ateliê de exemplo";
-let modo = 0;
-let sumiu = false;
-const qualRodape = () => (existsSync(`${casa}/rodape.txt`) ? readFileSync(`${casa}/rodape.txt`, "utf8").trim() : "");
-const linhaDoRodape = () => (sumiu || (modo === 0 && qualRodape() === "linha própria") ? LINHA_PROPRIA : MODOS[modo]);
+const RODAPES = {
+  antes: "  ? for shortcuts",
+  segue: "  ⏵⏵ accept edits on (shift+tab to cycle)",
+  "so-planeja": "  ⏸ plan mode on (shift+tab to cycle)",
+  "nunca-pergunta": "  ⏵⏵ bypass permissions on (shift+tab to cycle)",
+  auto: "  ⏵⏵ auto mode on (shift+tab to cycle)",
+};
+const doArquivo = existsSync(`${casa}/modos.json`) ? JSON.parse(readFileSync(`${casa}/modos.json`, "utf8")) : {};
+const CICLO = doArquivo.ciclo ?? ["antes", "segue", "so-planeja"];
+let modo = Math.max(0, CICLO.indexOf(doArquivo.partida));
+const noRodape = () => (doArquivo.status ? ["  lia, Ateliê de exemplo", ...(CICLO[modo] === "antes" ? [] : [RODAPES[CICLO[modo]]])] : [RODAPES[CICLO[modo]]]);
+const anotarModo = () => writeFileSync(`${casa}/modo.txt`, CICLO[modo]);
+anotarModo();
 let caixa = "";
 let embaixo = 0;
 let daCaixa = [];
@@ -40,7 +45,7 @@ const limpar = () => {
 };
 function rodape() {
   const borda = "─".repeat(process.stdout.columns);
-  const linhas = pergunta ? pergunta.linhas : [borda, `❯ ${caixa}`, borda, linhaDoRodape()];
+  const linhas = pergunta ? pergunta.linhas : [borda, `❯ ${caixa}`, borda, ...noRodape()];
   process.stdout.write(linhas.join("\r\n"));
   daCaixa = linhas;
   embaixo = linhas.length;
@@ -68,7 +73,7 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 const etapa = (titulo, ...resultado) => dizer(`● ${titulo}`, `  ⎿  ${resultado[0]}`, ...resultado.slice(1).map((l) => `     ${l}`));
 
 async function licenca(arquivo) {
-  if (modo === 1) return true;
+  if (CICLO[modo] === "segue") return true;
   const largo = 60;
   const linha = (t) => `│ ${t.padEnd(largo)} │`;
   const sim = new Promise((r) => {
@@ -120,21 +125,12 @@ process.stdout.on("resize", () => {
 });
 process.stdout.write("\u001b[?2004h");
 dizer("Claude Code de mentira");
-let rodapeDeAntes = qualRodape();
-setInterval(() => {
-  if (qualRodape() === rodapeDeAntes) return;
-  rodapeDeAntes = qualRodape();
-  if (rodapeDeAntes !== "some") sumiu = false;
-  limpar();
-  rodape();
-}, 100);
 process.stdin.on("data", (d) => {
   if (d.includes("\u0003")) process.exit(0);
   if (d === "\u001b[Z") {
     anotar("teclas.txt", "shift+tab");
-    modo = (modo + 1) % (qualRodape() ? MODOS.length : 3);
-    sumiu = qualRodape() === "some";
-    writeFileSync(`${casa}/modo.txt`, NOMES[modo]);
+    modo = (modo + 1) % CICLO.length;
+    anotarModo();
   } else if (pergunta) {
     if (/^[13]/.test(d)) pergunta.responder(d[0] === "1");
     return;

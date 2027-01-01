@@ -1,7 +1,7 @@
 /* Dentro da sessão, na cara nova. As cores e as letras saem do molde. O terminal guarda o
    tamanho dele nas duas vistas: a das falas entra por cima, no mesmo lugar da grade.
-   Toda regra parte de `.cara`: esta folha se carrega nas duas caras, e um nome solto
-   alcança a de hoje. O `:where` prende sem mudar a força da regra. */
+   Toda regra daqui leva `.cara`: o arquivo é carregado também com a cara nova desligada. O
+   `:where` prende sem pesar na ordem das regras. */
 .janela[data-cara="nova"] .bancada.cara {
   grid-template-rows: 40px minmax(0, 1fr);
 }
@@ -161,17 +161,17 @@
   max-width: 720px;
 }
 
-.cara .so-as-falas .fala {
+:where(.cara) .so-as-falas .fala {
   margin: 0 0 14px;
 }
 
-.cara .so-as-falas .fala p {
+:where(.cara) .so-as-falas .fala p {
   margin: 0 0 8px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
-.cara .so-as-falas .fala.da-pessoa {
+:where(.cara) .so-as-falas .fala.da-pessoa {
   width: fit-content;
   margin-top: 18px;
   padding: 9px 14px 1px;

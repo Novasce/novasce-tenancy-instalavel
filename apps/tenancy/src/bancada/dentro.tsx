@@ -9,7 +9,7 @@ import { ehMotor } from "./modelo";
 import { detalheDaSessao } from "./lista/ListaDeSessoes";
 import { Ponto } from "./Ponto";
 import { todasAsLinhas, ultimasLinhas } from "./tela";
-import type { Telas, TrocaDoJeito } from "./telas";
+import type { Telas } from "./telas";
 
 const NOME_DO_JEITO: Record<Jeito, string> = {
   antes: "Pergunta antes",
@@ -25,25 +25,19 @@ const AGORA_ELA: Record<"antes" | "segue", string> = {
   segue: "muda os arquivos da pasta sem perguntar. Os outros comandos seguem as regras dela.",
 };
 
-const NO_TERMINAL = "Para trocar, aperte Shift+Tab no terminal até ver o modo que você quer.";
-
 async function trocarOJeito(bancada: Bancada, telas: Telas, s: SessaoDaBancada, para: "antes" | "segue"): Promise<void> {
-  const demorou = (agora: Jeito | null) => bancada.recado(`${s.nome} ficou ocupada no meio da troca${agora ? `, e está em: ${NOME_DO_JEITO[agora]}` : ""}. A troca continua assim que ela parar.`, true);
-  const r = await telas.mudarJeito(s.id, para, demorou).catch((): TrocaDoJeito => ({ trocou: false, porque: "nao-confirmou", agora: null, noMaximo: null }));
-  if (r.trocou) return bancada.recado(`${s.nome} agora ${AGORA_ELA[para]}`, false);
-  if (r.porque === "nao-confirmou") {
-    if (r.agora) return bancada.recado(`A troca não se confirmou. A sessão está em: ${NOME_DO_JEITO[r.agora]}. ${NO_TERMINAL}`, true);
-    const ate = r.noMaximo ? `Pela ordem dela, está no máximo em: ${NOME_DO_JEITO[r.noMaximo]}.` : "Ela pode estar mais solta do que antes.";
-    return bancada.recado(`A troca não se confirmou, e a sessão deixou de mostrar o jeito. ${ate} Confira no terminal, ou feche e abra a sessão: ela volta ao jeito de fábrica.`, true);
-  }
-  if (r.porque === "ocupada") bancada.recado("A sessão está ocupada. Troque o jeito quando ela parar.", true);
-  if (r.porque === "nao-reconhece") bancada.recado(`O aplicativo não reconhece o jeito desta sessão e não mexeu nele. ${NO_TERMINAL}`, true);
+  const r = await telas.mudarJeito(s.id, para).catch(() => ({ trocou: false, porque: "nao-confirmou", agora: null }) as const);
+  if (r.trocou) bancada.recado(`${s.nome} agora ${AGORA_ELA[para]}`, false);
+  else if (r.porque === "ocupada") bancada.recado("A sessão está ocupada. Troque o jeito quando ela parar.", true);
+  else if (r.porque === "nao-le") bancada.recado("O jeito não aparece na tela desta sessão, e sem ler o app não troca. No terminal dela, Shift+Tab troca.", true);
+  else if (r.porque === "sem-marca") bancada.recado("A sessão parou de mostrar o modo, e o app não mandou mais nenhuma tecla. Sem marca, a CLI costuma estar no que pergunta antes. Confira no terminal.", true);
+  else bancada.recado(`A troca não se confirmou. ${r.agora ? `A sessão está em: ${NOME_DO_JEITO[r.agora]}.` : "A sessão não mostra o jeito em que está."} Confira no terminal.`, true);
 }
 
 function EscolhaDoJeito(p: { bancada: Bancada; telas: Telas; s: SessaoDaBancada }) {
   const jeito = p.telas.jeito(p.s.id);
   const pode = p.telas.podeMudarOJeito(p.s.id);
-  const outro = jeito === undefined ? "" : jeito === null ? "O jeito não aparece na tela dela" : jeito === "antes" || jeito === "segue" ? "" : NOME_DO_JEITO[jeito];
+  const outro = p.telas.trocandoOJeito(p.s.id) ? "Trocando" : jeito === undefined ? "" : jeito === null ? "O jeito não aparece na tela dela" : jeito === "antes" || jeito === "segue" ? "" : NOME_DO_JEITO[jeito];
   return (
     <div className="jeito" role="group" aria-label="O jeito da sessão" data-jeito={jeito ?? undefined}>
       {(["antes", "segue"] as const).map((k) => (
