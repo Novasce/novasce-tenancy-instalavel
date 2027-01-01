@@ -191,6 +191,17 @@ const DA_AJUDA_E_DAS_ABAS = [
   "ajustes: aba Ligações",
   "ajustes: aba Conta",
 ];
+const DE_QUEM_RESPONDE = [
+  "quem responde: ligar",
+  "quem responde: marcar um assunto",
+  "quem responde: um pedido pequeno",
+  "quem responde: um pedido longo",
+  "quem responde: um assunto marcado",
+  "quem responde: usar a sugestão",
+  "quem responde: a pessoa troca",
+  "quem responde: foco no botão",
+  "quem responde: sem pedido",
+];
 const DENTRO_DA_SESSAO = [
   "dentro da sessão: a CLI abriu",
   "dentro da sessão: pergunta antes",
@@ -240,7 +251,7 @@ describe("autoteste de geometria (E9)", () => {
     const nova = saida.caraNova;
     const passos = (x: { acoes: { nome: string }[] }) => x.acoes.map((a) => a.nome);
     expect([saida.cara, nova.cara, nova.maiorDeslocamento]).toEqual(["hoje", "nova", 0]);
-    expect(passos(nova).filter((n) => !passos(saida).includes(n))).toEqual([...DA_AJUDA_E_DAS_ABAS, ...DENTRO_DA_SESSAO, "agora: uma sessão termina", "agora: a lista inteira", "agora: uma sessão trabalha", "agora: uma sessão volta a perguntar"]);
+    expect(passos(nova).filter((n) => !passos(saida).includes(n))).toEqual([...DA_AJUDA_E_DAS_ABAS, ...DE_QUEM_RESPONDE, ...DENTRO_DA_SESSAO, "agora: uma sessão termina", "agora: a lista inteira", "agora: uma sessão trabalha", "agora: uma sessão volta a perguntar"]);
     expect(passos(saida).filter((n) => !passos(nova).includes(n))).toEqual([]);
   }, 30_000);
 });

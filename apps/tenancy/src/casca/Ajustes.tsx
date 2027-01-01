@@ -9,6 +9,7 @@ import type { Grupos } from "../bancada/grupos";
 import { SecaoDosGrupos } from "./Grupos";
 import { SecaoDoTema } from "./TemaDasFerramentas";
 import { useBancada } from "./usar";
+import { SecaoDeQuemResponde } from "../bancada/quem-responde";
 
 const TEMAS: { id: Tema; rotulo: string }[] = [
   { id: "claro", rotulo: "Claro" },
@@ -227,7 +228,12 @@ export function Ajustes(p: {
         {dosGrupos}
       </>
     ),
-    "sua-ia": p.regras ?? semAvancado("O que faz sem perguntar", "Aparece aqui com o modo avançado ligado."),
+    "sua-ia": p.regras ? (
+      <>
+        <SecaoDeQuemResponde escolhas={p.escolhas} mudar={p.mudar} />
+        {p.regras}
+      </>
+    ) : semAvancado("O que faz sem perguntar", "Aparece aqui com o modo avançado ligado."),
     geral: (
       <>
         {aparencia}

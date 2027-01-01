@@ -104,7 +104,7 @@ const sobra = () => js(`const p = document.querySelector("[data-pagina=ajustes]"
 /** O que cada aba mostra, pelo título de cada parte: a tabela de docs/ajustes.md. */
 const ABAS = {
   "Sessões": ["Sessões", "Grupos de sessões"],
-  "A sua IA": ["O que faz sem perguntar: 2"],
+  "A sua IA": ["Quem responde", "O que faz sem perguntar: 2"],
   Geral: ["Aparência", "Cores das ferramentas"],
   "Ligações": ["Contas do Claude"],
   Conta: ["Sua conta", "Versão"],

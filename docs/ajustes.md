@@ -11,6 +11,7 @@ Todo ajuste que o app tem, onde estava e onde fica. Nenhum muda de nome, de valo
 | Modo avançado (mostrar as Sessões) | Ajustes, Sessões | aba **Sessões** | 2 |
 | Grupos de sessões: criar a lista e o grupo, nome, cor, outra cor, juntar, Desfazer | Ajustes, Grupos de sessões | aba **Sessões** | 2 |
 | O que faz sem perguntar: ver e revogar | Ajustes | aba **A sua IA** | 2 |
+| Quem responde: ligar a sugestão e dizer o que vai sempre no mais forte | não existia | aba **A sua IA** | 2 |
 | Tema: claro, escuro, sistema | Ajustes, Aparência | aba **Geral** | 2 |
 | Cara nova | Ajustes, Aparência | aba **Geral** | 2 |
 | Tema da Novasce no Claude e no ChatGPT (só no Linux) | Ajustes, Cores das ferramentas | aba **Geral** | 2 |
