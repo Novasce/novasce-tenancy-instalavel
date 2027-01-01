@@ -2,6 +2,26 @@
 
 Com a [cara nova](cara-nova.md) ligada, a parte **Do Quadro** do Agora mostra também os cartões da pessoa em Backlog e Fazendo. Começar abre a sessão e leva o cartão para Fazendo; quando a sessão termina, o app pergunta se ele vai para Feito. Desligada, nada disso aparece nem se lê.
 
+![Os cartões da pessoa no Agora](do-cartao-a-sessao/do-quadro.png)
+
+## Como funciona
+
+- **Quais cartões.** Os da pessoa em Backlog e Fazendo, pela mesma rota da lista do Quadro. Aparecem até três, na ordem do prazo, e sempre os que têm sessão; o resto fica no Quadro. A leitura traz os 50 primeiros.
+- **Começar** abre a sessão com o nome do cartão, na pasta das notas e na primeira IA instalada (Claude, ChatGPT, Gemini), e entrega o pedido pelo terminal, como o Para continuar. O pedido leva o título e o número do cartão, e diz à IA para não mudar o cartão de coluna.
+- **O cartão vai para Fazendo** pelo caminho do responder: espera 10 segundos com Desfazer, lê de novo e grava uma vez. Desfazer não fecha a sessão. Cartão que já está em Fazendo só abre a sessão.
+- **No fim, a pergunta.** Quando a sessão do cartão fecha, o app pergunta se ele vai para Feito: na página da sessão, na linha do cartão e no Fechar o dia. Sem resposta, o cartão fica. "Ainda não" encerra a pergunta. A IA terminar uma volta não é o fim, nem sair do app com a sessão aberta.
+- **Quem.** Começa quem move cartão na linha dele; leva a Feito quem fecha cartões nela (`fechaEmFeito`). Quem não fecha lê que a entrega é na Review, pelo Tenancy web. A API confere de novo.
+- **Dinheiro não.** Cartão que nasceu de fatura, proposta ou cobrança (`sourceKey`), ou que não diz de onde veio, só abre a web. Peça de conteúdo começa daqui, mas vai a Feito na web.
+- **O elo entre a sessão e o cartão** fica só neste computador (`elos.ts`): identificadores, nunca texto. Se a sessão fecha antes de a IA receber o pedido, não há o que perguntar e o que esperava não sai.
+
+![A pergunta, quando a sessão fecha](do-cartao-a-sessao/a-pergunta.png)
+
+![Os cartões das sessões no Fechar o dia](do-cartao-a-sessao/fechar-o-dia.png)
+
+## Como se prova
+
+`CP-AGO-08` (quais cartões e quem pode) e `CP-AGO-09` (as duas gravações); `do-cartao.test.tsx`; os passos "do cartão" do autoteste; e o `scripts/linux/do-cartao-app.mjs`, no app de verdade: um dia inteiro sem abrir o Quadro.
+
 ## O levantamento, feito antes de construir
 
 | O que o desenho pede | O que este app já tinha | Nesta fatia |

@@ -364,10 +364,15 @@
 }
 
 .janela[data-cara="nova"] .agora-fundo .fecho-cartao {
-  grid-template: 52px / 20px minmax(0, 1fr) auto;
+  grid-template: 52px / 20px minmax(0, 1fr) 236px;
   padding: 0;
 }
 
 .janela[data-cara="nova"] .agora-fundo .fecho-cartao > :first-child {
   grid-row: 1;
+}
+
+/* O lugar dos botões fica guardado, também quando não há nenhum. */
+.janela[data-cara="nova"] .agora-fundo .fecho-cartao > :last-child {
+  min-height: 32px;
 }

@@ -13,6 +13,7 @@ O Agora lê o que espera a pessoa e, com a [cara nova](cara-nova.md) ligada, dei
 | Folga | `GET /absences/pending` | `PATCH /absences/:id/decide` | não: decidida, não volta a esperar | Aprovar, Recusar |
 | Enquete | `GET /team-polls` e `GET /team-polls/:id` | `PUT /team-polls/:id/answer` | não: a resposta se troca, mas não se apaga | as opções, quando a enquete inteira cabe na linha |
 | Entrega na Review | `GET /tasks?status=REVIEW` | `PATCH /tasks/:id/status` | só em parte: voltar à Review apaga a prova de quem entregou | Aceitar |
+| Cartão da pessoa | `GET /tasks?assigneeId=` | `PATCH /tasks/:id/status` | sim, pelo Quadro ou pela web | Começar e Levar para Feito: [do-cartao-a-sessao.md](do-cartao-a-sessao.md) |
 | Peça de conteúdo | vem junto dos cartões | ainda não há rota própria de aprovar | não há | abre na web |
 | Sugestão de mudança numa nota | nada | não há rota | não há | fora |
 | Pagamento e cobrança | `GET /hoje/fecho` | nunca pelo aplicativo | não se aplica | abre na web |

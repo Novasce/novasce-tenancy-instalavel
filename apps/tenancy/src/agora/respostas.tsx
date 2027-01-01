@@ -25,14 +25,14 @@ export function Apoio(p: { item: ItemDoAgora; andamento: Andamento | null; class
   );
 }
 
-/** Quem apertou um botão pelo teclado segue no mesmo lugar: o botão que apertou acabou de sair. */
+/** Quem apertou um botão pelo teclado segue no mesmo lugar: o botão que apertou acabou de sair. A página não rola por isso. */
 export function useFocoNoLugar(passo: string | null, segura: boolean) {
   const lugar = useRef<HTMLSpanElement>(null);
   const foi = useRef(false);
   useEffect(() => {
     if (!foi.current || segura) return;
     foi.current = false;
-    lugar.current?.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus();
+    lugar.current?.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus({ preventScroll: true });
   }, [passo, segura]);
   return { lugar, clicou: () => void (foi.current = true) };
 }

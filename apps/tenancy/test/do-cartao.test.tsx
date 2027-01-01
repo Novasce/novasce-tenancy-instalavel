@@ -254,4 +254,17 @@ describe("com a cara nova desligada", () => {
     await m!.clicar("Fechar o dia");
     expect([q(".fecho-cartao"), m!.textos().includes("Os cartões das sessões"), guardados().length]).toEqual([null, false, 1]);
   });
+
+  it("desligar com a sessão do cartão aberta: ela segue, e fechá-la não lê nem pergunta nada", async () => {
+    const { mao, bancada, passar, encerrar, gravacoes } = await cena();
+    await m!.clicar("Começar: Foto da vitrine");
+    await passar(3_000);
+    await m!.clicar("Ajustes");
+    await m!.clicar("Cara nova");
+    await m!.clicar("Sessões");
+    const pedidos = mao.ensaio.conta.pedidos.length;
+    await encerrar(bancada.sessoes()[0].id);
+    await passar(12_000);
+    expect([mao.ensaio.conta.pedidos.length - pedidos, gravacoes(), noPe().includes("Feito?")]).toEqual([0, [], false]);
+  });
 });

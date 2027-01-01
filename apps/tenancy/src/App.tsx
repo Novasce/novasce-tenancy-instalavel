@@ -90,7 +90,7 @@ export function App(p: {
     () =>
       new Elos(bancada, p.guardaDosElos, () => {
         const { eu } = conta.ver();
-        if (eu) void leitura.ler(eu);
+        if (eu && p.preferencias.ler().caraNova) void leitura.ler(eu);
       }),
     [bancada, conta, leitura],
   );
