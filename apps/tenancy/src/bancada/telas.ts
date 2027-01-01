@@ -1,8 +1,8 @@
 // Os terminais da tela, um por painel aberto, vivos enquanto a sessão vive
 // (trocar de página não perde o que já foi desenhado). Ligam a mão do host ao
 // xterm e a vigia de cada sessão de agente à Bancada.
-import type { Jeito, Pedido } from "@novasce/sessoes";
-import { lerJeito, lerPedido, lerTela, TECLA_DO_JEITO } from "@novasce/sessoes";
+import type { Jeito, LeituraDoJeito, Pedido } from "@novasce/sessoes";
+import { folgaDoJeito, lerJeito, lerPedido, lerTela, TECLA_DO_JEITO } from "@novasce/sessoes";
 import type { Bancada, EstadoDaSessao, SessaoDaBancada } from "./bancada";
 import { entregar, type Entrega } from "./entrega";
 import { ultimasLinhas } from "./tela";
@@ -21,12 +21,24 @@ interface Painel {
   desligar: () => void;
 }
 
-/** Como acabou a troca do jeito; `agora` é o que a tela da CLI diz depois dela. */
-export type TrocaDoJeito = { trocou: true; antes: Jeito | null } | { trocou: false; porque: "ocupada" | "nao-confirmou"; agora: Jeito | null };
+/**
+ * Como acabou a troca do jeito; `agora` é o que a tela da CLI diz depois dela.
+ * `nao-le`: o rodapé não diz o jeito, e nenhuma tecla saiu. `sem-marca`: a marca
+ * do modo sumiu no meio da volta, e ela parou ali.
+ */
+export type TrocaDoJeito = { trocou: true; antes: Jeito | null } | { trocou: false; porque: "ocupada" | "nao-le" | "sem-marca" | "nao-confirmou"; agora: Jeito | null };
 
 /** A volta inteira pelos modos da CLI, com folga: são seis. */
 const VOLTAS_DO_JEITO = 8;
-const ESPERA_DO_JEITO_MS = 2_500;
+/** Quanto se espera a CLI mostrar o efeito de uma tecla. */
+const ESPERA_DO_JEITO_MS = 6_000;
+/** A leitura nova só vale parada: o rodapé pode chegar em pedaços. Sem marca, mais tempo ainda. */
+const ASSENTA_MS = 150;
+const ASSENTA_SEM_MARCA_MS = 700;
+/** A tecla que a CLI não mostrou ainda pode valer, se ela estava travada. */
+const TECLA_ATRASADA_MS = 30_000;
+/** O que o próprio terminal responde à CLI (cursor, aparelho, foco, cores): não é a pessoa. */
+const RESPOSTA_DO_TERMINAL = /^\u001b(\[[?>=]?[\d;]*[Rcny]|\[[IO]$|[\]P])/;
 
 const AGENTES = new Set(["claude", "codex", "agy"]);
 
@@ -37,8 +49,10 @@ export class Telas {
   private ouvintes = new Set<() => void>();
   /** As sessões vistas só pelas falas. Fica na memória: o app abre sempre no terminal. */
   private soFalas = new Set<string>();
-  /** As que estão trocando de jeito: uma troca por vez. */
-  private trocando = new Set<string>();
+  /** As que estão trocando de jeito, uma troca por vez, com o que a pessoa digitou enquanto isso. */
+  private trocando = new Map<string, string[]>();
+  /** A última tecla do jeito não apareceu: se ela valer atrasada e soltar a sessão, a volta se completa. */
+  private atrasadas = new Map<string, { teto: number; ate: number }>();
 
   constructor(
     private bancada: Bancada,
@@ -88,7 +102,14 @@ export class Telas {
     const termo = this.criar({ escuro: this.escuro() });
     const vigia = agente ? new Vigia(termo, this.bancada.agora(), true) : null;
     const fora = mao.terminal.aoReceber(terminalId, (dados) => new Promise<void>((desenhou) => termo.write(dados, desenhou)));
-    const dentro = termo.onData((dados) => void mao.terminal.escrever(terminalId, dados).catch(() => {}));
+    const dentro = termo.onData((dados) => {
+      const daPessoa = !RESPOSTA_DO_TERMINAL.test(dados);
+      // Texto na caixa esconde o modo no meio da troca: o que a pessoa digita espera a volta acabar.
+      const guardado = agente && daPessoa ? this.trocando.get(s.id) : undefined;
+      if (guardado) return void guardado.push(dados);
+      if (agente && daPessoa) this.atrasadas.delete(s.id);
+      void mao.terminal.escrever(terminalId, dados).catch(() => {});
+    });
     const sino = termo.onBell(() => vigia?.campainha(this.bancada.agora()));
     this.paineis.set(terminalId, {
       sessao: s.id,
@@ -124,6 +145,7 @@ export class Telas {
       if (l.pedido && l.estado.estado === "pediu-permissao") this.pedidos.set(s.id, l.pedido);
       else this.pedidos.delete(s.id);
       this.bancada.mudarEstado(s.id, l.estado.estado as EstadoDaSessao);
+      if (this.atrasadas.has(s.id)) void this.conferirAtrasada(s.id);
     }
     this.avisar();
   }
@@ -164,7 +186,7 @@ export class Telas {
   async digitar(sessao: string, texto: string): Promise<boolean> {
     const s = this.bancada.sessao(sessao);
     const p = s?.terminal ? this.paineis.get(s.terminal.id) : undefined;
-    if (!s?.terminal || !p?.vigia) return false;
+    if (!s?.terminal || !p?.vigia || this.trocando.has(sessao)) return false;
     const l = p.vigia.ler(this.bancada.agora(), 0);
     if (!l.leitura.promptLivre) return false;
     await this.bancada.mao.terminal.escrever(s.terminal.id, texto);
@@ -202,44 +224,105 @@ export class Telas {
     return !!termo && !this.trocando.has(sessao) && livreParaATecla(ultimasLinhas(termo));
   }
 
+  trocandoOJeito(sessao: string): boolean {
+    return this.trocando.has(sessao);
+  }
+
   /**
    * Troca o jeito pela tecla da própria CLI, um modo de cada vez, lendo o rodapé
    * depois de cada uma. Só acaba bem quando a CLI diz que está no modo pedido.
    * Ninguém chama isto sozinho: é sempre o clique da pessoa.
+   *
+   * Sem ler o jeito de partida, nenhuma tecla sai. E a volta não para num modo mais
+   * solto do que o de partida (ou do que o pedido): se não chegou aonde a pessoa quis,
+   * segue até um que não seja.
    */
   async mudarJeito(sessao: string, para: "antes" | "segue"): Promise<TrocaDoJeito> {
     const antes = this.jeito(sessao) ?? null;
     if (!this.podeMudarOJeito(sessao)) return { trocou: false, porque: "ocupada", agora: antes };
     const terminal = this.bancada.sessao(sessao)!.terminal!.id;
-    this.trocando.add(sessao);
+    const partida = this.lerOJeito(terminal);
+    if (!partida?.jeito) return { trocou: false, porque: "nao-le", agora: null };
+    const teto = Math.max(folgaDoJeito(partida), para === "segue" ? folgaDoJeito({ jeito: "segue", comMarca: true }) : 0);
+    const como = await this.girar(sessao, terminal, partida, teto, para);
+    return como === "chegou" ? { trocou: true, antes } : { trocou: false, porque: como, agora: this.lerOJeito(terminal)?.jeito ?? null };
+  }
+
+  /** Uma tecla por vez, até o modo pedido; sem modo pedido, até um que não seja mais solto que o teto. */
+  private async girar(sessao: string, terminal: string, partida: LeituraDoJeito, teto: number, para?: Jeito): Promise<"chegou" | "sem-marca" | "nao-confirmou"> {
+    const guardado: string[] = [];
+    this.trocando.set(sessao, guardado);
+    this.atrasadas.delete(sessao);
     this.avisar();
+    let onde = partida;
+    let mudas = 0;
     try {
-      for (let volta = 0; volta < VOLTAS_DO_JEITO; volta++) {
-        const termo = this.painel(terminal);
-        const texto = termo ? ultimasLinhas(termo) : "";
-        if (lerJeito(texto)?.jeito === para) return { trocou: true, antes };
-        if (!livreParaATecla(texto)) break;
+      for (let teclas = 0; teclas < 2 * VOLTAS_DO_JEITO; teclas++) {
+        const solta = folgaDoJeito(onde) > teto;
+        if (para ? onde.jeito === para : !solta) return "chegou";
+        if (!onde.jeito && !onde.comMarca) return "sem-marca";
+        // Passada a volta inteira sem achar o pedido, só se anda para sair de um modo solto.
+        if (!solta && teclas >= VOLTAS_DO_JEITO) break;
+        if (!(await this.prontaParaATecla(terminal, solta))) break;
         await this.bancada.mao.terminal.escrever(terminal, TECLA_DO_JEITO);
-        if (!(await this.mudouOModo(terminal, texto))) break;
+        const novo = await this.novoModo(terminal, onde);
+        if (novo) onde = novo;
+        // Num modo solto, tenta mais uma vez; fora dele, uma tecla sem resposta já para a volta.
+        else if (!solta || ++mudas > 1) {
+          this.atrasadas.set(sessao, { teto, ate: Date.now() + TECLA_ATRASADA_MS });
+          break;
+        }
       }
-      return { trocou: false, porque: "nao-confirmou", agora: this.jeito(sessao) ?? null };
+      return "nao-confirmou";
     } finally {
       this.trocando.delete(sessao);
+      if (guardado.length) void this.bancada.mao.terminal.escrever(terminal, guardado.join("")).catch(() => {});
       this.avisar();
     }
   }
 
-  private async mudouOModo(terminal: string, antes: string): Promise<boolean> {
-    const modo = (texto: string) => JSON.stringify(lerJeito(texto));
-    for (const fim = Date.now() + ESPERA_DO_JEITO_MS; Date.now() < fim; ) {
-      await new Promise((r) => setTimeout(r, 60));
+  private lerOJeito(terminal: string): LeituraDoJeito | null {
+    const termo = this.painel(terminal);
+    return termo ? lerJeito(ultimasLinhas(termo)) : null;
+  }
+
+  /** Num modo solto, espera a tela voltar a dizer o modo; senão, ou está pronta agora, ou a volta para. */
+  private async prontaParaATecla(terminal: string, esperar: boolean): Promise<boolean> {
+    for (const fim = Date.now() + ESPERA_DO_JEITO_MS; ; await pausa(60)) {
       const termo = this.painel(terminal);
       if (!termo) return false;
-      if (modo(ultimasLinhas(termo)) !== modo(antes)) return true;
+      if (livreParaATecla(ultimasLinhas(termo))) return true;
+      if (!esperar || Date.now() > fim) return false;
     }
-    return false;
+  }
+
+  /** O modo depois da tecla, lido parado; null se a CLI não mostrou outro. */
+  private async novoModo(terminal: string, antes: LeituraDoJeito): Promise<LeituraDoJeito | null> {
+    const igual = (a: LeituraDoJeito | null, b: LeituraDoJeito | null) => a?.jeito === b?.jeito && a?.comMarca === b?.comMarca;
+    let visto: LeituraDoJeito | null = null;
+    let desde = 0;
+    for (const fim = Date.now() + ESPERA_DO_JEITO_MS; Date.now() < fim; ) {
+      await pausa(50);
+      const lido = this.lerOJeito(terminal);
+      if (!lido || igual(lido, antes)) visto = null;
+      else if (!visto || !igual(lido, visto)) {
+        visto = lido;
+        desde = Date.now();
+      } else if (Date.now() - desde >= (lido.jeito || lido.comMarca ? ASSENTA_MS : ASSENTA_SEM_MARCA_MS)) return lido;
+    }
+    return null;
+  }
+
+  private async conferirAtrasada(sessao: string): Promise<void> {
+    const { teto, ate } = this.atrasadas.get(sessao)!;
+    const terminal = this.bancada.sessao(sessao)?.terminal?.id;
+    if (!terminal || Date.now() > ate) return void this.atrasadas.delete(sessao);
+    const lido = this.lerOJeito(terminal);
+    if (lido && folgaDoJeito(lido) > teto && !this.trocando.has(sessao)) await this.girar(sessao, terminal, lido, teto).catch(() => {});
   }
 }
+
+const pausa = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 function livreParaATecla(texto: string): boolean {
   const l = lerTela(texto);

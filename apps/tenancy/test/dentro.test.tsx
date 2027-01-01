@@ -1,12 +1,15 @@
 // Dentro da sessão, na cara nova: a mesma sessão nas duas vistas sem perder nada, o
 // jeito que só muda no clique da pessoa e o que a sessão deixou. Desligada, a de hoje.
 import { act } from "react";
+import { folgaDoJeito, lerJeito } from "@novasce/sessoes";
 import { afterEach, describe, expect, it } from "vitest";
 import { App } from "../src/App";
 import { Bancada } from "../src/bancada/bancada";
 import { linhaDe } from "../src/bancada/banco";
 import type { CriarTerminal, TerminalDaTela } from "../src/bancada/terminal";
-import { todasAsLinhas } from "../src/bancada/tela";
+import { todasAsLinhas, ultimasLinhas } from "../src/bancada/tela";
+import { Telas } from "../src/bancada/telas";
+import cssDaSessao from "../src/cara/sessao.css?raw";
 import { preferenciasNaMemoria, type Escolhas } from "../src/casca/preferencias";
 import { BRAIN, maoDeEnsaio, telaDeEnsaio, type MaoDeEnsaio } from "../src/mao/ensaio";
 import { criarHeadless, montar, type Montado } from "./montar";
@@ -187,10 +190,12 @@ describe("o jeito da sessão", () => {
     const id = s.terminal!.id;
     await c.mostrar(id, MANUAL);
     await m!.clicar("Segue sozinha");
+    expect(q(".outro-jeito")?.textContent).toBe("Trocando");
+    await act(async () => void (await new Promise((r) => setTimeout(r, 4_000))));
     await m!.ate("o aviso", () => recado().includes("não se confirmou"));
     expect(recado()).toContain("A sessão está em: Pergunta antes.");
     expect(teclas(c, id)).toBe(1);
-  });
+  }, 15_000);
 
   it("um modo que o app não conhece não vira Pergunta antes, e outra IA não tem o controle", async () => {
     const c = await cena();
@@ -203,6 +208,149 @@ describe("o jeito da sessão", () => {
     await c.abrir("codex", { nome: "Peça B" });
     await act(async () => (q(`[data-sessao="${c.bancada.sessoes().at(-1)!.id}"]`) as HTMLElement).click());
     expect([!!q(".jeito"), m!.temBotao("Ver só as falas")]).toEqual([false, true]);
+  });
+});
+
+/** Com linha de status própria, a CLI não mostra a dica dos atalhos: no modo que pergunta, o rodapé fica sem marca. */
+describe("o clique em Pergunta antes nunca solta a sessão", () => {
+  const NO_RODAPE = { antes: "", segue: "⏵⏵ accept edits on (shift+tab to cycle)", "so-planeja": "⏸ plan mode on (shift+tab to cycle)", auto: "⏵⏵ auto mode on (shift+tab to cycle)", "nunca-pergunta": "⏵⏵ bypass permissions on (shift+tab to cycle)", outro: "⏵⏵ outro modo on (shift+tab to cycle)" };
+  type Modo = keyof typeof NO_RODAPE;
+  const CICLOS: Modo[][] = [
+    ["antes", "segue", "so-planeja"],
+    ["antes", "segue", "so-planeja", "auto"],
+    ["antes", "segue", "so-planeja", "nunca-pergunta", "auto"],
+    ["antes", "segue", "outro", "so-planeja"],
+    // Uma CLI em que a volta não passa pelo modo que pergunta.
+    ["segue", "nunca-pergunta", "auto"],
+  ];
+  const tela = (modo: Modo, status: boolean) => {
+    const sem = MANUAL.slice(0, MANUAL.indexOf("  ? for shortcuts"));
+    const linhas = status ? ["  lia, Ateliê de exemplo", NO_RODAPE[modo] && `  ${NO_RODAPE[modo]}`] : [`  ${NO_RODAPE[modo] || "? for shortcuts"}`];
+    return sem + linhas.filter(Boolean).join("\n");
+  };
+
+  async function bancadaComTelas() {
+    const mao = maoDeEnsaio();
+    // A tela com que a CLI de ensaio abre chegaria por cima da do ciclo.
+    mao.ensaio.telaInicial.claude = "";
+    const bancada = new Bancada(mao, () => Date.now(), undefined, (ms) => mao.ensaio.esperar(ms));
+    const telas = new Telas(bancada, (o) => {
+      const t = criarHeadless(o);
+      t.resize(80, 30);
+      return t;
+    }, () => false);
+    const ciclos = new Map<string, { modos: Modo[]; i: number; status: boolean; teclas: number; recebido: string[]; antesDeMostrar?: () => Promise<void> }>();
+    const escrever = mao.terminal.escrever.bind(mao.terminal);
+    mao.terminal.escrever = async (t, dados) => {
+      await escrever(t, dados);
+      const c = ciclos.get(t);
+      if (!c) return;
+      c.recebido.push(dados);
+      if (dados !== SHIFT_TAB) return;
+      c.teclas += 1;
+      await c.antesDeMostrar?.();
+      c.i = (c.i + 1) % c.modos.length;
+      mao.ensaio.mostrar(t, tela(c.modos[c.i], c.status));
+    };
+    const abrir = async (modos: Modo[], i: number, status: boolean) => {
+      const s = await bancada.abrir({ programa: "claude", pasta: REPO, nome: "Peça" });
+      const c = { modos, i, status, teclas: 0, recebido: [] as string[], antesDeMostrar: undefined as (() => Promise<void>) | undefined };
+      ciclos.set(s.terminal!.id, c);
+      mao.ensaio.mostrar(s.terminal!.id, tela(modos[i], status));
+      const noCiclo = () => JSON.stringify(lerJeito(ultimasLinhas(telas.painel(s.terminal!.id)!))) === JSON.stringify(lerJeito(tela(modos[i], status)));
+      for (let n = 0; n < 50 && !noCiclo(); n++) await new Promise((r) => setTimeout(r, 20));
+      expect(noCiclo()).toBe(true);
+      return { id: s.id, terminal: s.terminal!.id, c };
+    };
+    return { telas, abrir };
+  }
+  const folga = (m: Modo) => folgaDoJeito({ jeito: m === "outro" ? null : m, comMarca: m !== "antes" });
+
+  it.concurrent("em todo ciclo, de toda partida, com e sem linha de status", async () => {
+    const { telas, abrir } = await bancadaComTelas();
+    const rodadas: { nome: string; partida: Modo; r: ReturnType<Telas["mudarJeito"]>; s: Awaited<ReturnType<typeof abrir>>; status: boolean }[] = [];
+    for (const modos of CICLOS)
+      for (const status of [true, false])
+        for (let i = 0; i < modos.length; i++) {
+          const s = await abrir(modos, i, status);
+          rodadas.push({ nome: `${modos.join(">")} de ${modos[i]}${status ? ", com status" : ""}`, partida: modos[i], r: telas.mudarJeito(s.id, "antes"), s, status });
+        }
+    expect(rodadas.length).toBe(38);
+    for (const { nome, partida, r, s, status } of rodadas) {
+      const fim = await r;
+      const parou = s.c.modos[s.c.i];
+      expect(folga(parou), nome).toBeLessThanOrEqual(folga(partida));
+      // Sem ler a partida, nenhuma tecla; sem chegar, nunca diz que chegou.
+      if (partida === "outro" || (partida === "antes" && status)) expect([s.c.teclas, fim], nome).toEqual([0, { trocou: false, porque: "nao-le", agora: null }]);
+      else if (s.c.modos.includes("antes")) expect([parou, fim.trocou || fim.porque], nome).toEqual(["antes", status ? "sem-marca" : true]);
+      else expect(fim, nome).toMatchObject({ trocou: false, porque: "nao-confirmou" });
+    }
+  }, 30_000);
+
+  it.concurrent("o rodapé que chega em pedaços não para a volta num modo solto", async () => {
+    const { telas, abrir } = await bancadaComTelas();
+    const s = await abrir(["antes", "segue", "so-planeja", "nunca-pergunta", "auto"], 1, true);
+    const termo = telas.painel(s.terminal)!;
+    // Antes de cada modo novo, a linha dele some por um instante: parece o modo sem marca.
+    s.c.antesDeMostrar = async () => {
+      termo.write(`\u001b[2J\u001b[H${tela("antes", true).replace(/\n/g, "\r\n")}`);
+      await new Promise((r) => setTimeout(r, 300));
+    };
+    expect(await telas.mudarJeito(s.id, "antes")).toMatchObject({ trocou: false, porque: "sem-marca" });
+    expect(s.c.modos[s.c.i]).toBe("antes");
+  }, 15_000);
+
+  it.concurrent("o que a pessoa digita no meio da troca espera a volta acabar, e chega inteiro", async () => {
+    const { telas, abrir } = await bancadaComTelas();
+    const s = await abrir(["antes", "segue", "so-planeja", "nunca-pergunta", "auto"], 1, false);
+    const r = telas.mudarJeito(s.id, "antes");
+    await new Promise((x) => setTimeout(x, 100));
+    (telas.painel(s.terminal) as unknown as { input(x: string): void }).input("oi");
+    (telas.painel(s.terminal) as unknown as { input(x: string): void }).input("\u001b[1;1R");
+    expect(await r).toMatchObject({ trocou: true });
+    expect(s.c.recebido.filter((x) => x !== SHIFT_TAB)).toEqual(["\u001b[1;1R", "oi"]);
+    expect([s.c.recebido.at(-1), s.c.modos[s.c.i]]).toEqual(["oi", "antes"]);
+  }, 15_000);
+
+  it.concurrent("a tecla que só vale depois de a CLI destravar não deixa a sessão solta", async () => {
+    const { telas, abrir } = await bancadaComTelas();
+    const s = await abrir(["antes", "segue", "so-planeja", "nunca-pergunta", "auto"], 2, false);
+    let destravar!: () => void;
+    const travada = new Promise<void>((r) => (destravar = r));
+    s.c.antesDeMostrar = () => travada;
+    const r = telas.mudarJeito(s.id, "antes");
+    setTimeout(() => {
+      s.c.antesDeMostrar = undefined;
+      destravar();
+    }, 7_000);
+    expect(await Promise.race([r, new Promise((x) => setTimeout(() => x("travou"), 20_000))])).toBeTruthy();
+    for (let i = 0; i < 40 && s.c.modos[s.c.i] !== "antes" && s.c.modos[s.c.i] !== "so-planeja"; i++) {
+      telas.ler(null);
+      await new Promise((x) => setTimeout(x, 200));
+    }
+    expect(lerJeito(ultimasLinhas(telas.painel(s.terminal)!))?.jeito).toBe("antes");
+  }, 30_000);
+
+  it("na tela: o rodapé que não diz o jeito não recebe tecla, e o recado explica", async () => {
+    const c = await cena();
+    const s = await c.abrir("claude");
+    await c.mostrar(s.terminal!.id, telaDeEnsaio("CP-TEL-12-e.txt"));
+    expect(q(".outro-jeito")?.textContent).toBe("O jeito não aparece na tela dela");
+    for (const botao of ["Pergunta antes", "Segue sozinha"]) {
+      await m!.clicar(botao);
+      await m!.ate("o recado", () => recado().includes("sem ler o app não troca"));
+    }
+    expect(teclas(c, s.terminal!.id)).toBe(0);
+  });
+});
+
+describe("desligada, o estilo da sessão não alcança a cara de hoje", () => {
+  it("toda regra do arquivo está presa à cara nova, e .fala só vale dentro das falas", () => {
+    const partir = (x: string) => x.split(/,(?![^(]*\))/).map((y) => y.trim());
+    const regras = Array.from(cssDaSessao.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{/g), (r) => r[1].trim()).filter((r) => !r.startsWith("@"));
+    expect(regras.length).toBeGreaterThan(50);
+    expect(regras.flatMap(partir).filter((r) => !/^(:where\(\.cara\)|\.cara|\.janela\[data-cara="nova"\]) /.test(r))).toEqual([]);
+    expect(regras.flatMap(partir).filter((r) => /\.fala\b/.test(r) && !r.includes(".so-as-falas .fala"))).toEqual([]);
   });
 });
 

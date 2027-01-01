@@ -44,5 +44,14 @@ export function lerJeito(texto: string): LeituraDoJeito | null {
   return { jeito: rodape.some((l) => l.startsWith("? for shortcuts")) ? "antes" : null, comMarca: false };
 }
 
+/** Quanto cada jeito faz sem o sim da pessoa: os três primeiros não mudam nada que ela não tenha liberado. */
+const FOLGA: Record<Jeito, number> = { antes: 0, "so-planeja": 0, "so-o-liberado": 0, segue: 1, auto: 2, "nunca-pergunta": 3 };
+
+/** Um modo com marca que o app não conhece conta como o mais solto. Sem marca nenhuma, a CLI está no que pergunta. */
+export function folgaDoJeito(lido: LeituraDoJeito): number {
+  if (lido.jeito) return FOLGA[lido.jeito];
+  return lido.comMarca ? Infinity : 0;
+}
+
 /** Shift+Tab: a tecla com que a CLI passa de um modo ao seguinte. */
 export const TECLA_DO_JEITO = "\u001b[Z";
