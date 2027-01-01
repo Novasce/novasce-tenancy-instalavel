@@ -11,7 +11,7 @@ O desenho novo da janela e do Agora, atrás do interruptor **Cara nova** (Ajuste
 | Letras, cores, medidas e movimentos | `apps/tenancy/src/cara/molde.css`, e só lá. Nenhum outro arquivo escreve cor ou letra solta |
 | A janela e o menu | `cara/janela.css` e `cara/Menu.tsx` |
 | O Agora | `agora/nova.tsx` (a forma), `agora/frase.ts` (as duas frases do alto) e `cara/agora.css` |
-| O que as duas caras do Agora dividem | `agora/partes.ts`; as leituras e os botões continuam em `agora/pagina.tsx`. Responder com um toque é `agora/respostas.tsx` ([docs/agora.md](agora.md)) |
+| O que as duas caras do Agora dividem | `agora/partes.ts`; as leituras e os botões continuam em `agora/pagina.tsx`. Responder com um toque é só da cara nova: `agora/respostas.tsx` ([docs/agora.md](agora.md)) |
 | A frequência | `cara/Frequencia.tsx` |
 | As letras livres e as licenças | `apps/tenancy/public/letras/` (Inter Tight e Instrument Serif, OFL) |
 

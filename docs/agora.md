@@ -1,6 +1,8 @@
 # O Agora: ler e responder
 
-O Agora lê o que espera a pessoa e deixa responder, com um toque, o que já tem caminho pronto na API. A leitura é `pacotes/agora/src/leitura.ts` e só faz GET; a resposta é `pacotes/agora/src/responder.ts`, o único lugar do pacote que grava. Vale nas duas caras.
+O Agora lê o que espera a pessoa e, com a [cara nova](cara-nova.md) ligada, deixa responder, com um toque, o que já tem caminho pronto na API. A leitura é `pacotes/agora/src/leitura.ts` e só faz GET; a resposta é `pacotes/agora/src/responder.ts`, o único lugar do pacote que grava.
+
+**Responder é só da cara nova.** Com ela desligada, nada muda: nenhum botão de folga, de enquete ou de Aceitar, e o app não lê `/absences/pending` nem `/team-polls`. Quem decide é o `comRespostas` da leitura, que o `App.tsx` acerta ao abrir e a cada troca de cara. Desligar no meio da espera cancela o que não saiu e avisa, porque sem o botão não há Desfazer.
 
 ![Responder na lista do Agora](agora/responder.png)
 
@@ -25,7 +27,7 @@ O Agora lê o que espera a pessoa e deixa responder, com um toque, o que já tem
 - **Pagamento e cobrança nunca se confirmam aqui.** `caminhoDe` é a lista fechada do que sai. Cartão que nasceu de um fato do sistema (`sourceKey`: fatura vencida, proposta a cobrar) não se aceita daqui, nem o que a API não disser de onde veio. O `dinheiro.test.ts` cobra os dois lados.
 - **Quem aceita entrega** é quem a API diz (`fechaEmFeito` do `/auth/me`): todas, ou só as linhas em que a pessoa é ADMIN. Mover entre colunas segue outra regra, a do `CP-PAP-06`.
 - **O tipo da ausência só aparece quando não é de saúde** (folga, férias, provas); o motivo, nunca: a tela fica à vista de quem passa.
-- **"Nada espera você" só quando tudo respondeu,** agora com a folga e a enquete na conta. O dinheiro da semana (`GET /finance/semanas`) só é pedido para ADMIN ou FINANCEIRO da Casa.
+- **"Nada espera você" só quando tudo o que se pede respondeu,** com a folga e a enquete na conta quando a cara nova está ligada. O dinheiro da semana (`GET /finance/semanas`) só é pedido para ADMIN ou FINANCEIRO da Casa.
 - **O endereço do web** é o da configuração (`TENANCY_WEB`, ou `web` no mesmo `tenancy.json`, ou o que o pacote trouxer). Sem ele, os botões que abrem a web ficam apagados, e os de responder seguem.
 
 Uma por vez continua abrindo a tela que resolve: responder com um toque é só na lista.
@@ -36,4 +38,4 @@ Entra em `Resposta` e em `caminhoDe`, com o que se lê antes e quando ainda vale
 
 ## Como se prova
 
-`CP-AGO-06` (o que se responde) e `CP-AGO-07` (a espera, a gravação e a dúvida); `responder.test.tsx`, nas duas caras; o autoteste mede cada linha a cada passo; e o `scripts/linux/responder-app.mjs`, no app de verdade, confere que quem lê o mesmo servidor já vê a resposta.
+`CP-AGO-06` (o que se responde) e `CP-AGO-07` (a espera, a gravação e a dúvida); `responder.test.tsx`, com a cara nova ligada e desligada; o autoteste mede cada linha a cada passo; e o `scripts/linux/responder-app.mjs`, no app de verdade, confere que quem lê o mesmo servidor já vê a resposta e que, desligada, nada disso se lê nem aparece.
