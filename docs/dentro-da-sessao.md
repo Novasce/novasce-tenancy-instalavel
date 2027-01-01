@@ -22,11 +22,13 @@ A sessão é a CLI de verdade num terminal, e o app nunca lê do disco o texto d
 - **Sem reconhecer o modo no rodapé, nenhuma tecla.** É o caso de quem tem linha de status própria e está no modo que pergunta: a CLI não escreve modo nenhum. O recado diz como trocar no terminal.
 - **Nunca termina mais solta do que estava.** Se o modo pedido não aparece, a volta se fecha no de partida. Se a sessão fica ocupada no meio, num modo mais solto, o app avisa, espera sem apertar nada e continua quando ela para.
 - **Se o rodapé deixa de dizer o modo no meio da troca,** o app para no primeiro que voltar a aparecer e não for mais solto que o de partida. Se nenhum volta, para pela ordem da CLI (`AS_CEGAS`): a partir de Pergunta antes ou Segue sozinha, em Só planeja; a partir dos modos do fim do ciclo, no máximo em Segue sozinha. O recado diz até onde ela pode ter ido.
-- **O limite disso:** quem partiu de Só planeja e perdeu o rodapé de vez pode ficar em Segue sozinha, nunca além. E a conta supõe que a CLI leu cada tecla: sem rodapé não há como conferir.
+- **O limite disso:** quem partiu de Só planeja e perdeu o rodapé de vez pode ficar em Segue sozinha, nunca além. E a conta supõe a ordem de hoje da CLI, um ciclo de três a seis modos e que ela leu cada tecla: sem rodapé não há como conferir.
 - **Segue sozinha é o `accept edits`:** muda arquivo da pasta sem perguntar, e o resto segue as regras dela. O app nunca procura os modos que não perguntam nada.
 - **Só com a CLI parada e a caixa vazia:** num pedido de edição do Claude, a mesma tecla libera todas as edições. A tela se relê antes de cada tecla, também no clique.
 - **Reabrir volta ao de fábrica da CLI:** nenhuma opção de permissão vai na linha de comando.
 - Só no Claude. No ChatGPT e no Gemini não há uma tecla que troque e confirme no rodapé.
+
+![O modo que o aplicativo não reconhece](dentro-da-sessao/nao-reconhece.png)
 
 ## Desta sessão
 
