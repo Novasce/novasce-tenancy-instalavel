@@ -1,7 +1,7 @@
 // A cara nova: nasce desligada, troca na hora sem fechar sessão, e o Agora novo diz só o
 // que as leituras de hoje dizem. O contraste sai das cores do próprio molde.
 import { act } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Pedido, Resposta } from "@novasce/tenancy";
 import { App } from "../src/App";
 import { frasesDoAgora, resumoDaLista, type OQueHa } from "../src/agora/frase";
@@ -90,16 +90,34 @@ describe("o interruptor", () => {
 });
 
 describe("a janela nova", () => {
-  it("leva a todas as páginas de hoje, e cada uma abre com o desenho de hoje", async () => {
+  it("leva a todas as páginas: a que já mudou abre inteira na cara nova, e a outra, com o desenho de hoje", async () => {
     await cena();
     const paginas = { Quadro: "quadro", Notas: "notas", Mensagens: "mensagens", Agentes: "agentes", "Para continuar": "para-continuar", Envios: "envios", "Trabalho fora da main": "fora-da-main", Relatório: "relatorio", Ajustes: "ajustes", "Lia Pereira": "conta" };
+    // O que falta juntar e as horas são abas de O que a IA fez, já na cara nova.
+    const mudaram = ["notas", "mensagens", "para-continuar", "envios", "fora-da-main", "relatorio"];
     for (const [nome, id] of Object.entries(paginas)) {
       await m!.clicar(nome);
       expect(q("[data-pagina]")?.getAttribute("data-pagina")).toBe(id);
-      expect([q("main")!.className, todos("main .cara").length, todos(".cn-menu [aria-current]").length]).toEqual(["conteudo", 0, 1]);
+      const mudou = mudaram.includes(id);
+      // Inteira ou nada: a classe está na raiz da página, e uma vez só.
+      expect([id, q("main")!.className, q("main > .cara") !== null, todos("main .cara").length, todos(".cn-menu [aria-current]").length]).toEqual([id, mudou ? "conteudo clara" : "conteudo", mudou, Number(mudou), 1]);
+      expect(todos("main canvas").length).toBe(Number(mudou));
     }
     await m!.clicar("Agora");
     expect(q("main")!.className).toBe("conteudo clara");
+  });
+
+  it("toda página que se desenha com a cara nova tem o fundo claro, também as sessões e as duas que só existem nela", async () => {
+    await cena({ sessoes: [["Peça A", "trabalhando"]] });
+    const visto: Record<string, [string, boolean]> = {};
+    for (const nome of ["Agora", "Sessões", "Notas", "Mensagens", "Para continuar", "Envios", "Trabalho fora da main", "Relatório", "O que a IA fez", "Rotinas", "Quadro", "Agentes", "Ajustes"]) {
+      await m!.clicar(nome);
+      // A classe da página nova e o fundo claro andam juntos: uma sem a outra é meia página.
+      visto[q("[data-pagina]")!.getAttribute("data-pagina")!] = [q("main")!.className, q("main > .cara") !== null];
+    }
+    const nova = ["conteudo clara", true];
+    const deHoje = ["conteudo", false];
+    expect(visto).toEqual({ agora: nova, bancada: nova, notas: nova, mensagens: nova, "para-continuar": nova, envios: nova, "fora-da-main": nova, relatorio: nova, "o-que-a-ia-fez": nova, rotinas: nova, quadro: deHoje, agentes: deHoje, ajustes: deHoje });
   });
 
   it("sem o modo avançado, nem o menu nem o Agora falam de sessão", async () => {
@@ -113,7 +131,7 @@ describe("a janela nova", () => {
   it("não promete o que ainda não existe, e o nome do app é o de hoje", async () => {
     await cena();
     expect(q(".cn-marca")?.textContent).toBe("Tenancy");
-    for (const t of ["Cérebros", "Habilidades", "em breve", "O que a IA fez"]) expect(m!.textos()).not.toContain(t);
+    for (const t of ["Cérebros", "Habilidades", "em breve"]) expect(m!.textos()).not.toContain(t);
   });
 });
 
@@ -144,6 +162,70 @@ describe("as Mensagens na cara nova", () => {
   });
 });
 
+describe("os Envios, uma aba das Mensagens", () => {
+  const abas = () => todos("[data-regiao=abas-da-pagina] [role=tab]").map((b) => [b.textContent, b.getAttribute("aria-selected")]);
+  const aba = async (id: string) => {
+    await act(async () => (q(`[data-regiao=aba-${id}]`) as HTMLButtonElement).click());
+    await m!.esperar();
+  };
+
+  it("as abas levam de uma à outra com o número de cada uma, e a conversa aberta espera na volta", async () => {
+    await cena();
+    await m!.clicar("Mensagens");
+    // Um para enviar e um para cobrar, pelo que está nas pastas de ensaio.
+    expect([q("h1")?.textContent, abas()]).toEqual(["Quem falou com você", [["Conversas3", "true"], ["Envios2", "false"]]]);
+    await act(async () => (q('[data-conversa="cv-ana"]') as HTMLButtonElement).click());
+    await m!.esperar();
+    await m!.digitar(q("textarea") as HTMLTextAreaElement, "pela metade");
+    await aba("envios");
+    expect([q("h1")?.textContent, q("[data-pagina]")?.getAttribute("data-pagina"), abas().map((x) => x[1])]).toEqual(["O que você tem para mandar", "envios", ["false", "true"]]);
+    expect([todos("[data-envio]").length, m!.botao("Envios").getAttribute("aria-current"), todos("[data-conversa]").length]).toEqual([1, "page", 0]);
+    await aba("mensagens");
+    expect([q("[data-aberta]")?.getAttribute("data-aberta"), (q("textarea") as HTMLTextAreaElement).value]).toEqual(["cv-ana", "pela metade"]);
+  });
+
+  it("enviar numa aba acerta o número dela na hora, e desfazer volta", async () => {
+    await cena();
+    await m!.clicar("Envios");
+    await m!.clicar("Enviei");
+    if (m!.temBotao("Espera")) await m!.clicar("Espera");
+    expect([todos("[data-envio]").length, abas()[1][0]]).toEqual([0, "Envios1"]);
+    await m!.clicar("Desfazer");
+    expect([todos("[data-envio]").length, abas()[1][0]]).toEqual([1, "Envios2"]);
+  });
+
+  it("são deste computador: sem conta e sem rede abrem igual, e as Conversas ficam sem número", async () => {
+    await cena({ trocas: { "*": { falhaDeRede: "x" } } });
+    await m!.clicar("Envios");
+    expect([todos("[data-envio]").length, abas().map((x) => x[0])]).toEqual([1, ["Conversas", "Envios2"]]);
+  });
+
+  it("nos Envios só a lista das Conversas se lê, sem abrir nem marcar nenhuma", async () => {
+    const { mao } = await cena();
+    const antes = mao.ensaio.conta.pedidos.length;
+    await m!.clicar("Envios");
+    expect(mao.ensaio.conta.pedidos.slice(antes).map((p) => `${p.metodo} ${rotaDe(p)}`)).toEqual(["GET /conversas"]);
+    expect(abas()[0][0]).toBe("Conversas3");
+  });
+
+  it("sem o modo avançado não há Envios, como hoje: nem aba, nem leitura das pastas", async () => {
+    const { mao } = await cena({ escolhas: { modoAvancado: false } });
+    const listar = vi.spyOn(mao.ensaio.arquivos, "listar");
+    await m!.clicar("Mensagens");
+    expect([q("h1")?.textContent, abas(), listar.mock.calls.filter(([p]) => String(p).includes("/envios")).length]).toEqual(["Quem falou com você", [], 0]);
+  });
+
+  it("não fala dos e-mails, que o app ainda não tem, e com a cara de hoje não há aba", async () => {
+    await cena();
+    await m!.clicar("Mensagens");
+    expect(q("main")!.textContent).not.toMatch(/e-?mails/i);
+    m!.desmontar();
+    await cena({ escolhas: { caraNova: false } });
+    await m!.clicar("Mensagens");
+    expect([q("h1")?.textContent, abas(), todos("main .cara, main [class^=cn-], main canvas").length]).toEqual(["Mensagens", [], 0]);
+  });
+});
+
 describe("o Agora na cara nova", () => {
   it("junta as sessões, o que espera a pessoa e os cartões, com as mesmas leituras e a mesma ordem", async () => {
     const { mao } = await cena({ sessoes: [["Peça A", "trabalhando"], ["Peça B", "pediu-permissao"], ["Peça C", "terminou"]] });
@@ -157,7 +239,7 @@ describe("o Agora na cara nova", () => {
     expect(todos("[data-cartao] strong").map((x) => x.textContent)).toHaveLength(3);
     expect(m!.raiz.querySelectorAll(".cn-agora .primario")).toHaveLength(1);
     const pedidos = mao.ensaio.conta.pedidos.map((p) => `${p.metodo} ${rotaDe(p)}`);
-    expect([...new Set(pedidos)].sort()).toEqual(["GET /agenda/compromissos", "GET /auth/me", "GET /finance/semanas", "GET /hoje/fecho", "GET /tasks", "GET /tasks/review/blocos"]);
+    expect([...new Set(pedidos)].sort()).toEqual(["GET /absences/pending", "GET /agenda/compromissos", "GET /auth/me", "GET /finance/semanas", "GET /hoje/fecho", "GET /tasks", "GET /tasks/review/blocos", "GET /team-polls"]);
   });
 
   it("os botões levam aonde levam hoje, e nada além de GET sai para a API", async () => {
@@ -336,11 +418,33 @@ describe("o molde", () => {
     const pares = [
       ["preto", "branco"], ["preto", "chao"], ["preto", "aberto"], ["preto", "passa"],
       ["chumbo", "branco"], ["chumbo", "chao"], ["chumbo", "passa"], ["chumbo", "aberto"],
-      ["fraco", "branco"], ["fraco", "chao"], ["fraco", "passa"],
+      ["fraco", "branco"], ["fraco", "chao"], ["fraco", "passa"], ["fraco", "aberto"], ["chumbo", "verde-claro"],
       ["verde", "branco"], ["verde", "chao"], ["verde", "passa"], ["verde", "aberto"], ["verde", "verde-claro"],
       ["branco", "verde"],
     ];
     expect(pares.map(([a, b]) => `${a} em ${b}: ${contraste(a, b).toFixed(2)}`).filter((x) => Number(x.split(": ")[1]) < 4.5)).toEqual([]);
+  });
+  it("as páginas de lista só usam os nomes dele: nenhuma cor nem letra solta, e nada fora da cara nova", () => {
+    const folhas = import.meta.glob(["../src/*/cara.css", "../src/cara/pagina.css"], { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+    expect(Object.keys(folhas).sort()).toEqual(["../src/cara/pagina.css", "../src/mensagens/cara.css", "../src/notas/cara.css", "../src/pastas/cara.css"]);
+    for (const [nome, texto] of Object.entries(folhas)) {
+      const limpo = texto.replace(/\/\*[\s\S]*?\*\//g, "");
+      expect([nome, limpo.length > 500, limpo.match(/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(|font-family:/gi)]).toEqual([nome, true, null]);
+      // Todo seletor parte de uma classe que só existe com a cara nova ligada.
+      const seletores = [...limpo.matchAll(/([^{}]+)\{/g)].map((x) => x[1].trim()).filter((x) => !x.startsWith("@"));
+      expect(seletores.flatMap((x) => x.split(/,(?![^(]*\))/)).filter((x) => !/\.cn-/.test(x))).toEqual([]);
+    }
+  });
+  it("nenhuma folha da cara nova alcança a de hoje: todo seletor diz de qual cara é", () => {
+    const folhas = import.meta.glob("../src/cara/*.css", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+    expect(Object.keys(folhas).sort()).toEqual(["agora", "janela", "molde", "pagina", "sessao"].map((x) => `../src/cara/${x}.css`));
+    const soltos = Object.entries(folhas).flatMap(([nome, texto]) => {
+      const limpo = texto.replace(/\/\*[\s\S]*?\*\//g, "");
+      expect([nome, limpo.length > 500]).toEqual([nome, true]);
+      const seletores = [...limpo.matchAll(/([^{};]+)\{/g)].map((x) => x[1].trim()).filter((x) => !/^(@|from$|to$|\d+%)/.test(x));
+      return seletores.flatMap((x) => x.split(/,(?![^(]*\))/)).map((x) => `${nome.replace("../src/cara/", "")}: ${x.trim()}`).filter((x) => !/\.cn-|\.cara\b|\[data-cara="nova"\]/.test(x));
+    });
+    expect(soltos).toEqual([]);
   });
   it("as quatro cores são as da marca, e as letras vêm do pacote com a licença ao lado", () => {
     expect(["branco", "preto", "chumbo", "verde"].map(cor)).toEqual(["#ffffff", "#060808", "#3a4245", "#00666c"]);

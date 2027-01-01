@@ -7,7 +7,9 @@ import {
   decidirMescla,
   encerrar,
   estadoDaTela,
+  lerJeito,
   lerTela,
+  linhaDasEtapas,
   linhaDaAba,
   linhaDoOrfao,
   lerPedido,
@@ -16,9 +18,11 @@ import {
   planoDeSinais,
   podeSempre,
   protegidos,
+  separarFalas,
   sessaoJaAberta,
   TECLAS_DO_PEDIDO,
   trabalhoForaDaMain,
+  ultimaFala,
   type MaoDeProcessos,
   type Processo,
   type Sinal,
@@ -65,7 +69,7 @@ function ler(caso: Caso, l: LeituraDoCaso) {
 
 describe("casos de prova das sessões", () => {
   it("todos os casos das pastas estão aqui", () => {
-    expect(tela.map((c) => c.id)).toEqual(idsEsperados("CP-TEL-", 10));
+    expect(tela.map((c) => c.id)).toEqual(idsEsperados("CP-TEL-", 12));
     expect(git.map((c) => c.id)).toEqual(idsEsperados("CP-GIT-", 9));
     expect(processos.map((c) => c.id)).toEqual(idsEsperados("CP-PRC-", 4));
   });
@@ -87,6 +91,26 @@ describe("casos de prova das sessões", () => {
       expect(lidas).toEqual(c.esperado.leituras);
     });
   }
+
+  it("CP-TEL-11 só as falas", () => {
+    const { entrada, esperado } = por["CP-TEL-11"];
+    const lidas = entrada.telas.map((nome: string) => {
+      const linhas = textoDa(nome).split("\n");
+      const trechos = separarFalas(linhas);
+      expect(trechos.flatMap((t) => t.linhas)).toEqual(linhas.map((l) => l.trimEnd()));
+      return {
+        trechos: trechos.map((t) => t.tipo),
+        linhasDasEtapas: trechos.filter((t) => t.tipo === "etapas").map((t) => linhaDasEtapas(t, false)),
+        ultimaFala: ultimaFala(trechos, entrada.colunas),
+      };
+    });
+    expect(lidas).toEqual(esperado.telas);
+  });
+
+  it("CP-TEL-12 o jeito da sessão", () => {
+    const { entrada, esperado } = por["CP-TEL-12"];
+    expect(entrada.telas.map((nome: string) => lerJeito(textoDa(nome)))).toEqual(esperado.telas);
+  });
 
   it("CP-TEL-09 pedido de permissão do Codex", () => {
     const c = por["CP-TEL-09"];

@@ -1,0 +1,62 @@
+{
+  "id": "CP-TEL-11",
+  "contrato": "tela",
+  "familia": "cli",
+  "regra": "Só as falas: cada linha da tela cai num trecho só, as etapas seguidas viram uma linha com a conta delas, e o pedido de permissão nunca se recolhe",
+  "relogio": "2026-12-31T09:00:00-03:00",
+  "fuso": "America/Maceio",
+  "entrada": {
+    "colunas": 80,
+    "telas": [
+      "CP-TEL-11-a.txt",
+      "CP-TEL-11-b.txt",
+      "CP-TEL-11-c.txt"
+    ]
+  },
+  "esperado": {
+    "telas": [
+      {
+        "trechos": [
+          "tela",
+          "pessoa",
+          "fala",
+          "etapas",
+          "fala",
+          "etapas",
+          "rodape"
+        ],
+        "linhasDasEtapas": [
+          "4 etapas e 1 arquivo mudado",
+          "Worked for 41s"
+        ],
+        "ultimaFala": "O rodapé agora tem o nome inteiro e os dias em que o ateliê abre. Os testes passaram.\n- o nome: Ateliê de exemplo\n- os dias: de terça a sábado"
+      },
+      {
+        "trechos": [
+          "tela",
+          "pessoa",
+          "etapas",
+          "fala",
+          "rodape"
+        ],
+        "linhasDasEtapas": [
+          "2 etapas e 1 arquivo mudado"
+        ],
+        "ultimaFala": "O plano tem três passos: ler, cortar e fechar.\nWorked for 4s • 06:01"
+      },
+      {
+        "trechos": [
+          "pessoa",
+          "fala",
+          "etapas",
+          "pedido"
+        ],
+        "linhasDasEtapas": [
+          "1 etapa"
+        ],
+        "ultimaFala": "Vou apagar a pasta build e montar de novo."
+      }
+    ]
+  },
+  "mac": "pendente: caso novo da cara nova do instalável; a cópia do Mac ainda precisa ser puxada"
+}

@@ -1,0 +1,223 @@
+/* As Notas na cara nova: as mesmas partes, com o alto por cima e a letra do molde. */
+.cn-pagina.notas {
+  grid-template: 78px minmax(0, 1fr) / 300px minmax(0, 1fr);
+}
+
+@media (max-width: 1100px) {
+  .cn-pagina.notas {
+    grid-template-columns: 260px minmax(0, 1fr);
+  }
+}
+
+.cn-pagina .notas-lado {
+  grid-template-rows: 36px var(--cn-botao) minmax(0, 1fr) 20px;
+  padding: 6px 12px 14px;
+  border-right-color: var(--cn-fio);
+}
+
+.cn-pagina .notas-lado > .campo {
+  height: 36px;
+}
+
+.cn-pagina .notas-lado .chip {
+  height: var(--cn-botao);
+}
+
+.cn-pagina .notas-lista {
+  border: 0;
+}
+
+.cn-pagina .notas-aviso {
+  padding: 0 12px;
+}
+
+.cn-pagina button.notas-aviso {
+  border: 0;
+  color: var(--cn-verde);
+}
+
+.cn-pagina .notas-linha {
+  left: 8px;
+  right: 2px;
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  height: 32px;
+  padding-right: 10px;
+  border: 0;
+  border-radius: var(--cn-raio-item);
+  color: var(--cn-chumbo);
+}
+
+.cn-pagina .notas-linha:hover {
+  background: var(--cn-passa);
+}
+
+.cn-pagina .notas-linha.nota {
+  color: var(--cn-preto);
+}
+
+.cn-pagina .notas-linha.espaco {
+  font-weight: 400;
+}
+
+.cn-pagina .notas-linha.ativa {
+  background: var(--cn-aberto);
+}
+
+/* No fundo da linha aberta, o cinza de apoio não se lê bem: o número escurece. */
+.cn-pagina .notas-linha.ativa .notas-total {
+  color: var(--cn-chumbo);
+}
+
+/* A seta é desenhada: as letras da casa não têm os triângulos de hoje. */
+.cn-pagina .notas-seta {
+  display: grid;
+  place-items: center;
+  width: 10px;
+  height: 10px;
+  font-size: 0;
+}
+
+.cn-pagina [aria-expanded] > .notas-seta::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid var(--cn-fraco);
+  border-bottom: 1.5px solid var(--cn-fraco);
+  transform: rotate(-45deg);
+}
+
+.cn-pagina [aria-expanded="true"] > .notas-seta::before {
+  transform: rotate(45deg);
+}
+
+.cn-pagina :is(.notas-total, .notas-situacao) {
+  color: var(--cn-fraco);
+  font: 400 var(--cn-apoio) var(--cn-letra);
+}
+
+.cn-pagina .notas-situacao.alerta-texto {
+  color: var(--cn-verde);
+}
+
+.cn-pagina .notas-achado {
+  width: calc(100% - 10px);
+  height: 52px;
+  margin-left: 8px;
+  padding: 0 12px;
+  border-radius: var(--cn-raio-item);
+}
+
+.cn-pagina .notas-achado:hover {
+  background: var(--cn-passa);
+}
+
+.cn-pagina .notas-resultados > p {
+  padding: 0 20px;
+}
+
+/* A nota aberta: o nome em cima e o lugar embaixo, com a situação e os dois botões ao lado. */
+.cn-pagina .notas-folha {
+  grid-template-rows: 56px minmax(0, 1fr);
+}
+
+.cn-pagina .notas-topo {
+  grid-template-columns: minmax(0, 1fr) 128px auto auto;
+  padding: 0 24px;
+  border-bottom-color: var(--cn-fio);
+}
+
+.cn-pagina .notas-trilha {
+  display: grid;
+  grid-template-rows: 20px 20px;
+}
+
+.cn-pagina .notas-trilha > * {
+  overflow: hidden;
+  line-height: 20px;
+  text-overflow: ellipsis;
+}
+
+.cn-pagina .notas-trilha > strong {
+  order: -1;
+}
+
+/* O lugar vem embaixo do nome: a barra entre os dois só se ouve. */
+.cn-pagina .notas-barra {
+  font-size: 0;
+}
+
+/* O texto da nota. O negrito é de quem escreveu; os títulos crescem em vez de engrossar. */
+.cn-pagina .notas-texto {
+  --nv-fonte: var(--cn-letra);
+  --nv-mono: var(--cn-codigo);
+}
+
+.cn-pagina .editor-das-notas .cm-editor {
+  font: 400 var(--cn-nota) var(--cn-letra);
+}
+
+.cn-pagina .editor-das-notas .cm-scroller {
+  line-height: inherit;
+  padding-top: 20px;
+}
+
+.cn-pagina .editor-das-notas .cm-t1 {
+  font: 400 var(--cn-nota-1) var(--cn-letra);
+  letter-spacing: -0.035em;
+}
+
+.cn-pagina .editor-das-notas .cm-t2 {
+  font: 400 var(--cn-nota-2) var(--cn-letra);
+  letter-spacing: -0.03em;
+}
+
+.cn-pagina .editor-das-notas .cm-t3 {
+  font: 400 var(--cn-nota-3) var(--cn-letra);
+  letter-spacing: -0.02em;
+}
+
+.cn-pagina .editor-das-notas :is(.cm-t1, .cm-t2, .cm-t3) > span {
+  font-weight: inherit !important;
+}
+
+.cn-pagina .editor-das-notas :is(.cm-citacao, .nv-jarvis-cabeca, .nv-jarvis-pe, .cm-jarvis) {
+  border-left-width: 2px;
+}
+
+.cn-pagina .editor-das-notas :is(.nv-imagem, .nv-propriedade, .nv-jarvis-cabeca, .nv-jarvis-pe, .nv-rotulo, .nv-estado-texto, .cm-completionDetail) {
+  font: 400 var(--cn-miudo) var(--cn-letra);
+  letter-spacing: 0;
+}
+
+.cn-pagina .editor-das-notas :is(.nv-propriedades, .nv-visao) {
+  border-color: var(--cn-fio);
+  border-radius: var(--cn-raio-item);
+}
+
+.cn-pagina .editor-das-notas .cm-tooltip {
+  overflow: hidden;
+  box-shadow: var(--cn-sombra);
+}
+
+.cn-pagina .notas-do-disco {
+  padding: 20px 28px 120px;
+  font: 400 var(--cn-apoio) var(--cn-codigo);
+}
+
+.cn-pagina .faixa-do-pe {
+  padding: 10px 24px;
+  border-top-color: var(--cn-verde);
+}
+
+.cn-pagina .notas-campo {
+  grid-template-columns: 64px minmax(0, 1fr);
+}
+
+.cn-pagina .notas-pastas {
+  border-color: var(--cn-fio);
+}
+
+.cn-pagina .notas-pasta {
+  padding: 0 12px;
+}

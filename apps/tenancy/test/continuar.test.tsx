@@ -5,7 +5,7 @@ import { App } from "../src/App";
 import { Bancada } from "../src/bancada/bancada";
 import { preferenciasNaMemoria } from "../src/casca/preferencias";
 import { maoDeEnsaio, type MaoDeEnsaio, type OpcoesDoEnsaio } from "../src/mao/ensaio";
-import { criarHeadless, montar, type Montado } from "./montar";
+import { CARA, criarHeadless, montar, type Montado } from "./montar";
 
 type Caso = { id: string; entrada: any; esperado: any };
 const casos = import.meta.glob<Caso>("../../../casos-de-prova/continuar/*.json", { eager: true, import: "default" });
@@ -25,7 +25,7 @@ async function cena(o: OpcoesDoEnsaio = {}): Promise<{ mao: MaoDeEnsaio; bancada
   const mao = maoDeEnsaio(o);
   const bancada = new Bancada(mao, () => Date.parse("2026-10-28T12:00:00-03:00"));
   const montado = await montar(
-    <App mao={mao} preferencias={preferenciasNaMemoria({ modoAvancado: true })} bancada={bancada} criarTerminal={criarHeadless} semRelogio />,
+    <App mao={mao} preferencias={preferenciasNaMemoria({ ...CARA, modoAvancado: true })} bancada={bancada} criarTerminal={criarHeadless} semRelogio />,
   );
   m = montado;
   await montado.clicar("Para continuar");

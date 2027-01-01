@@ -2,6 +2,7 @@
 // coluna Quem espera. As faixas nascem numa área própria acima do terminal.
 import { useEffect, useRef, useState } from "react";
 import { nomeDaPasta, viva, type Bancada, type SessaoDaBancada } from "./bancada";
+import { CabecaDeDentro, FolhaDaSessao, SoAsFalas, useDeixou, type PaginaDaFila } from "./dentro";
 import { detalheDaSessao } from "./lista/ListaDeSessoes";
 import { Ponto } from "./Ponto";
 import { FaixasDaSessao } from "./faixas";
@@ -99,9 +100,16 @@ export function TelaDaSessao(p: {
   ativa: string | null;
   ir: (id: string) => void;
   escuro: boolean;
+  /** A cara nova: o jeito, só as falas e Desta sessão. */
+  nova?: boolean;
+  irParaPagina?: (pagina: PaginaDaFila) => void;
 }) {
   const s = p.ativa ? p.bancada.sessao(p.ativa) : undefined;
   const [renomeando, setRenomeando] = useState(false);
+  const [folha, setFolha] = useState<string | null>(null);
+  const comFolha = !!p.nova && !!s && folha === s.id;
+  const deixou = useDeixou(p.bancada, s, !!p.nova, comFolha);
+  const falas = !!p.nova && !!s?.terminal && p.telas.soAsFalas(s.id);
   const [colar, setColar] = useState<{ texto: string; pergunta: string; terminal: string } | null>(null);
 
   const aoColar = (terminal: string) => (texto: string) => {
@@ -112,13 +120,17 @@ export function TelaDaSessao(p: {
   };
 
   return (
-    <div className="bancada" data-pagina="bancada">
-      <FaixaDaSuaVez bancada={p.bancada} telas={p.telas} ativa={p.ativa} ir={p.ir} />
+    <div className={p.nova ? "bancada cara" : "bancada"} data-pagina="bancada">
+      <FaixaDaSuaVez bancada={p.bancada} telas={p.telas} ativa={p.ativa} ir={p.ir} nova={p.nova} />
       <div className="corpo-da-bancada">
         <section className="sessao-da-frente">
           {s ? (
             <>
-              <Cabeca bancada={p.bancada} s={s} renomear={() => setRenomeando(!renomeando)} dividir={() => void p.bancada.dividir(s.id, p.escuro)} />
+              {p.nova ? (
+                <CabecaDeDentro bancada={p.bancada} telas={p.telas} s={s} deixou={deixou} folha={comFolha} abrirFolha={() => setFolha(comFolha ? null : s.id)} dividir={() => void p.bancada.dividir(s.id, p.escuro)} />
+              ) : (
+                <Cabeca bancada={p.bancada} s={s} renomear={() => setRenomeando(!renomeando)} dividir={() => void p.bancada.dividir(s.id, p.escuro)} />
+              )}
               <div className="faixas-da-sessao">
                 <FaixasDaSessao bancada={p.bancada} s={s} />
                 {colar ? (
@@ -142,9 +154,9 @@ export function TelaDaSessao(p: {
                     </button>
                   </div>
                 ) : null}
-                {renomeando ? <FaixaDeRenomear bancada={p.bancada} s={s} fechar={() => setRenomeando(false)} /> : null}
+                {renomeando && !p.nova ? <FaixaDeRenomear bancada={p.bancada} s={s} fechar={() => setRenomeando(false)} /> : null}
               </div>
-              <div className={s.extra ? "paineis dois" : "paineis"}>
+              <div className={s.extra ? "paineis dois" : "paineis"} data-falas={falas || undefined}>
                 {s.terminal ? (
                   <PainelDoTerminal key={s.terminal.id} telas={p.telas} terminalId={s.terminal.id} aoColar={aoColar(s.terminal.id)} />
                 ) : (
@@ -155,8 +167,10 @@ export function TelaDaSessao(p: {
                     </button>
                   </div>
                 )}
+                {falas ? <SoAsFalas key={`falas ${s.terminal!.id}`} telas={p.telas} s={s} terminalId={s.terminal!.id} /> : null}
                 {s.extra ? <PainelDoTerminal key={s.extra.id} telas={p.telas} terminalId={s.extra.id} aoColar={aoColar(s.extra.id)} /> : null}
               </div>
+              {comFolha ? <FolhaDaSessao key={s.id} bancada={p.bancada} telas={p.telas} s={s} deixou={deixou} irPara={(pagina) => p.irParaPagina?.(pagina)} fechar={() => setFolha(null)} /> : null}
             </>
           ) : (
             <div className="sem-sessao">
@@ -165,7 +179,7 @@ export function TelaDaSessao(p: {
             </div>
           )}
         </section>
-        <ColunaQuemEspera bancada={p.bancada} ativa={p.ativa} ir={p.ir} />
+        <ColunaQuemEspera bancada={p.bancada} ativa={p.ativa} ir={p.ir} nova={p.nova} />
       </div>
     </div>
   );

@@ -2,7 +2,7 @@
 // do web que resolve, ou a sessão deste computador. Todo lugar que muda de conteúdo
 // tem altura reservada: carregar, falhar e voltar não movem nada.
 import { useEffect, useReducer, useState, useSyncExternalStore } from "react";
-import { agrupar, estadoDaLista, foraDaLinha, LIMITE_DA_LISTA, porEtapa, primario, ROTULO_DA_ETAPA, titulo, UmaPorVez, type EstadoDaLista, type ItemDoAgora, type LeituraDoAgora } from "@novasce/agora";
+import { agrupar, estadoDaLista, foraDaLinha, LIMITE_DA_LISTA, porEtapa, primario, ROTULO_DA_ETAPA, titulo, UmaPorVez, type EstadoDaLista, type ItemDoAgora, type LeituraDoAgora, type Respostas } from "@novasce/agora";
 import { seletorAparece, TODAS, type Conta } from "@novasce/tenancy";
 import type { Bancada } from "../bancada/bancada";
 import type { Telas } from "../bancada/telas";
@@ -13,6 +13,7 @@ import { oQueEspera } from "./daqui";
 import { FecharODia } from "./fechar";
 import { AgoraNovo } from "./nova";
 import { avisoDaLeitura, celulasDoDia, dataPorExtenso, TITULO, VAZIOS, type Partes } from "./partes";
+import { useRespostas } from "./respostas";
 import { TelaUmaPorVez, type Passada } from "./uma";
 
 const LER_DE_NOVO_MS = 5 * 60_000;
@@ -20,10 +21,13 @@ const LER_DE_NOVO_MS = 5 * 60_000;
 const FOLGA_DO_FOCO_MS = 60_000;
 const SEM_WEB = "Falta o endereço do Tenancy web neste computador. Peça a quem administra.";
 const SEM_REDE = "Sem conexão: o Tenancy web abre quando ela voltar.";
+const SEM_REDE_PARA_RESPONDER = "Sem conexão: dá para responder quando ela voltar.";
 
 export function PaginaDoAgora(p: {
   conta: Conta;
   leitura: LeituraDoAgora;
+  /** O que se responde com um toque: só a cara nova mostra. */
+  respostas: Respostas;
   bancada: Bancada;
   telas: Telas;
   /** Sem o modo avançado, as sessões não aparecem. */
@@ -38,6 +42,7 @@ export function PaginaDoAgora(p: {
 }) {
   const conta = useConta(p.conta);
   const lido = useSyncExternalStore(p.leitura.ouvir, p.leitura.ver);
+  const andamentos = useRespostas(p.respostas);
   useBancada(p.bancada);
   const [fechando, setFechando] = useState(false);
   const [abertos, setAbertos] = useState<Set<string>>(new Set());
@@ -89,10 +94,16 @@ export function PaginaDoAgora(p: {
   /** O que impede o botão de um item, ou null. */
   const pode = (i: ItemDoAgora) => (i.leva.tipo !== "web" ? null : (semWeb ?? (i.esperaConexao ? SEM_REDE : null)));
 
+  /** Responder vai à API, não ao web: só a conexão impede. */
+  const impedeResponder = (i: ItemDoAgora) => (conta.semRede || i.esperaConexao ? SEM_REDE_PARA_RESPONDER : null);
+
   const { todos, itens } = oQueEspera({ lido, conta, bancada: p.bancada, telas: p.telas, comSessoes: p.comSessoes });
   const nomeDaLinha = (slug: string | null) => (slug === null ? "" : (linhas.find((l) => l.slug === slug)?.nome ?? ""));
   const daLista: EstadoDaLista | "fora" = itens.length ? "lista" : eu ? estadoDaLista(lido, 0) : conta.fase === "fora" || conta.fase === "entrando" ? "fora" : conta.semRede ? "sem-rede" : conta.recado ? "erro" : "carregando";
-  const ler = () => void (eu ? p.leitura.ler(eu) : p.conta.atualizar());
+  const ler = () => {
+    p.respostas.esquecerRecusas();
+    void (eu ? p.leitura.ler(eu) : p.conta.atualizar());
+  };
 
   if (p.passada) {
     return <TelaUmaPorVez passada={p.passada} itens={itens} agora={() => p.bancada.agora()} nomeDaLinha={nomeDaLinha} pode={pode} levar={levar} sair={() => p.mudarPassada(null)} />;
@@ -117,6 +128,9 @@ export function PaginaDoAgora(p: {
         dia={doDia}
         nomeDaLinha={nomeDaLinha}
         pode={pode}
+        impedeResponder={impedeResponder}
+        respostas={p.respostas}
+        andamentos={andamentos}
         levar={(i) => void levar(i)}
         irParaSessao={p.irParaSessao}
         escolher={(l) => p.conta.escolher(l)}

@@ -12,6 +12,7 @@ import { useBancada } from "../casca/usar";
 import { Icone, type NomeDoIcone } from "./icones";
 import "./molde.css";
 import "./janela.css";
+import "./sessao.css";
 
 export const NOME_DA_PAGINA: Record<Pagina, string> = {
   agora: "Agora",
@@ -28,6 +29,8 @@ export const NOME_DA_PAGINA: Record<Pagina, string> = {
   "fora-da-main": "Trabalho fora da main",
   relatorio: "Relatório",
   "nova-sessao": "Nova sessão",
+  "o-que-a-ia-fez": "O que a IA fez",
+  rotinas: "Rotinas",
 };
 
 export function Menu(p: { pagina: Pagina; ir: (pagina: Pagina) => void; modoAvancado: boolean; bancada: Bancada; conta: string; foraDaMain: number; sessoes: React.ReactNode; leitura: LeituraDoAgora; daConta: EstadoDaConta; telas: Telas }) {
@@ -71,6 +74,8 @@ export function Menu(p: { pagina: Pagina; ir: (pagina: Pagina) => void; modoAvan
             {item("envios", "envios")}
             {item("fora-da-main", "fora", { n: p.foraDaMain, regiao: "contador-fora-da-main" })}
             {item("relatorio", "relatorio")}
+            {item("o-que-a-ia-fez", "feitos")}
+            {item("rotinas", "rotinas")}
           </div>
           <div className="cn-lista">{p.sessoes}</div>
         </section>

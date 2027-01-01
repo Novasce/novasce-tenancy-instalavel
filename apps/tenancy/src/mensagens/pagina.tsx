@@ -25,11 +25,13 @@ import {
 } from "@novasce/mensagens";
 import type { Conta } from "@novasce/tenancy";
 import type { Bancada } from "../bancada/bancada";
+import { Iniciais } from "../cara/Pagina";
 import { EstadoDaTela } from "../casca/estado";
 import { useConta } from "../conta/usar";
 import { webDoQuadro, type Web } from "../quadro/usar";
 import { naFrente, useLeitura } from "./usar";
 import "./mensagens.css";
+import "./cara.css";
 
 /** Perto assim do fim, a pessoa está vendo a última mensagem. */
 const FOLGA_DO_FIM = 24;
@@ -43,21 +45,46 @@ function areaDe<T>(f: Fonte<T>, vazio: (v: T) => boolean): Area {
   return f.estado === "sem-acesso" ? "sem-permissao" : f.estado === "erro" ? "erro" : "carregando";
 }
 
-export function PaginaDasMensagens(p: { conta: Conta; mensagens: Mensagens; bancada: Bancada; entrar: () => void; semRelogio?: boolean }) {
+interface DaPagina {
+  conta: Conta;
+  mensagens: Mensagens;
+  bancada: Bancada;
+  entrar: () => void;
+  semRelogio?: boolean;
+}
+
+/** Quem está na conta, a lista e em que pé ela está. Sem ninguém dentro, a lista é a que falta. */
+export function useConversas(p: DaPagina) {
   const conta = useConta(p.conta);
-  const { mensagens: m } = p;
-  const e = useSyncExternalStore(m.ouvir, m.ver);
-  const [busca, setBusca] = useState("");
-  const [soNaoLidas, setSoNaoLidas] = useState(false);
+  const e = useSyncExternalStore(p.mensagens.ouvir, p.mensagens.ver);
   const { eu } = conta;
-  useLeitura(m, eu?.id ?? null, p.semRelogio);
-  const agora = p.bancada.agora();
-  const web = webDoQuadro(p.bancada, conta);
   const fora = !eu && (conta.fase === "fora" || conta.fase === "entrando");
   const lista: Fonte<Conversa[]> = eu ? e.lista : { estado: conta.semRede ? "rede" : conta.recado ? "erro" : "carregando", valor: null, lidoEm: null };
   const area = areaDe(lista, (l) => !l.length);
+  const daAberta = e.aberta && eu ? (e.fio ? e.fios[e.fio] : e.paginas[e.aberta]) : null;
+  const lendo = !fora && (area === "carregando" || (daAberta !== null && (!daAberta || (daAberta.valor === null && daAberta.estado === "carregando"))));
+  return { conta, e, eu, fora, lista, area, lendo, esperam: total(lista.valor ?? []) };
+}
+
+export function PaginaDasMensagens(p: DaPagina) {
+  const { fora, area } = useConversas(p);
+  return (
+    <div className="pagina mensagens" data-pagina="mensagens" data-estado={fora ? "fora" : area}>
+      <Conversas {...p} />
+    </div>
+  );
+}
+
+/** A lista e a conversa aberta: as duas partes da página, iguais nas duas caras. */
+export function Conversas(p: DaPagina & { nova?: boolean }) {
+  const { conta, e, eu, fora, lista, area, esperam } = useConversas(p);
+  const { mensagens: m } = p;
+  const [busca, setBusca] = useState("");
+  const [soNaoLidas, setSoNaoLidas] = useState(false);
+  useLeitura(m, eu?.id ?? null, p.semRelogio);
+  const agora = p.bancada.agora();
+  const web = webDoQuadro(p.bancada, conta);
   const grupos = agrupar(lista.valor ?? [], { busca, soNaoLidas, aberta: e.aberta });
-  const esperam = total(lista.valor ?? []);
   const leitura = daLeitura(lista, agora);
   const ler = () => {
     if (!eu) return void p.conta.atualizar();
@@ -76,10 +103,10 @@ export function PaginaDasMensagens(p: { conta: Conta; mensagens: Mensagens; banc
   }, [e.aberta, e.fio]);
 
   return (
-    <div className="pagina mensagens" data-pagina="mensagens" data-estado={fora ? "fora" : area}>
+    <>
       <section className="msg-lado" data-regiao="msg-lado" aria-label="Conversas">
         <header className="msg-topo" data-regiao="msg-topo">
-          <h1>Mensagens</h1>
+          {p.nova ? null : <h1>Mensagens</h1>}
           <span className={esperam ? "alerta-texto" : "explica"} role="status">
             {area === "cheio" ? (esperam === 0 ? "Nada espera você" : esperam === 1 ? "1 espera você" : `${esperam} esperam você`) : ""}
           </span>
@@ -100,7 +127,7 @@ export function PaginaDasMensagens(p: { conta: Conta; mensagens: Mensagens; banc
               <h2>{g.titulo}</h2>
               <ul>
                 {g.conversas.map((c) => (
-                  <LinhaDaConversa key={c.id} c={c} aberta={e.aberta === c.id} rascunho={m.caixa(c.id).texto.trim()} agora={agora} abrir={abrir} />
+                  <LinhaDaConversa key={c.id} c={c} aberta={e.aberta === c.id} rascunho={m.caixa(c.id).texto.trim()} agora={agora} abrir={abrir} nova={p.nova} />
                 ))}
               </ul>
             </section>
@@ -126,7 +153,7 @@ export function PaginaDasMensagens(p: { conta: Conta; mensagens: Mensagens; banc
           <SemConteudo area={area} motivo={lista.motivo} vazio={{ titulo: "Nenhuma conversa ainda", texto: "Os canais da sua linha e as suas diretas aparecem aqui. Para começar uma direta, use o Tenancy web." }} ler={ler} />
         )}
       </section>
-    </div>
+    </>
   );
 }
 
@@ -168,7 +195,7 @@ function andar(e: React.KeyboardEvent<HTMLElement>) {
 
 const diaCurto = (d: string): string => `${d.slice(8)}/${d.slice(5, 7)}`;
 
-function LinhaDaConversa(p: { c: Conversa; aberta: boolean; rascunho: string; agora: number; abrir: (id: string) => void }) {
+function LinhaDaConversa(p: { c: Conversa; aberta: boolean; rascunho: string; agora: number; abrir: (id: string) => void; nova?: boolean }) {
   const { c } = p;
   const u = c.ultima;
   const em = u ? Date.parse(u.em) : null;
@@ -177,6 +204,7 @@ function LinhaDaConversa(p: { c: Conversa; aberta: boolean; rascunho: string; ag
   return (
     <li>
       <button type="button" className={p.aberta ? "msg-linha ativo" : "msg-linha"} data-conversa={c.id} data-novas={novas > 0 || undefined} aria-current={p.aberta ? "true" : undefined} onClick={() => p.abrir(c.id)}>
+        {p.nova ? <Iniciais nome={c.nome} canal={c.tipo === "LINHA" || c.tipo === "PRODUTO"} /> : null}
         <strong className="uma-linha" title={c.nome}>
           {c.nome}
         </strong>

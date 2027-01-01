@@ -1,5 +1,6 @@
 // O Agora: o que espera a pessoa, em três etapas, na ordem em que se resolve.
 import { TODAS, type Escolha, type Linha } from "@novasce/tenancy";
+import type { Opcao } from "./responder";
 
 export const ETAPAS = ["destravar", "dinheiro", "pessoas"] as const;
 export type Etapa = (typeof ETAPAS)[number];
@@ -19,14 +20,16 @@ const TIPOS = {
   dinheiro: ["dinheiro", 0, 1],
   mensagem: ["pessoas", 0, 2],
   chamado: ["pessoas", 1, 2],
-  envio: ["pessoas", 2, 3],
-  destravou: ["pessoas", 3, 3],
-  review: ["pessoas", 4, 4],
-  cartao: ["pessoas", 5, 4],
+  folga: ["pessoas", 2, 2],
+  enquete: ["pessoas", 3, 2],
+  envio: ["pessoas", 4, 3],
+  destravou: ["pessoas", 5, 3],
+  review: ["pessoas", 6, 4],
+  cartao: ["pessoas", 7, 4],
 } as const satisfies Record<string, readonly [Etapa, number, number]>;
 export type TipoDoAgora = keyof typeof TIPOS;
 
-/** Para onde o botão leva. O Agora não grava nada: ou abre o Tenancy web, ou a sessão daqui. */
+/** Para onde o botão leva: o Tenancy web ou a sessão daqui. O que se resolve sem sair do Agora está em `respostas`. */
 export type Leva = { tipo: "web"; rota: string } | { tipo: "sessao"; id: string } | { tipo: "nada" };
 
 export interface ItemDoAgora {
@@ -46,11 +49,16 @@ export interface ItemDoAgora {
   local: boolean;
   esperaConexao: boolean;
   vistoEm: number | null;
+  /** O que se responde com um toque, daqui. Vazio, só se resolve onde `leva` diz. */
+  respostas: Opcao[];
 }
 
+/** Os tipos que podem ter resposta daqui. Dinheiro não está, e um item dele com resposta a perde. */
+const RESPONDE_DAQUI: readonly TipoDoAgora[] = ["folga", "enquete", "review"];
+
 export function item(o: Pick<ItemDoAgora, "id" | "tipo" | "linha"> & Partial<ItemDoAgora>): ItemDoAgora {
-  const { desde, ...resto } = o;
-  return { titulo: "", apoio: "", verbo: "", leva: { tipo: "nada" }, peso: 0, alcance: null, local: false, esperaConexao: false, vistoEm: null, ...resto, desde: desde ?? null };
+  const { desde, respostas = [], ...resto } = o;
+  return { titulo: "", apoio: "", verbo: "", leva: { tipo: "nada" }, peso: 0, alcance: null, local: false, esperaConexao: false, vistoEm: null, ...resto, desde: desde ?? null, respostas: RESPONDE_DAQUI.includes(o.tipo) ? respostas : [] };
 }
 
 export const etapaDe = (i: ItemDoAgora): Etapa => TIPOS[i.tipo][0];

@@ -6,7 +6,7 @@ import { App } from "../src/App";
 import { Bancada } from "../src/bancada/bancada";
 import { preferenciasNaMemoria } from "../src/casca/preferencias";
 import { BRAIN, maoDeEnsaio, type MaoDeEnsaio, type OpcoesDoEnsaio } from "../src/mao/ensaio";
-import { criarHeadless, montar, type Montado } from "./montar";
+import { CARA, criarHeadless, montar, type Montado } from "./montar";
 
 // O jsdom não mede texto: o CodeMirror só precisa que a pergunta tenha resposta.
 Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
@@ -21,7 +21,7 @@ async function abrirNotas(o: OpcoesDoEnsaio = {}, preparar: (m: MaoDeEnsaio) => 
   mao = maoDeEnsaio(o);
   preparar(mao);
   const bancada = new Bancada(mao, () => AS_14, undefined, async () => {});
-  m = await montar(<App mao={mao} bancada={bancada} preferencias={preferenciasNaMemoria()} criarTerminal={criarHeadless} semRelogio online={() => true} abrirJanelaDosAgentes={async () => {}} />);
+  m = await montar(<App mao={mao} bancada={bancada} preferencias={preferenciasNaMemoria(CARA)} criarTerminal={criarHeadless} semRelogio online={() => true} abrirJanelaDosAgentes={async () => {}} />);
   await m.clicar("Notas");
 }
 const no = (c: string) => mao.ensaio.arquivos.ler(`${BRAIN}/${c}`);

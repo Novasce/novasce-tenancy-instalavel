@@ -14,7 +14,8 @@ import { EstadoDaTela, ESTADOS_DA_TELA } from "../casca/estado";
 import { preferenciasNaMemoria, type Escolhas, type Tema } from "../casca/preferencias";
 import { Atualizacao, type Conferida, type MaoDaAtualizacao } from "@novasce/atualizar";
 import { Conta, type Pedido, type Resposta } from "@novasce/tenancy";
-import { filaDeEnsaio, maoDeEnsaio, novoQuadroDeEnsaio, servidorDeEnsaio } from "../mao/ensaio";
+import { filaDeEnsaio, maoDeEnsaio, novoQuadroDeEnsaio, quadroComRespostas, repoNovo, servidorDeEnsaio, telaDeEnsaio } from "../mao/ensaio";
+import { feitosDeEnsaio } from "../mao/feitos-de-ensaio";
 import { registrosDeEnsaio } from "../mao/registros-de-ensaio";
 
 /** O desenho da janela: o de hoje ou o novo, que é só claro. O roteiro inteiro corre nos dois. */
@@ -118,6 +119,8 @@ async function rodarNumaCara(o: OpcoesDeUmaCara): Promise<MedidaDeUmaCara> {
   // 1. A casca, as páginas e o foco, com três sessões de exemplo.
   const mao = maoDeEnsaio();
   const bancada = new Bancada(mao, () => Date.parse("2026-10-28T12:00:00-03:00"), undefined, async () => {});
+  // As sessões abrem antes de o App ligar isto: é ele que diz qual é a cara.
+  bancada.anotar = o.cara === "nova";
   const claude = await bancada.abrir({ programa: "claude", pasta: "/home/lia/Brain", nome: "Peça A" });
   const codex = await bancada.abrir({ programa: "codex", pasta: "/home/lia/Brain/repos/atelie-api", nome: "Peça B" });
   await bancada.abrir({ programa: "shell", pasta: "/home/lia/Brain/repos/atelie-site", nome: "Terminal" });
@@ -154,6 +157,40 @@ async function rodarNumaCara(o: OpcoesDeUmaCara): Promise<MedidaDeUmaCara> {
   flushSync(() => botao(app.raiz, "Sessões")?.click());
   await esperar();
   for (const e of r.estados) await medir(conteudo, `estado: ${e}`, () => flushSync(() => bancada.mudarEstado(claude.id, e)));
+  if (o.cara === "nova") {
+    // Dentro da sessão: o rodapé diz o jeito, as falas entram por cima do terminal e a folha por cima de tudo.
+    const terminal = claude.terminal!.id;
+    const aTela = (nome: string) => () => mao.ensaio.mostrar(terminal, telaDeEnsaio(`${nome}.txt`));
+    const naSessao = async (nome: string, sinal: string, fazer: () => void | Promise<void>) => {
+      await medir(conteudo, `dentro da sessão: ${nome}`, async () => {
+        await fazer();
+        for (let i = 0; i < 100 && !app.raiz.querySelector(sinal); i++) {
+          await new Promise((f) => setTimeout(f, 10));
+          flushSync(() => window.dispatchEvent(new CustomEvent("tenancy:ler")));
+        }
+      });
+      if (!app.raiz.querySelector(sinal)) throw new Error(`a sessão não chegou a: ${nome}`);
+    };
+    const apertar = (nome: string) => () => {
+      const b = botao(app.raiz, nome);
+      if (!b) throw new Error(`a sessão não tem o botão ${nome}`);
+      flushSync(() => b.click());
+    };
+    // A tela com que a CLI abriu chega antes das de baixo.
+    await naSessao("a CLI abriu", "[data-jeito=auto]", () => {});
+    await naSessao("pergunta antes", "[data-jeito=antes]", aTela("CP-TEL-12-a"));
+    await naSessao("só planeja", "[data-jeito=so-planeja]", aTela("CP-TEL-12-c"));
+    await naSessao("segue sozinha", "[data-jeito=segue]", aTela("CP-TEL-11-a"));
+    for (const nome of ["Pergunta antes", "Ver só as falas", "Desta sessão"]) await naSessao(`foco: ${nome}`, ".jeito", () => botao(app.raiz, nome)?.focus());
+    await naSessao("só as falas", "[data-trecho=etapas]", apertar("Ver só as falas"));
+    await naSessao("um pedido chega nas falas", "[data-trecho=pedido]", aTela("CP-TEL-11-c"));
+    await naSessao("o pedido sai", "[data-trecho=rodape]", aTela("CP-TEL-11-a"));
+    await naSessao("voltar ao terminal", ".paineis:not([data-falas])", apertar("Voltar ao terminal"));
+    mao.ensaio.arquivos.gravar("/home/lia/Brain/envios/a-enviar/2026-10-28 Ana Luz - a prova/mensagem.txt", "Oi!\n");
+    await naSessao("a folha Desta sessão", ".folha-da-sessao", apertar("Desta sessão"));
+    await naSessao("o número chega", ".grupo-da-folha", () => {});
+    await naSessao("fechar a folha", ".bancada:not(:has(.folha-da-sessao))", apertar("Fechar"));
+  }
   await medir(conteudo, "troca de sessão", () => {
     const linha = app.raiz.querySelector<HTMLElement>(`[data-sessao="${codex.id}"]`);
     flushSync(() => linha?.click());
@@ -205,13 +242,12 @@ async function rodarNumaCara(o: OpcoesDeUmaCara): Promise<MedidaDeUmaCara> {
 
   // 4. O Agora e o Quadro. O Agora: de carregando a cheio, sem rede e de volta; os estados sem lista; Uma por vez e Fechar o dia.
   const as14 = Date.parse("2026-10-28T14:05:00-03:00");
-  const doAgora = async () => {
+  const doAgora = async (quadro = novoQuadroDeEnsaio(as14)) => {
     const m = maoDeEnsaio();
     const b = new Bancada(m, () => as14, undefined, async () => {});
     const daConta = new Conta(m.conta);
     let soltar = () => {};
     const espera = new Promise<void>((f) => (soltar = f));
-    const quadro = novoQuadroDeEnsaio(as14);
     const servir = (p: Pedido): Resposta => servidorDeEnsaio(p, as14, quadro);
     let responde = servir;
     m.ensaio.conta.responder = async (p) => {
@@ -272,6 +308,47 @@ async function rodarNumaCara(o: OpcoesDeUmaCara): Promise<MedidaDeUmaCara> {
   await esperar();
   await noAgora("fechar o dia: o plano", assentar);
   cheio.tela.desmontar();
+
+  // Responder com um toque, só na cara nova: cada passo troca os botões e a frase dentro do lugar guardado. Quem confirma
+  // tira o item da lista, e aí é a lista que encolhe: o que está acima dela não anda.
+  if (o.cara === "nova") {
+    const responde = await doAgora(quadroComRespostas(as14));
+    await responde.ler();
+    // Além das regiões, cada linha da lista, os textos dela e o lugar dos botões.
+    const lugares = () => Array.from(responde.daTela().querySelectorAll("[data-item], [data-cartao], [data-item] > span, [data-cartao] > span")).map((x) => x.getBoundingClientRect());
+    const naLinha = async (nome: string, fazer: () => void | Promise<void>) => {
+      const antes = lugares();
+      await medir(responde.daTela, `agora, responder: ${nome}`, fazer);
+      const depois = lugares();
+      const andou = depois.length === antes.length ? Math.max(...depois.map((d, i) => Math.max(Math.abs(d.x - antes[i].x), Math.abs(d.y - antes[i].y), Math.abs(d.width - antes[i].width), Math.abs(d.height - antes[i].height)))) : Infinity;
+      const medida = acoes[acoes.length - 1];
+      if (andou > 0) acoes[acoes.length - 1] = { ...medida, maior: Math.max(medida.maior, andou === Infinity ? 9999 : andou), mexeram: [...medida.mexeram, "as linhas do Agora"] };
+    };
+    const tocarNo = (nome: string) => async () => {
+      const b = Array.from(responde.tela.raiz.querySelectorAll<HTMLButtonElement>(".agora-respostas button")).find((x) => (x.getAttribute("aria-label") ?? "").startsWith(nome));
+      if (!b) throw new Error(`o Agora não tem a resposta ${nome}`);
+      flushSync(() => b.click());
+      await assentar();
+    };
+    for (const nome of ["Aprovar: Folga", "Desfazer: Folga", "Recusar: Férias", "Desfazer: Férias", "Aceitar: ", "Desfazer: "]) await naLinha(nome, tocarNo(nome));
+    const topo = () => Array.from(responde.daTela().querySelectorAll("[data-regiao=agora-topo], [data-regiao=agora-aviso], [data-regiao=agora-dia]")).map((x) => x.getBoundingClientRect());
+    await tocarNo("Aprovar: Folga")();
+    await esperar();
+    const alto = topo();
+    // Fechar o app manda na hora o que esperava: aqui, sem esperar os dez segundos.
+    const semResposta = (p: Pedido): Resposta => (p.metodo === "PATCH" ? { falhaDeRede: "ensaio" } : responde.servir(p));
+    await responde.ler(semResposta);
+    await naLinha("a volta não chega", async () => {
+      window.dispatchEvent(new Event("tenancy:sair"));
+      for (let i = 0; i < 4; i++) await assentar();
+    });
+    if (!responde.daTela().querySelector(".agora-respostas[data-fase=duvida]")) throw new Error("a dúvida da resposta não apareceu");
+    const depois = topo();
+    const andou = Math.max(...depois.map((d, i) => Math.max(Math.abs(d.y - alto[i].y), Math.abs(d.height - alto[i].height), Math.abs(d.width - alto[i].width))));
+    acoes.push({ nome: "agora, responder: o alto não anda", maior: andou, mexeram: andou > 0 ? ["o alto do Agora"] : [], rolagemMudou: false });
+    await naLinha("ler de novo", tocarNo("Ler de novo: "));
+    responde.tela.desmontar();
+  }
 
   const vazio = await doAgora();
   const nada = (p: Pedido): Resposta => {
@@ -393,6 +470,17 @@ async function rodarNumaCara(o: OpcoesDeUmaCara): Promise<MedidaDeUmaCara> {
   await naMoldura("abrir o fio", noApp(falas, "Abrir o fio"));
   await naMoldura("voltar do fio", noApp(falas, "Voltar"));
   await naMoldura("de fora da empresa", aConversa("cv-padaria"));
+  if (o.cara === "nova") {
+    // Os Envios são uma aba da mesma página: a frase, as abas e o fio ficam onde estavam, e a conversa espera.
+    const aba = (id: string, chegou: string) => async () => {
+      flushSync(() => falas.daTela().querySelector<HTMLElement>(`[data-regiao=aba-${id}]`)!.click());
+      await assentar();
+      if (!falas.daTela().querySelector(chegou)) throw new Error(`a aba ${id} não abriu`);
+    };
+    const noAlto = (nome: string, fazer: () => Promise<void>) => medir(() => falas.daTela().querySelector(".cn-pagina")!.querySelector(".cn-cabeca")!, `mensagens: ${nome}`, fazer);
+    await noAlto("a aba Envios", aba("envios", "[data-pagina=envios] [data-regiao=corpo-da-fila]"));
+    await noAlto("de volta às Conversas", aba("mensagens", "[data-aberta=cv-padaria]"));
+  }
   falas.tela.desmontar();
 
   const semFalas = await doAgora();
@@ -581,7 +669,7 @@ async function rodarNumaCara(o: OpcoesDeUmaCara): Promise<MedidaDeUmaCara> {
   const comFila = await montarApp(new Bancada(daFila, () => as10, undefined, async () => {}), o);
   const pecas = () =>
     new Map(
-      Array.from(comFila.raiz.querySelectorAll<HTMLElement>(".da-fila > :not(.sobre-a-pagina), [data-regiao=lateral], .da-fila article, .da-fila .grupo-da-fila, .da-fila li.linha-da-fila")).map((el, i) => {
+      Array.from(comFila.raiz.querySelectorAll<HTMLElement>(".da-fila > :not(.sobre-a-pagina), .cn-cabeca [data-regiao], .cn-cabeca > canvas, [data-regiao=lateral], .da-fila article, .da-fila .grupo-da-fila, .da-fila li.linha-da-fila")).map((el, i) => {
         const nome = el.dataset.pasta ?? el.dataset.envio ?? el.dataset.grupo ?? el.dataset.conferir ?? el.dataset.regiao ?? `${el.tagName} ${i}`;
         return [nome, el.getBoundingClientRect()] as const;
       }),
@@ -659,7 +747,7 @@ async function rodarNumaCara(o: OpcoesDeUmaCara): Promise<MedidaDeUmaCara> {
   // A linha leva o nome da nota: outra nota no lugar não é deslocamento.
   const partesDasNotas = () =>
     new Map(
-      Array.from(comNotas.raiz.querySelectorAll<HTMLElement>("[data-regiao=lateral], .notas-lado, .notas-lado > :not(.notas-lista), .notas-lista, .notas-folha, .notas-topo, .notas-topo > *, .notas-texto, .notas-editor .cm-editor, .notas-editor .cm-content > *")).map((el, i) => [
+      Array.from(comNotas.raiz.querySelectorAll<HTMLElement>("[data-regiao=lateral], .cn-cabeca, .cn-cabeca > *, .cn-cabeca button, .notas-lado, .notas-lado > :not(.notas-lista), .notas-lista, .notas-folha, .notas-topo, .notas-topo > *, .notas-texto, .notas-editor .cm-editor, .notas-editor .cm-content > *")).map((el, i) => [
         el.closest(".cm-content") ? `${comNotas.raiz.querySelector(".notas-trilha strong")?.textContent}, linha ${Array.from(el.parentElement!.children).indexOf(el)}` : (el.dataset.regiao ?? (el.className.split(" ")[0] || `${el.tagName} ${i}`)) + (el.tagName === "BUTTON" ? ` ${el.textContent}` : ""),
         el.getBoundingClientRect(),
       ] as const),
@@ -738,6 +826,91 @@ async function rodarNumaCara(o: OpcoesDeUmaCara): Promise<MedidaDeUmaCara> {
   await nasNotas("procurar no texto", () => nota(".notas-achado"), () => (procurarNota("madeira")(), apertarNasNotas("No texto")()));
   await nasNotas("limpar a busca", () => nota("[role=tree]"), procurarNota(""));
   comNotas.desmontar();
+
+  // O que a IA fez e as Rotinas, que só existem na cara nova: o alto, as abas, a barra e as linhas ficam onde estão.
+  if (o.cara === "nova") {
+    const raizDoRepo = "/home/lia/Brain/repos/atelie-api";
+    const e = feitosDeEnsaio(as14, raizDoRepo);
+    const branch = { "sessao-1-2026-10-27": { commitsForaDaMain: 2, data: as14 / 1000 - 7200, assunto: "Página de contato" } };
+    const dosFeitos = maoDeEnsaio({ repos: [repoNovo("atelie-api", { feitos: e.feitos })], arquivos: e.arquivos });
+    Object.assign(dosFeitos.ensaio.repos[raizDoRepo].branches, branch);
+    const gitDeSempre = dosFeitos.git;
+    let soltarOGit = () => {};
+    const gitPreso = new Promise<void>((f) => (soltarOGit = f));
+    dosFeitos.git = async (p, a) => (await (a.includes("--raw") ? gitPreso : null), gitDeSempre(p, a));
+    const daBancada = new Bancada(dosFeitos, () => as14, undefined, async () => {});
+    await daBancada.abrir({ programa: "shell", pasta: raizDoRepo, nome: "Terminal" });
+    const nova = await montarApp(daBancada, o);
+    const peca = (seletor: string) => nova.raiz.querySelector<HTMLElement>(seletor);
+    /** As peças pelo nome: a linha leva o do feito ou o da rotina, e o que troca de lugar com outra não conta. */
+    const partes = (seletores: string) =>
+      new Map(Array.from(nova.raiz.querySelectorAll<HTMLElement>(seletores)).map((el) => {
+        const dono = el.closest<HTMLElement>("[data-feito], [data-branch], [data-rotina]")?.dataset ?? {};
+        const irmaos = Array.from(el.parentElement!.children).indexOf(el);
+        return [[dono.feito ?? dono.branch ?? dono.rotina ?? "", el.dataset.regiao ?? el.className.split(" ")[0] ?? "", el.tagName, el.parentElement!.className.split(" ")[0], irmaos].join(" "), el.getBoundingClientRect()] as const;
+      }));
+    const MOLDURA = "[data-regiao=lateral], .cn-pg-topo, .cn-pg-topo h1 > *, .cn-pg-abas, .cn-pg-abas > *, .cn-pg-fio";
+    const TUDO = `${MOLDURA}, .cn-pg-barra, .cn-pg-barra .chip, .cn-pg-barra .campo, .cn-pg-nota, .cn-rt-nova, .cn-rt-nova > *, .cn-rt-exemplos, .cn-rt-exemplos > *, .cn-pg-linha, .cn-pg-linha > *, .cn-pg-linha button, .cn-rt-folha, .cn-rt-folha label, .cn-rt-folha fieldset, .cn-rt-folha button, .cn-rt-folha .campo, .cn-rt-falta`;
+    const naNova = async (nome: string, chegou: () => unknown, fazer: () => void | Promise<void>, seletores = TUDO) => {
+      const antes = partes(seletores);
+      await fazer();
+      for (let i = 0; i < 200 && !chegou(); i++) await new Promise((f) => setTimeout(f, 10));
+      await esperar();
+      if (!chegou()) throw new Error(`O que a IA fez e as Rotinas não chegaram a: ${nome}`);
+      const depois = partes(seletores);
+      const mexeu = [...antes].flatMap(([k, a]) => {
+        const d = depois.get(k);
+        return d ? [{ k, px: Math.max(Math.abs(a.x - d.x), Math.abs(a.y - d.y), Math.abs(a.width - d.width), Math.abs(a.height - d.height)) }] : [];
+      });
+      if (mexeu.length < 6) throw new Error(`O que a IA fez e as Rotinas só mediram ${mexeu.length} peças em: ${nome}`);
+      const borda = peca(".cn-miolo")?.getBoundingClientRect().right ?? Infinity;
+      const passou = Array.from(nova.raiz.querySelectorAll<HTMLElement>(".cn-miolo *")).find((el) => el.getBoundingClientRect().right > borda + 0.5);
+      if (passou) throw new Error(`passa ${passou.getBoundingClientRect().right - borda} px da largura em ${nome}: ${passou.tagName} ${passou.className} ${passou.textContent?.slice(0, 30)}`);
+      acoes.push({ nome: `feitos e rotinas: ${nome}`, maior: Math.max(...mexeu.map((m) => m.px)), mexeram: mexeu.filter((m) => m.px > 0).map((m) => m.k), rolagemMudou: false });
+    };
+    const apertar = (nome: string) => () => {
+      const b = botao(peca("[role=dialog]") ?? nova.raiz, nome);
+      if (!b) throw new Error(`O que a IA fez e as Rotinas não têm o botão ${nome}`);
+      flushSync(() => b.click());
+    };
+    const escreverEm = (seletor: string, valor: string) => () => {
+      const campo = peca(seletor) as HTMLInputElement;
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(campo, valor);
+      flushSync(() => campo.dispatchEvent(new Event("input", { bubbles: true })));
+    };
+    apertar("O que a IA fez")();
+    await esperar();
+    await naNova("o registro chega", () => peca("[data-feito]"), soltarOGit);
+    const CAPA = "Troca a cor da capa do caderno";
+    await naNova("foco: Desfazer", () => true, () => botao(nova.raiz, `Desfazer: ${CAPA}`)?.focus({ preventScroll: true }));
+    await naNova("desfazer", () => botao(nova.raiz, `Refazer: ${CAPA}`), apertar(`Desfazer: ${CAPA}`));
+    await naNova("refazer", () => botao(nova.raiz, `Desfazer: ${CAPA}`), apertar(`Refazer: ${CAPA}`));
+    // Filtrar tira linhas do caminho: o que está acima da lista não anda.
+    const ACIMA = `${MOLDURA}, .cn-pg-barra, .cn-pg-barra .chip, .cn-pg-barra .campo, .cn-pg-nota`;
+    for (const f of ["Claude", "Gemini", "Dá para desfazer", "Tudo"]) await naNova(`filtro: ${f}`, () => true, apertar(f), ACIMA);
+    await naNova("nada com a busca", () => !peca("[data-feito]"), escreverEm("[aria-label='Procurar no que foi feito']", "nada disso"), ACIMA);
+    await naNova("limpar a busca", () => peca("[data-feito]"), escreverEm("[aria-label='Procurar no que foi feito']", ""), ACIMA);
+    await naNova("Por juntar", () => peca("[data-branch]"), apertar("Aba Por juntar"), MOLDURA);
+    await naNova("juntar pede o segundo clique", () => botao(nova.raiz, "Cancelar"), apertar("Juntar sessao-1-2026-10-27 sem revisão"));
+    await naNova("cancelar", () => !botao(nova.raiz, "Cancelar"), apertar("Cancelar"));
+    await naNova("Horas e contas", () => peca("[data-regiao=relatorio-contas]"), apertar("Aba Horas e contas"), MOLDURA);
+    await naNova("de volta ao Registro", () => peca("[data-feito]"), apertar("Aba Registro"), MOLDURA);
+
+    apertar("Rotinas")();
+    await esperar();
+    await naNova("um exemplo", () => true, apertar("Toda sexta às 16h, junta o que eu escrevi na semana"));
+    await naNova("o rascunho nasce", () => peca("[data-rotina]"), apertar("Fazer o rascunho"));
+    if (peca("[data-ligada]")) throw new Error("uma rotina nasceu ligada");
+    const NOME = peca("[data-rotina]")!.dataset.rotina!;
+    await naNova("ligar", () => peca("[data-ligada]"), apertar(`Ligar: ${NOME}`));
+    await naNova("desligar", () => !peca("[data-ligada]"), apertar(`Ligar: ${NOME}`));
+    await naNova("a folha abre", () => peca("[role=dialog]"), apertar(`Editar: ${NOME}`));
+    await naNova("um dia a menos", () => true, apertar("sexta"));
+    await naNova("outra IA", () => true, apertar("Gemini"));
+    await naNova("sem hora, diz o que falta", () => peca(".cn-rt-falta")?.textContent, escreverEm("[aria-label='A que horas']", ""));
+    await naNova("a folha fecha", () => !peca("[role=dialog]"), apertar("Cancelar"));
+    nova.desmontar();
+  }
 
   const area = document.createElement("div");
   area.style.cssText = "position:fixed;left:0;top:0;width:600px;height:300px";

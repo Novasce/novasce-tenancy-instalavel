@@ -1,7 +1,7 @@
 // A leitura com um servidor falso: papéis, linhas, falhas e o que nunca sai do computador.
 import { describe, expect, it } from "vitest";
 import { Conta, TODAS, type Pedido, type Pessoa, type Resposta } from "@novasce/tenancy";
-import { cartoesDoTenancy, desatualizado, estadoDaLista, itensDoTenancy, LeituraDoAgora, lerSemana, reais, veDinheiro, aceitaEntregas } from "../src";
+import { cartoesDoTenancy, desatualizado, estadoDaLista, itensDoTenancy, leituraInteira, LeituraDoAgora, lerSemana, reais, veDinheiro, aceitaEntregas } from "../src";
 import { linhas } from "./cena";
 
 const AGORA = Date.parse("2026-11-20T08:10:00-03:00");
@@ -67,13 +67,13 @@ async function lida(...a: Parameters<typeof cena>) {
 }
 
 describe("a leitura do Agora", () => {
-  it("lê as cinco fontes só com GET, e a Review de todas as linhas mesmo com uma escolhida", async () => {
+  it("lê as sete fontes só com GET, e a Review de todas as linhas mesmo com uma escolhida", async () => {
     const c = cena();
     await c.conta.abrir();
     c.conta.escolher("LOJA");
     await c.leitura.ler(c.eu());
     expect(new Set(c.pedidos.map((p) => p.metodo))).toEqual(new Set(["GET"]));
-    expect(c.rotas().sort()).toEqual(["/agenda/compromissos", "/finance/semanas?weeks=4", "/hoje/fecho", "/tasks/review/blocos", "/tasks?status=REVIEW&kindNot=TICKET&origem=1"]);
+    expect(c.rotas().sort()).toEqual(["/absences/pending", "/agenda/compromissos", "/finance/semanas?weeks=4", "/hoje/fecho", "/tasks/review/blocos", "/tasks?status=REVIEW&kindNot=TICKET&origem=1", "/team-polls"]);
     expect(c.pedidos.filter((p) => "X-Linha" in p.cabecalhos).map((p) => [p.url.slice(base.length).split("?")[0], p.cabecalhos["X-Linha"]])).toEqual([
       ["/tasks", TODAS],
       ["/tasks/review/blocos", TODAS],
@@ -103,7 +103,7 @@ describe("a leitura do Agora", () => {
 
   it("sem o papel, o pedido do dinheiro e o da Review nem saem", async () => {
     const c = await lida({ linhas: linhas.map((l) => ({ ...l, papel: "DEV" })) });
-    expect(c.rotas().sort()).toEqual(["/agenda/compromissos", "/hoje/fecho", "/tasks/review/blocos"]);
+    expect(c.rotas().sort()).toEqual(["/absences/pending", "/agenda/compromissos", "/hoje/fecho", "/tasks/review/blocos", "/team-polls"]);
     expect([c.leitura.ver().semana.estado, c.leitura.ver().entregas.estado]).toEqual(["nao-pede", "nao-pede"]);
   });
 
@@ -145,6 +145,12 @@ describe("a leitura do Agora", () => {
     expect(await estado({ "/hoje/fecho": () => ({ status: 500, corpo: "x" }) })).toBe("erro");
     expect(await estado({ "/tasks": () => ok({ nao: "lista" }) })).toBe("erro");
     expect(await estado({ "/hoje/fecho": () => ({ status: 403, corpo: "{}" }) })).toBe("sem-permissao");
+    // A folga e a enquete também são da lista; sem acesso a elas, não há o que esperar delas.
+    for (const r of ["/absences/pending", "/team-polls"]) {
+      expect(await estado({ [r]: () => ({ falhaDeRede: "caiu" }) })).toBe("sem-rede");
+      expect(await estado({ [r]: () => ok({ nao: "lista" }) })).toBe("erro");
+      expect(await estado({ [r]: () => ({ status: 403, corpo: "{}" }) })).toBe("vazio");
+    }
     // A agenda ou o dinheiro fora do ar não escondem que nada espera.
     expect(await estado({ "/agenda/compromissos": () => ({ status: 500, corpo: "" }) })).toBe("vazio");
     expect(estadoDaLista(cena().leitura.ver(), 0)).toBe("carregando");
@@ -155,6 +161,15 @@ describe("a leitura do Agora", () => {
     c.responder["/finance/semanas"] = () => ({ status: 403, corpo: "{}" });
     await c.leitura.ler(c.eu());
     expect(c.leitura.ver().semana).toEqual({ estado: "sem-acesso", valor: null, lidoEm: null });
+  });
+
+  it("sem acesso às folgas, a rede que cai depois não faz a leitura parecer pela metade", async () => {
+    const c = await lida({}, { "/absences/pending": () => ({ status: 403, corpo: "{}" }) });
+    expect(leituraInteira(c.leitura.ver())).toBe(true);
+    for (const r of [...Object.keys(RESPOSTAS), "/absences/pending", "/team-polls"]) c.responder[r] = () => ({ falhaDeRede: "caiu" });
+    await c.leitura.ler(c.eu());
+    expect([leituraInteira(c.leitura.ver()), c.leitura.ver().folgas.estado]).toEqual([true, "sem-acesso"]);
+    expect(estadoDaLista(c.leitura.ver(), 0)).toBe("sem-rede");
   });
 
   it("saiu da conta no meio da leitura: a resposta atrasada não volta para a tela", async () => {
@@ -173,7 +188,7 @@ describe("a leitura do Agora", () => {
     const c = await lida();
     const n = c.pedidos.length;
     await Promise.all([c.leitura.ler(c.eu()), c.leitura.ler(c.eu())]);
-    expect(c.pedidos.length - n).toBe(5);
+    expect(c.pedidos.length - n).toBe(7);
     const outra = c.leitura.ler({ ...c.eu(), id: "p9" });
     expect(c.leitura.ver().hoje.valor).toBeNull();
     await outra;
@@ -184,5 +199,63 @@ describe("a leitura do Agora", () => {
     expect(lerSemana(boa)).toEqual({ periodo: "16/11 a 22/11", entra: 420000, sai: 187050, saldoFim: 1532910, vencidos: 1, semPontoZero: false });
     for (const torto of [{}, { semanas: [] }, { semanas: [{ ...boa.semanas[0], sai: null }] }, { semanas: [{ ...boa.semanas[0], entra: "10" }] }]) expect(lerSemana(torto)).toBeNull();
     expect([reais(123456), reais(-1000), reais(0)]).toEqual(["R$ 1.234,56", "-R$ 10,00", "R$ 0,00"]);
+  });
+
+  it("o que foi respondido sai na hora, e a leitura que já estava no caminho não o traz de volta", async () => {
+    const pedido = (id: string) => ({ id, kind: "FOLGA", status: "PENDENTE", startsOn: "2026-12-07T00:00:00.000Z", endsOn: "2026-12-07T00:00:00.000Z", days: 1, person: { name: "Rui Prado" } });
+    const c = await lida({}, { "/absences/pending": () => ok([pedido("f1"), pedido("f2")]) });
+    const folgas = () => c.leitura.ver().folgas.valor!.map((f) => f.id);
+    expect(folgas()).toEqual(["f1", "f2"]);
+    let soltar = (_: Resposta) => {};
+    c.responder["/absences/pending"] = () => new Promise<Resposta>((f) => (soltar = f));
+    const lendo = c.leitura.ler(c.eu());
+    for (let i = 0; i < 10; i++) await Promise.resolve();
+    c.leitura.respondeu("folga:f1");
+    expect(folgas()).toEqual(["f2"]);
+    soltar(ok([pedido("f1"), pedido("f2")]));
+    await lendo;
+    expect(folgas()).toEqual(["f2"]);
+    // A leitura seguinte é a verdade: se o pedido voltou a esperar, ele volta.
+    c.responder["/absences/pending"] = () => ok([pedido("f1")]);
+    await c.leitura.ler(c.eu());
+    expect(folgas()).toEqual(["f1"]);
+  });
+
+  it("com o responder desligado, a folga e a enquete nem são pedidas, e nenhuma entrega se aceita daqui", async () => {
+    const entrega = { id: "a", title: "Página de contato", kind: "TAREFA", status: "REVIEW", archived: false, sourceKey: null, product: { line: { slug: linhas[0].slug } } };
+    const pedido = { id: "f1", kind: "FOLGA", status: "PENDENTE", startsOn: "2026-12-07T00:00:00.000Z", endsOn: "2026-12-07T00:00:00.000Z", days: 1, person: { name: "Rui Prado" } };
+    const c = cena({}, { "/tasks": () => ok([entrega]), "/absences/pending": () => ok([pedido]), "/team-polls": () => ok([]) });
+    await c.conta.abrir();
+    const comResposta = () => cartoesDoTenancy(c.leitura.ver(), c.eu()).concat(itensDoTenancy(c.leitura.ver(), c.eu())).filter((i) => i.respostas.length).map((i) => i.id);
+    const doTime = () => c.rotas().filter((r) => /absences|team-polls/.test(r)).length;
+    c.leitura.comRespostas(false);
+    await c.leitura.ler(c.eu());
+    expect([doTime(), comResposta(), leituraInteira(c.leitura.ver()), c.leitura.ver().folgas.estado]).toEqual([0, [], true, "nao-pede"]);
+    // Ligar com uma leitura no caminho: a que saiu sem as folgas não vale por inteira.
+    const velha = c.leitura.ler(c.eu());
+    c.leitura.comRespostas(true);
+    expect(leituraInteira(c.leitura.ver())).toBe(false);
+    await Promise.all([velha, c.leitura.ler(c.eu())]);
+    expect([doTime(), comResposta().sort(), leituraInteira(c.leitura.ver())]).toEqual([2, ["entrega-a", "folga-f1", `review-${linhas[0].slug}`], true]);
+    // Desligar com uma leitura no caminho: o que ela traz para responder não entra.
+    const indo = c.leitura.ler(c.eu());
+    c.leitura.comRespostas(false);
+    expect(comResposta()).toEqual([]);
+    await indo;
+    expect([comResposta(), c.leitura.ver().folgas, c.leitura.ver().enquetes.estado]).toEqual([[], { estado: "nao-pede", valor: null, lidoEm: null }, "nao-pede"]);
+  });
+
+  it("a enquete que não abre segue na lista; a que já tinha as opções não as perde", async () => {
+    const enquete = { id: "e1", title: "Onde vai ser?", status: "open", isParticipant: true, myAnswerAt: null, questionCount: 1, closesAt: "2026-11-27T21:00:00.000Z" };
+    const aberta = { canAnswer: true, myAnswer: null, config: { context: [], questions: [{ id: "q", kind: "single", title: "Onde vai ser?", options: [{ id: "a", label: "Sede" }, { id: "b", label: "Praia" }] }] } };
+    const c = await lida({}, { "/team-polls": () => ok([enquete]), "/team-polls/e1": () => ({ status: 500, corpo: "" }) });
+    const opcoes = () => itensDoTenancy(c.leitura.ver(), c.eu()).find((i) => i.id === "enquete-e1")!.respostas.map((r) => r.rotulo);
+    expect(opcoes()).toEqual([]);
+    c.responder["/team-polls/e1"] = () => ok(aberta);
+    await c.leitura.ler(c.eu());
+    expect(opcoes()).toEqual(["Sede", "Praia"]);
+    c.responder["/team-polls/e1"] = () => ({ falhaDeRede: "caiu" });
+    await c.leitura.ler(c.eu());
+    expect(opcoes()).toEqual(["Sede", "Praia"]);
   });
 });

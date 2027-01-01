@@ -336,3 +336,24 @@
   letter-spacing: 0;
   text-transform: none;
 }
+
+/* Quem se responde daqui: o lugar dos botões é o mesmo antes, durante e depois da resposta. */
+.cn-responde {
+  grid-template-columns: 78px minmax(0, 1fr) 100px 252px;
+}
+
+.cn-cartoes .cn-responde {
+  grid-template-columns: minmax(0, 1fr) 100px 252px;
+}
+
+.janela[data-cara="nova"] .agora-respostas {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  min-width: 0;
+}
+
+.janela[data-cara="nova"] .cara .agora-respostas button {
+  padding: 0 11px;
+  white-space: nowrap;
+}

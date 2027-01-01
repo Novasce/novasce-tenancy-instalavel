@@ -1,5 +1,6 @@
 // A mão de ensaio: um host de mentira com dados fictícios, a pessoa `lia`. É a
 // que o CI, o autoteste e o `npm run dev` usam. Nada aqui toca a máquina.
+import { gitDosFeitos, type FeitoDeEnsaio } from "./feitos-de-ensaio";
 import type { Conferida, MaoDaAtualizacao, Modo } from "@novasce/atualizar";
 import { notasNaMemoria, rascunhosNaMemoria } from "@novasce/notas";
 import { ArquivosNaMemoria, type RespostaDaAjuda } from "@novasce/pastas";
@@ -8,6 +9,7 @@ import type { Processo, Sinal } from "@novasce/sessoes";
 import type { Pedido, Resposta } from "@novasce/tenancy";
 import { mensagensDeEnsaio } from "./mensagens-de-ensaio";
 import { quadroDeEnsaio, type QuadroDeEnsaio } from "./quadro-de-ensaio";
+import { timeDeEnsaio } from "./time-de-ensaio";
 import { registrosDeEnsaio } from "./registros-de-ensaio";
 import type { ItemDaConta, MaoDoHost, PedidoDeTerminal, SaidaDoGit, TerminalAberto, TrocaDoLogin } from "./tipos";
 
@@ -47,6 +49,10 @@ export interface PastaDeTrabalho {
   mergeEmCurso: boolean;
   rastreadosMudados: number;
   soltos: number;
+  /** Os arquivos que o git ainda não conhece, pelo nome. */
+  novos?: string[];
+  /** Os que entraram num commit depois de a sessão abrir. */
+  gravados?: string[];
 }
 
 export interface RepoDeEnsaio extends PastaDeTrabalho {
@@ -59,6 +65,8 @@ export interface RepoDeEnsaio extends PastaDeTrabalho {
   branches: Record<string, BranchDeEnsaio>;
   /** Os worktrees, pelo caminho. */
   worktrees: Record<string, PastaDeTrabalho>;
+  /** O que a IA fez aqui, para O que a IA fez. */
+  feitos?: FeitoDeEnsaio[];
 }
 
 export interface ClisDeEnsaio {
@@ -240,6 +248,26 @@ export const novoQuadroDeEnsaio = (agora = Date.now()): QuadroDeEnsaio => {
   return (p, rota) => mensagens.responder(p, rota) ?? quadro(p, rota);
 };
 
+/** O quadro de sempre e os pedidos e enquetes do time, que só a cara nova lê. */
+const quadroComOTime = (agora = Date.now()): QuadroDeEnsaio => {
+  const quadro = novoQuadroDeEnsaio(agora);
+  const time = timeDeEnsaio(agora);
+  return (p, rota) => time(p, rota) ?? quadro(p, rota);
+};
+
+/** O mesmo quadro, com o que se responde do Agora: os pedidos e as enquetes do time e uma entrega que a pessoa aceita. */
+export const quadroComRespostas = (agora = Date.now()): QuadroDeEnsaio => {
+  const daReview = agoraDeEnsaio(agora)["/tasks"] as { status: string }[];
+  const entrega = { id: "t-4", title: "Cartaz da oficina de sábado", kind: "TAREFA", status: "REVIEW", archived: false, sourceKey: null, reviewSentAt: new Date(agora - 3_600_000).toISOString(), assignee: { id: "p-rui", name: "Rui Prado" }, assigneeId: "p-rui", product: { id: "pr-2", name: "Caderno", line: { slug: "ATELIE" } } };
+  daReview.push(entrega);
+  const quadro = quadroDeEnsaio(agora, daReview);
+  const mensagens = mensagensDeEnsaio(agora);
+  const time = timeDeEnsaio(agora);
+  const naReview = (p: Pedido, rota: string): Resposta | null =>
+    p.metodo === "GET" && rota.startsWith("/tasks?status=REVIEW") && !rota.includes("page=") ? { status: 200, corpo: JSON.stringify({ data: daReview.filter((c) => c.status === "REVIEW"), message: "ok" }) } : null;
+  return (p, rota) => time(p, rota) ?? naReview(p, rota) ?? mensagens.responder(p, rota) ?? quadro(p, rota);
+};
+
 /** A API de mentira: as rotas da conta, as que o Agora lê e o Quadro. Sem `quadro`, cada pedido vê um novo. */
 export function servidorDeEnsaio(p: Pedido, agora = Date.now(), quadro?: QuadroDeEnsaio): Resposta {
   const ok = (data: unknown): Resposta => ({ status: 200, corpo: JSON.stringify({ data, message: "ok" }) });
@@ -391,7 +419,7 @@ export function maoDeEnsaio(o: OpcoesDoEnsaio = {}): MaoDeEnsaio {
     repos: Object.fromEntries(reposIniciais.map((r) => [r.pasta, r])),
     clis: { ...CLIS_DE_ENSAIO, ...o.clis },
     telaInicial: { claude: telaDeEnsaio("CP-TEL-01.txt") },
-    conta: { guardada: o.semConta ? null : chaveDeEnsaio(), responder: (p) => servidorDeEnsaio(p, undefined, (quadro ??= novoQuadroDeEnsaio())), pedidos: [] },
+    conta: { guardada: o.semConta ? null : chaveDeEnsaio(), responder: (p) => servidorDeEnsaio(p, undefined, (quadro ??= quadroComOTime())), pedidos: [] },
     login: { tem: true, troca: { codigo: "codigo-de-ensaio", validoAte: "2026-10-28T12:01:00Z" } },
     gits: [],
     atualizacao: { modo: null, instalada: VERSAO_DE_ENSAIO, conferir: () => ({ nada: true }), baixar: async () => ({ ok: true }), instalar: async () => {}, instalou: 0 },
@@ -511,7 +539,8 @@ export function maoDeEnsaio(o: OpcoesDoEnsaio = {}): MaoDeEnsaio {
     },
     async git(pasta, args) {
       ensaio.gits.push({ pasta, args });
-      return gitDeEnsaio(ensaio.repos, pasta, args);
+      const dosFeitos = ensaio.repos[pasta] ? await gitDosFeitos(ensaio.repos[pasta].feitos ?? [], ensaio.arquivos, pasta, args) : null;
+      return dosFeitos ?? gitDeEnsaio(ensaio.repos, pasta, args);
     },
     atualizacao: {
       montagem: async () => ({ modo: ensaio.atualizacao.modo, instalada: ensaio.atualizacao.instalada }),
@@ -631,6 +660,7 @@ export function gitDeEnsaio(repos: Record<string, RepoDeEnsaio>, pasta: string, 
   if (a === "symbolic-ref --quiet --short HEAD") return aqui.head ? ok(aqui.head + "\n") : falha("", 1);
   if (args[0] === "rev-parse" && args[1] === "--verify" && args[2] === "--quiet") {
     const ref = args[3];
+    if (ref === "HEAD") return ok("1".repeat(40) + "\n");
     if (ref === "MERGE_HEAD") return aqui.mergeEmCurso ? ok("0".repeat(40) + "\n") : falha("", 1);
     const nome = ref.replace(/^refs\/heads\//, "");
     return repo.branches[nome] || nome === repo.principal ? ok("1".repeat(40) + "\n") : falha("", 1);
@@ -648,6 +678,8 @@ export function gitDeEnsaio(repos: Record<string, RepoDeEnsaio>, pasta: string, 
     ];
     return ok(linhas.map((l) => l + "\n").join(""));
   }
+  if (a === "ls-files --others --exclude-standard -z") return ok((aqui.novos ?? []).map((n) => n + "\0").join(""));
+  if (a === `diff --name-only --diff-filter=A --relative -z ${"1".repeat(40)}`) return ok((aqui.gravados ?? []).map((n) => n + "\0").join(""));
   if (a === "rev-parse --short HEAD") return ok("abc1234\n");
   if (args[0] === "push" && args[1] === "-u" && args[2] === "origin") {
     if (!repo.remoto || !/github\.com/.test(repo.remoto)) return falha("fatal: could not read from remote repository", 128);

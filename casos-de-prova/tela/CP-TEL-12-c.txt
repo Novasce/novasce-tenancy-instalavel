@@ -1,0 +1,9 @@
+> Resuma as notas de hoje
+
+● Pronto: três notas resumidas.
+
+────────────────────────────────────────────────
+❯ 
+────────────────────────────────────────────────
+  lia · Ateliê de exemplo · o texto diz accept edits on
+  ⏸ plan mode on (shift+tab to cycle)

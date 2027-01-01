@@ -5,7 +5,7 @@ import { App } from "../src/App";
 import { Bancada } from "../src/bancada/bancada";
 import { preferenciasNaMemoria } from "../src/casca/preferencias";
 import { BRAIN as B, maoDeEnsaio, type MaoDeEnsaio } from "../src/mao/ensaio";
-import { criarHeadless, montar, type Montado } from "./montar";
+import { CARA, criarHeadless, montar, type Montado } from "./montar";
 
 let m: Montado | null = null;
 afterEach(() => {
@@ -21,7 +21,7 @@ async function cena(pagina: string, arquivos: Arquivos, antes: (mao: MaoDeEnsaio
   const mao = maoDeEnsaio({ arquivos, soEstesArquivos: true });
   antes(mao);
   const bancada = new Bancada(mao, () => Date.parse("2026-11-27T10:00:00-03:00"));
-  const preferencias = preferenciasNaMemoria({ modoAvancado: true });
+  const preferencias = preferenciasNaMemoria({ ...CARA, modoAvancado: true });
   const montado = (m = await montar(<App mao={mao} preferencias={preferencias} bancada={bancada} criarTerminal={criarHeadless} semRelogio />));
   await montado.clicar(pagina);
   const recado = () => montado.raiz.querySelector("[data-regiao=recado]")?.textContent ?? "";

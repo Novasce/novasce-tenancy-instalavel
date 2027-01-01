@@ -1,0 +1,185 @@
+/* O que as páginas de lista da cara nova têm em comum: o alto, as abas, os campos e as folhas.
+   Tudo parte de .cn-pagina, que só existe com a cara nova ligada. */
+.cn-pagina.cn-pagina {
+  height: 100%;
+  padding: 0;
+  overflow: hidden;
+  scrollbar-gutter: auto;
+}
+
+/* O alto: a frase, o que se escolhe e o fio, com a altura de sempre. */
+.cn-cabeca {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template: var(--cn-botao) 18px / minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 20px;
+  height: 78px;
+  padding: 16px 24px 6px;
+}
+
+.cn-pagina .cn-cabeca h1 {
+  margin: 0;
+  font: 400 var(--cn-frase) var(--cn-letra);
+  letter-spacing: -0.035em;
+}
+
+.cn-cabeca-ao-lado,
+.cn-abas {
+  display: flex;
+  gap: 6px;
+}
+
+.cn-cabeca .cn-frequencia {
+  position: static;
+  grid-column: 1 / -1;
+  width: 100%;
+}
+
+/* Quem escolhe: a mesma pílula nas abas, nos filtros e nos estados. */
+.cn-pagina :is(.chip, .seg) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: none;
+  height: var(--cn-botao);
+  padding: 0 13px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--cn-branco);
+  color: var(--cn-chumbo);
+  box-shadow: inset 0 0 0 1px var(--cn-fio);
+  font: 400 var(--cn-texto) var(--cn-letra);
+  white-space: nowrap;
+  transition: box-shadow var(--cn-troca) var(--cn-suave);
+}
+
+.cn-pagina :is(.chip, .seg):hover:not(:disabled) {
+  box-shadow: inset 0 0 0 1px var(--cn-verde);
+}
+
+.cn-pagina :is(.chip, .seg).ativo {
+  background: var(--cn-verde-claro);
+  color: var(--cn-verde);
+  box-shadow: inset 0 0 0 1px var(--cn-verde);
+}
+
+.cn-pagina :is(.chip, .seg).ativo .cn-numero {
+  color: var(--cn-verde);
+}
+
+.cn-pagina :is(.chip, .seg).ativo .contador:not(.ambar) {
+  color: var(--cn-verde);
+}
+
+.cn-pagina .segmentado {
+  gap: 6px;
+}
+
+.cn-pagina .campo {
+  border: 0;
+  border-radius: var(--cn-raio-item);
+  background: var(--cn-branco);
+  box-shadow: inset 0 0 0 1px var(--cn-fio);
+  transition: box-shadow var(--cn-troca) var(--cn-suave);
+}
+
+.cn-pagina .campo:hover:not(:disabled) {
+  box-shadow: inset 0 0 0 1px var(--cn-fio-forte);
+}
+
+.cn-pagina .campo::placeholder {
+  color: var(--cn-fraco);
+  opacity: 1;
+}
+
+.cn-pagina input[type="search"].campo {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 18px;
+}
+
+.cn-pagina :is(.explica, .linha-reservada, .ligacao, .link, .recado-reservado) {
+  font: 400 var(--cn-apoio) var(--cn-letra);
+}
+
+.cn-pagina .link {
+  color: var(--cn-verde);
+}
+
+/* O número de cada estado: sem fundo, e verde quando pede a pessoa. */
+.cn-pagina .contador {
+  min-width: 24px;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 10px;
+  color: var(--cn-fraco);
+  font: 400 var(--cn-miudo) var(--cn-letra);
+  line-height: 20px;
+}
+
+.cn-pagina .contador.ambar {
+  color: var(--cn-branco);
+}
+
+.cn-pagina .etiqueta {
+  padding: 0 9px;
+  border-radius: 10px;
+  color: var(--cn-chumbo);
+  font: 400 var(--cn-miudo) var(--cn-letra);
+  line-height: 20px;
+}
+
+.cn-iniciais {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--cn-aberto);
+  color: var(--cn-chumbo);
+  font: 400 var(--cn-miudo) var(--cn-letra);
+}
+
+.cn-rodape {
+  padding-top: 14px;
+  color: var(--cn-fraco);
+  font: 400 var(--cn-apoio) var(--cn-letra);
+}
+
+/* O fio do alto já diz que está lendo: a marca do estado fica parada. */
+.cn-pagina .estado-da-tela {
+  grid-template-rows: 32px 24px 44px var(--cn-botao);
+}
+
+.cn-pagina .estado-da-tela p {
+  max-width: 480px;
+  color: var(--cn-chumbo);
+  font: 400 var(--cn-apoio) var(--cn-letra);
+}
+
+.cn-pagina .estado-da-tela .estado-marca {
+  animation: none;
+}
+
+/* A folha por cima da página. */
+.cn-pagina .sobre-a-pagina {
+  background: var(--cn-veu);
+}
+
+.cn-pagina .folha {
+  border-radius: var(--cn-raio);
+  box-shadow: 0 0 0 1px var(--cn-fio), var(--cn-sombra);
+}
+
+.cn-pagina .folha h1 {
+  margin: 0;
+  font: 400 var(--cn-frase) var(--cn-letra);
+  letter-spacing: -0.035em;
+}
+
+.cn-pagina .folha .campo {
+  height: 36px;
+  padding: 0 12px;
+}

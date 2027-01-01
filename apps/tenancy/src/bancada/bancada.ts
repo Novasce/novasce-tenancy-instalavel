@@ -3,6 +3,7 @@
 import { aoFechar, encerrar, type DestinoAoFechar } from "@novasce/sessoes";
 import type { MaoDoHost, PedidoDeTerminal, TerminalAberto } from "../mao/tipos";
 import { bancoNaMemoria, type BancoDeSessoes } from "./banco";
+import { antesDaSessao, type AntesDaSessao } from "./deixou";
 import { falhaDoPreparo, prepararConta, type ContaDoClaude } from "./contas";
 import { ehMotor, opcoesDoModelo, type EscolhaDoModelo } from "./modelo";
 import { fraseDaPassagem, paraContinuarDe, passagemDe } from "./passagem";
@@ -92,6 +93,8 @@ export interface SessaoDaBancada {
   escolha?: EscolhaDoModelo;
   /** O que já existia em continuar/ quando a sessão abriu, para a passagem ao fechar. */
   paraContinuarAntes?: string[];
+  /** O que já havia para mandar e para olhar quando ela abriu; só com a cara nova. */
+  antes?: AntesDaSessao;
   /** O grupo dela, pelo nome em `_meta/grupos.md`; sem ele, a sessão fica solta. */
   grupo?: string;
   /** O segundo painel, um shell na mesma pasta (UC21). */
@@ -483,6 +486,8 @@ export class Bancada {
   escuro = false;
   /** O sim da pessoa ao tema da Novasce no Claude e no ChatGPT. */
   comTema = false;
+  /** Com a cara nova: anota o que já havia na pasta antes de a sessão abrir, para Desta sessão. */
+  anotar = false;
   /** As contas que já disseram o que não ligou: uma vez por abertura do app basta. */
   private avisadas = new Set<string>();
 
@@ -504,7 +509,10 @@ export class Bancada {
       const m = await opcoesDoModelo(this.mao, sessao.programa, sessao.escolha);
       if (m.aviso) this.recado(m.aviso, true);
       opcoes.unshift(...m.opcoes);
-      sessao.paraContinuarAntes = await paraContinuarDe(this.mao, sessao.pasta).catch(() => undefined);
+      [sessao.paraContinuarAntes, sessao.antes] = await Promise.all([
+        paraContinuarDe(this.mao, sessao.pasta).catch(() => undefined),
+        this.anotar ? antesDaSessao(this.mao, sessao.pasta) : undefined,
+      ]);
     }
     if (sessao.programa === "claude" && sessao.conta) await this.preparar(sessao.conta);
     const tema = this.comTema && temTema(this.mao.sistema, sessao.programa) ? await prepararTema(this.mao, sessao.programa, !!p.escuro, sessao.conta) : null;

@@ -2,7 +2,7 @@
 // a forma: as leituras, a ordem, os botões e o que cada um faz vêm de quem chama, iguais aos
 // de hoje. O que muda de conteúdo tem a altura guardada; o que cresce fica no fim.
 import { useState } from "react";
-import { cartoesDoTenancy, foraDaLinha, primario, visiveis, type EstadoDaLista, type ItemDoAgora, type Lido } from "@novasce/agora";
+import { cartoesDoTenancy, foraDaLinha, primario, visiveis, type Andamento, type EstadoDaLista, type ItemDoAgora, type Lido, type Respostas } from "@novasce/agora";
 import { seletorAparece, TODAS, type EstadoDaConta } from "@novasce/tenancy";
 import { ROTULO_DO_ESTADO, type EstadoDaSessao, type SessaoDaBancada } from "../bancada/bancada";
 import { ehMotor, NOME_DA_IA } from "../bancada/modelo";
@@ -11,6 +11,7 @@ import { Frequencia } from "../cara/Frequencia";
 import "../cara/agora.css";
 import { frasesDoAgora, resumoDaLista, TRABALHA } from "./frase";
 import { avisoDaLeitura, celulasDoDia, dataPorExtenso, VAZIOS, type Partes } from "./partes";
+import { andamentoDe, Apoio, Botoes } from "./respostas";
 
 /** Quantas linhas a lista mostra sem a pessoa pedir; a altura delas fica guardada em todo estado. */
 export const LINHAS_A_VISTA = 5;
@@ -25,6 +26,8 @@ const ASSUNTO: Record<ItemDoAgora["tipo"], string> = {
   dinheiro: "Financeiro",
   mensagem: "Mensagem",
   chamado: "Suporte",
+  folga: "Time",
+  enquete: "Enquete",
   envio: "Envio",
   destravou: "Envio",
   review: "Review",
@@ -48,6 +51,10 @@ export function AgoraNovo(p: {
   dia: Partes;
   nomeDaLinha: (slug: string | null) => string;
   pode: (i: ItemDoAgora) => string | null;
+  /** O que impede de responder daqui, ou null. */
+  impedeResponder: (i: ItemDoAgora) => string | null;
+  respostas: Respostas;
+  andamentos: ReadonlyMap<string, Andamento>;
   levar: (i: ItemDoAgora) => void;
   irParaSessao: (id: string) => void;
   escolher: (linha: string) => void;
@@ -64,28 +71,31 @@ export function AgoraNovo(p: {
   const { primeira, segunda } = frasesDoAgora({ estado, itens: itens.length, daqui, sessoes: estados });
   const data = `${dataPorExtenso(p.agora)}.`;
   const aviso = avisoDaLeitura({ lido: p.lido, conta, agora: p.agora, semWeb: p.semEndereco });
-  const cheio = primario(itens.filter((i) => p.pode(i) === null));
+  const cheio = primario(itens.filter((i) => p.pode(i) === null && !i.respostas.length));
   const escondidos = Math.max(0, itens.length - LINHAS_A_VISTA);
   const emTodas = eu ? cartoesDoTenancy(p.lido, eu) : [];
   const cartoes = visiveis(emTodas, escolha);
 
   const linha = (i: ItemDoAgora, comAssunto: boolean) => {
     const impede = p.pode(i);
+    const andamento = andamentoDe(i, p.andamentos);
     return (
-      <li key={i.id} className="cn-linha" data-item={comAssunto ? i.id : undefined} data-cartao={comAssunto ? undefined : i.id}>
+      <li key={i.id} className={i.respostas.length ? "cn-linha cn-responde" : "cn-linha"} data-item={comAssunto ? i.id : undefined} data-cartao={comAssunto ? undefined : i.id}>
         <span className="cn-assunto">{comAssunto ? assunto(i) : ""}</span>
         <span className="cn-textos">
           <strong className="uma-linha" title={i.titulo}>
             {i.titulo}
           </strong>
-          <span className="cn-apoio uma-linha" title={i.apoio}>
-            {i.apoio}
-          </span>
+          <Apoio item={i} andamento={andamento} classe="cn-apoio uma-linha" />
         </span>
         <span className="cn-da-linha uma-linha">{seletorAparece(linhas) ? p.nomeDaLinha(i.linha) : ""}</span>
-        <button type="button" className={comAssunto && i.id === cheio ? "primario" : "secundario"} disabled={impede !== null} title={impede ?? undefined} aria-label={`${i.verbo}: ${i.titulo}`} onClick={() => p.levar(i)}>
-          {i.verbo}
-        </button>
+        {i.respostas.length ? (
+          <Botoes item={i} andamento={andamento} respostas={p.respostas} impedeResponder={p.impedeResponder(i)} impedeAbrir={impede} abrir={() => p.levar(i)} />
+        ) : (
+          <button type="button" className={comAssunto && i.id === cheio ? "primario" : "secundario"} disabled={impede !== null} title={impede ?? undefined} aria-label={`${i.verbo}: ${i.titulo}`} onClick={() => p.levar(i)}>
+            {i.verbo}
+          </button>
+        )}
       </li>
     );
   };

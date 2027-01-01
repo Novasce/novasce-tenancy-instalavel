@@ -20,7 +20,7 @@ Só rotas que já existem na API. Nenhum leva o `X-Linha`: a lista é de tudo o 
 | `POST /conversas/:id/mensagens` | No clique em Enviar ou no Ctrl+Enter. Leva `clientKey`; `citaId` quando responde citando; `parentId` no fio |
 | `POST /conversas/:id/lido` | Quando a pessoa viu, com `ate` |
 
-Os relógios só leem com a janela à vista. Fora da página, nada se lê. Enquanto uma leitura está no caminho, a volta do relógio e o clique esperam por ela, em vez de começar outra: senão a que demora mais de 10 s nunca apareceria. Começa outra só quando a de antes não serve: a pessoa abriu outro lugar, uma mensagem saiu no meio ou a rede voltou.
+Os relógios só leem com a janela à vista. Fora da página, nada se lê; na aba Envios da cara nova, que é a mesma página, só a lista. Enquanto uma leitura está no caminho, a volta do relógio e o clique esperam por ela, em vez de começar outra: senão a que demora mais de 10 s nunca apareceria. Começa outra só quando a de antes não serve: a pessoa abriu outro lugar, uma mensagem saiu no meio ou a rede voltou.
 
 A resposta de um fio que também foi mandada ao canal aparece na conversa com o `parentId` da mãe. A API recusa abrir o fio por ela (400): o app abre pela mãe.
 

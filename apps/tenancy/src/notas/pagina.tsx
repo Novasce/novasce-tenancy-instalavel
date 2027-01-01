@@ -3,12 +3,14 @@
 import { alvoRelativo, fraseDoErro, nomeDaNota, type Folha } from "@novasce/notas";
 import type { Aviso } from "@novasce/editor";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Cabeca } from "../cara/Pagina";
 import { EstadoDaTela } from "../casca/estado";
 import { LER_AS_PASTAS_A_CADA_MS } from "../pastas/comum";
 import { Arvore } from "./arvore";
 import { FolhaDoLugar, type PedidoDeLugar } from "./folha-do-lugar";
 import { LETRAS_PARA_O_TEXTO, type Achados, type Notas } from "./estado";
 import "./notas.css";
+import "./cara.css";
 
 const ESPERA_DA_BUSCA_MS = 250;
 
@@ -35,7 +37,7 @@ function enderecoDeFora(href: string): string | null {
 
 const comMaiuscula = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
-export function PaginaDasNotas(p: { notas: Notas; semRelogio?: boolean }) {
+export function PaginaDasNotas(p: { notas: Notas; semRelogio?: boolean; nova?: boolean }) {
   const { notas } = p;
   useSyncExternalStore(notas.ouvir, notas.ver);
   const [pedido, setPedido] = useState<PedidoDeLugar | null>(null);
@@ -75,8 +77,24 @@ export function PaginaDasNotas(p: { notas: Notas; semRelogio?: boolean }) {
           : "";
   const nova = (nome = "") => setPedido({ tipo: "nova", nome, ...notas.pastaDaNova() });
 
+  const acoes = (
+    <>
+      <button type="button" className="secundario" onClick={() => void notas.abrirHoje()}>
+        Nota de hoje
+      </button>
+      <button type="button" className="secundario" onClick={() => nova()}>
+        Nova nota
+      </button>
+    </>
+  );
+
   return (
-    <div className="notas" data-pagina="notas">
+    <div className={p.nova ? "notas cara cn-pagina" : "notas"} data-pagina="notas">
+      {p.nova ? (
+        <Cabeca titulo="Onde você escreve" lendo={lendo || estado.fase === "abrindo" || (estado.fase === "aberta" && estado.folha.mudando)}>
+          {acoes}
+        </Cabeca>
+      ) : null}
       <aside className="notas-lado" data-regiao="lado-das-notas" aria-label="As notas">
         <input className="campo" type="search" aria-label="Procurar nas notas" placeholder="Procurar" value={notas.busca} onChange={(e) => notas.procurar(e.target.value)} />
         <div className="segmentado" role="group" aria-label="Onde procurar">
@@ -90,7 +108,7 @@ export function PaginaDasNotas(p: { notas: Notas; semRelogio?: boolean }) {
           {notas.busca.trim() ? (
             <Resultados notas={notas} semRelogio={p.semRelogio} />
           ) : prontas.length ? (
-            <Arvore notas={notas} aberta={daAberta} />
+            <Arvore notas={notas} aberta={daAberta} nova={p.nova} />
           ) : (
             <p className="notas-recado" data-regiao="lista-das-notas" aria-busy={lendo}>
               {lendo ? "Lendo as notas" : erro?.fase === "erro" ? `As notas não abriram: ${fraseDoErro(erro.motivo, bancada.mao.sistema)}.` : "Nenhuma pasta de notas"}
@@ -110,18 +128,11 @@ export function PaginaDasNotas(p: { notas: Notas; semRelogio?: boolean }) {
             {aviso}
           </p>
         )}
-        <div className="notas-acoes">
-          <button type="button" className="secundario" onClick={() => void notas.abrirHoje()}>
-            Nota de hoje
-          </button>
-          <button type="button" className="secundario" onClick={() => nova()}>
-            Nova nota
-          </button>
-        </div>
+        {p.nova ? null : <div className="notas-acoes">{acoes}</div>}
       </aside>
       <section className="notas-folha" data-regiao="folha-da-nota">
         {estado.fase === "aberta" ? (
-          <NotaAberta notas={notas} folha={estado.folha} pedir={setPedido} />
+          <NotaAberta notas={notas} folha={estado.folha} pedir={setPedido} nova={p.nova} />
         ) : (
           <>
             <header className="notas-topo" />
@@ -217,7 +228,7 @@ function Resultados(p: { notas: Notas; semRelogio?: boolean }) {
   );
 }
 
-function NotaAberta(p: { notas: Notas; folha: Folha; pedir: (x: PedidoDeLugar) => void }) {
+function NotaAberta(p: { notas: Notas; folha: Folha; pedir: (x: PedidoDeLugar) => void; nova?: boolean }) {
   const { notas, folha } = p;
   const { raiz, caminho, situacao } = folha;
   const preso = folha.mudando || (situacao !== "gravada" && situacao !== "por-gravar");
@@ -225,7 +236,10 @@ function NotaAberta(p: { notas: Notas; folha: Folha; pedir: (x: PedidoDeLugar) =
     <>
       <header className="notas-topo" data-regiao="topo-da-nota">
         <p className="notas-trilha uma-linha" title={`${notas.lugar(raiz, caminho)} / ${nomeDaNota(caminho)}`}>
-          <span className="explica">{notas.lugar(raiz, caminho)} / </span>
+          <span className="explica">
+            {notas.lugar(raiz, caminho)}
+            <span className="notas-barra"> / </span>
+          </span>
           <strong>{nomeDaNota(caminho)}</strong>
         </p>
         <span className={situacao === "erro" || situacao === "conflito" || situacao === "sumiu" || situacao === "recuperada" ? "notas-situacao alerta-texto" : "notas-situacao"} data-regiao="situacao" aria-live="polite">

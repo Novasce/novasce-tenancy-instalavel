@@ -85,6 +85,12 @@ async function digitar(campo, valor) {
   await http("POST", `/session/${s}/element/${id}/clear`, {});
   await http("POST", `/session/${s}/element/${id}/value`, { text: valor });
 }
+/** Quem entra cai no Agora; o que a conta alcança fica um clique depois, no nome da pessoa. */
+async function verAConta() {
+  await ate("o Agora", () => js(`return !!document.querySelector("[data-pagina=agora]");`));
+  await clicar("Lia Pereira");
+  await tem("O que você alcança");
+}
 async function abrirApp() {
   s = (await http("POST", "/session", { capabilities: { alwaysMatch: { "webkitgtk:browserOptions": { binary: join(raiz, "target/debug/novasce-tenancy"), args: [] } } } })).sessionId;
   await ate("a janela", () => js(`return !!document.querySelector(".janela, .estado-da-tela");`));
@@ -127,11 +133,11 @@ try {
   let argumentos = "";
   const olhando = setInterval(() => (argumentos += argumentosDeTodos()), 5);
   await clicar("Entrar", "form");
-  await tem("O que você alcança");
-  await tem("Sócio (só leitura)");
   await ate("a chave no cofre", () => guardada() === chave);
   clearInterval(olhando);
-  passa("entrou: o nome e as linhas na tela, a chave no cofre", true, noChaveiro() ? "no chaveiro" : `na reserva ${(statSync(reserva).mode & 0o777).toString(8)}`);
+  await verAConta();
+  await tem("Sócio (só leitura)");
+  passa("entrou: abre no Agora, o nome e as linhas na página da conta, a chave no cofre", true, noChaveiro() ? "no chaveiro" : `na reserva ${(statSync(reserva).mode & 0o777).toString(8)}`);
   passa("a senha e a chave não passaram por argumento de processo", argumentos.length > 0 && !argumentos.includes(SENHA) && !argumentos.includes(chave));
   await foto("3-dentro");
   const login = recebidos.find((p) => p.rota === "POST /api/v1/auth/login");
@@ -157,7 +163,7 @@ try {
   await clicar("Entrar de novo");
   await digitar("senha", SENHA);
   await clicar("Entrar", "form");
-  await tem("O que você alcança");
+  await verAConta();
   servidor.closeAllConnections();
   await new Promise((r) => servidor.close(r));
   await clicar("Atualizar");

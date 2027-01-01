@@ -16,7 +16,7 @@ export function filaDaSuaVez(bancada: Bancada): SessaoDaBancada[] {
     .sort((a, b) => (PRIORIDADE[a.estado] ?? 9) - (PRIORIDADE[b.estado] ?? 9) || a.estadoDesde - b.estadoDesde);
 }
 
-export function FaixaDaSuaVez(p: { bancada: Bancada; telas: Telas; ativa: string | null; ir: (id: string) => void }) {
+export function FaixaDaSuaVez(p: { bancada: Bancada; telas: Telas; ativa: string | null; ir: (id: string) => void; nova?: boolean }) {
   const fila = filaDaSuaVez(p.bancada);
   const [mudou, setMudou] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
@@ -48,7 +48,7 @@ export function FaixaDaSuaVez(p: { bancada: Bancada; telas: Telas; ativa: string
   };
   return (
     <div className="faixa-sua-vez" data-regiao="sua-vez">
-      <span className="rotulo-sua-vez">SUA VEZ: {fila.length}</span>
+      <span className="rotulo-sua-vez">{p.nova ? "Sua vez" : "SUA VEZ"}: {fila.length}</span>
       <Ponto estado={s.estado} />
       <strong className="nome">{s.nome}</strong>
       <span className="texto">{mudou === s.id ? "A pergunta mudou. Olhe a sessão." : (pedido?.frase ?? detalheDaSessao(s, p.bancada.agora()))}</span>
@@ -85,11 +85,11 @@ export function FaixaDaSuaVez(p: { bancada: Bancada; telas: Telas; ativa: string
   );
 }
 
-export function ColunaQuemEspera(p: { bancada: Bancada; ativa: string | null; ir: (id: string) => void }) {
+export function ColunaQuemEspera(p: { bancada: Bancada; ativa: string | null; ir: (id: string) => void; nova?: boolean }) {
   const fila = filaDaSuaVez(p.bancada);
   return (
     <aside className="quem-espera" data-regiao="quem-espera">
-      <h2 className="titulo-de-bloco">QUEM ESPERA, FILA ÚNICA</h2>
+      <h2 className="titulo-de-bloco">{p.nova ? "Quem espera" : "QUEM ESPERA, FILA ÚNICA"}</h2>
       <div className="cartoes">
         {fila.length === 0 ? (
           <p className="explica">Ninguém. Quando uma IA terminar ou pedir licença, ela entra aqui, na ordem do Ctrl+Alt+N.</p>

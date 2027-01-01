@@ -14,11 +14,12 @@ export type Leitura<T> =
 
 export const motivoDe = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
-/** Lê ao abrir, ao voltar para a janela, de minuto em minuto e quando pedem. A resposta atrasada não vale. */
-export function useLeitura<T>(ler: () => Promise<T>, semRelogio?: boolean): [Leitura<T>, () => void] {
+/** Lê ao abrir, ao voltar para a janela, de minuto em minuto e quando pedem. A resposta atrasada não vale. Sem `ler`, nada se lê. */
+export function useLeitura<T>(ler: (() => Promise<T>) | null, semRelogio?: boolean): [Leitura<T>, () => void] {
   const [leitura, setLeitura] = useState<Leitura<T>>({ fase: "carregando" });
   const vez = useRef(0);
   const reler = useCallback(() => {
+    if (!ler) return;
     const minha = ++vez.current;
     void ler().then(
       (valor) => vez.current === minha && setLeitura({ fase: "pronta", valor, falhou: null }),

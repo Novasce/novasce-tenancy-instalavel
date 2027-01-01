@@ -48,10 +48,24 @@
   --cn-letra: "Inter Tight", "Helvetica Neue", Arial, sans-serif;
   --cn-destaque: "Instrument Serif", Georgia, serif;
 
+  /* O que veio do terminal e só se entende com letra de largura fixa. */
+  --cn-tela: 13px/20px ui-monospace, "Noto Sans Mono", "DejaVu Sans Mono", monospace;
+
   /* Letra e altura de linha: título, texto e apoio. */
   --cn-titulo: 30px/39px;
   --cn-texto: 15px/23px;
   --cn-apoio: 14px/20px;
+  /* A frase do alto de uma página, a linha miúda, e o texto de uma nota com os três tamanhos de título dela. */
+  --cn-frase: 22px/30px;
+  --cn-miudo: 13px/18px;
+  --cn-nota: 16px/26px;
+  --cn-nota-1: 28px/36px;
+  --cn-nota-2: 21px/30px;
+  --cn-nota-3: 18px/28px;
+  /* Código dentro de uma nota: a única letra de largura fixa da cara nova. */
+  --cn-codigo: ui-monospace, "Noto Sans Mono", "DejaVu Sans Mono", monospace;
+  --cn-sombra: 0 14px 34px -10px rgb(6 8 8 / 0.16);
+  --cn-veu: rgb(6 8 8 / 0.24);
 
   --cn-menu: 254px;
   --cn-faixa: 44px;

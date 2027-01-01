@@ -1,0 +1,32 @@
+{
+  "id": "CP-DES-06",
+  "contrato": "desfazer",
+  "familia": "instalavel",
+  "regra": "O arquivo que a IA criou só sai se ainda é o dela; o que ela apagou só volta se nada nasceu no lugar",
+  "relogio": "2026-12-31T09:00:00-03:00",
+  "fuso": "America/Maceio",
+  "entrada": {
+    "mudancas": [
+      ":000000 100644 0000 bbbb A\tnovo.md",
+      ":000000 100644 0000 bbbb A\tnovo-mexido.md",
+      ":100644 000000 aaaa 0000 D\tvelho.md",
+      ":100644 000000 aaaa 0000 D\tvelho-com-outro-no-lugar.md"
+    ],
+    "noDisco": {
+      "novo.md": "bbbb",
+      "novo-mexido.md": "cccc",
+      "velho-com-outro-no-lugar.md": "cccc"
+    }
+  },
+  "esperado": {
+    "situacoes": [
+      "como-a-ia-deixou",
+      "mudou-depois",
+      "como-a-ia-deixou",
+      "mudou-depois"
+    ],
+    "acao": "desfazer",
+    "frase": "2 arquivos voltam ao que eram; 2 mudaram depois e ficam."
+  },
+  "mac": "fora"
+}

@@ -22,6 +22,8 @@ function deOnde(i: ItemDoAgora): string {
   if (i.local) return "De uma sessão deste computador. O botão abre a sessão.";
   if (i.tipo === "review") return "Da Review do Tenancy: as entregas que você aceita. O botão abre a Review no navegador.";
   if (i.id.startsWith("voltou-")) return "Da Review do Tenancy: uma entrega sua que voltou. O botão abre o cartão no navegador.";
+  if (i.tipo === "folga") return "Dos pedidos do time que você decide. O botão abre o pedido no navegador; com um toque, só na lista do Agora.";
+  if (i.tipo === "enquete") return "Das enquetes do time que chamaram você. O botão abre a enquete no navegador.";
   return "Do Tenancy web, pelo Hoje. O botão abre a tela que resolve, no navegador.";
 }
 
