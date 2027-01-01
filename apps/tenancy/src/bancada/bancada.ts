@@ -117,6 +117,11 @@ export function viva(s: SessaoDaBancada): boolean {
   return !!(s.terminal || s.extra || s.restos?.length);
 }
 
+/** Parou com erro, ou com a mão, sem ninguém mandar encerrar. A CLI que a pessoa fecha por dentro sai com zero. */
+export function parouSozinha(s: SessaoDaBancada): boolean {
+  return !s.terminal && !s.mandouEncerrar && !!s.codigoDeSaida;
+}
+
 export interface PedidoDeSessao {
   programa: Programa;
   pasta: string;

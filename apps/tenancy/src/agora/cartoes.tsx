@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { chaveDe, paraFazendo, paraFeito, podeComecar, type Andamento, type Lido, type Meu, type Respostas } from "@novasce/agora";
 import type { Eu } from "@novasce/tenancy";
-import type { Bancada, SessaoDaBancada } from "../bancada/bancada";
+import { viva, type Bancada, type SessaoDaBancada } from "../bancada/bancada";
 import type { Comecos } from "./comecar";
 import type { Elo, Elos } from "./elos";
 import { useFocoNoLugar } from "./respostas";
@@ -54,6 +54,7 @@ function desfazer(d: DosCartoes, chave: string) {
 
 const SEM_REDE = "Sem conexão: dá para responder quando ela voltar.";
 const PERGUNTA = "A sessão terminou. O cartão vai para Feito?";
+const CAIU = "A sessão parou antes de terminar. O cartão segue em Fazendo.";
 
 /** O que a linha de um cartão diz e os botões dela. */
 export function aLinhaDo(p: { c: Meu; eu: Eu; apoio: string; elo: Elo | undefined; andamentos: ReadonlyMap<string, Andamento>; comSessoes: boolean; d: DosCartoes; impedeResponder: string | null; impedeAbrir: string | null; abrir: () => void; irParaSessao: (id: string) => void }) {
@@ -84,7 +85,7 @@ export function aLinhaDo(p: { c: Meu; eu: Eu; apoio: string; elo: Elo | undefine
               : p.comSessoes && podeComecar(c, eu)
                 ? [{ rotulo: "Começar", nome: "Começar", fazer: () => void d.comecos.comecar(c, eu), impede: p.impedeResponder }, abrirNaWeb]
                 : [{ ...abrirNaWeb, rotulo: "Abrir o cartão" }];
-  const texto = passo?.[1].texto ?? (pergunta ? PERGUNTA : acabou ? "A sessão terminou. Feito é de quem fecha: entregue na Review, pelo Tenancy web." : p.apoio);
+  const texto = passo?.[1].texto ?? (pergunta ? PERGUNTA : acabou ? "A sessão terminou. Feito é de quem fecha: entregue na Review, pelo Tenancy web." : p.elo?.fase === "caiu" && c.status === "FAZENDO" ? CAIU : p.apoio);
   return { texto, alerta: fase === "nao" || fase === "duvida", fase, botoes };
 }
 
@@ -167,11 +168,15 @@ export function CartoesNoFecho(p: { lido: Lido; eu: Eu; andamentos: ReadonlyMap<
   const meus = new Map((p.lido.meus.valor ?? []).map((c) => [c.id, c]));
   const daPessoa = elos.filter((e) => e.pessoa === p.eu.id).flatMap((e) => (meus.has(e.cartao) ? [{ e, c: meus.get(e.cartao)! }] : []));
   if (!daPessoa.length) return null;
+  const aberta = (e: Elo) => {
+    const s = sessaoDo(p.d.bancada, e);
+    return !!s && viva(s);
+  };
   return (
     <>
       <h2>Os cartões das sessões</h2>
       {daPessoa.map(({ e, c }) => {
-        const l = aLinhaDo({ c, eu: p.eu, apoio: e.fase === "aberta" ? `Segue em ${c.status === "BACKLOG" ? "Backlog" : "Fazendo"}, com a sessão aberta.` : "Segue em Fazendo.", elo: e, andamentos: p.andamentos, comSessoes: false, d: p.d, impedeResponder: p.semRede ? SEM_REDE : null, impedeAbrir: null, abrir: () => {}, irParaSessao: () => {} });
+        const l = aLinhaDo({ c, eu: p.eu, apoio: `Segue em ${c.status === "BACKLOG" ? "Backlog" : "Fazendo"}${aberta(e) ? ", com a sessão aberta" : ""}.`, elo: e, andamentos: p.andamentos, comSessoes: false, d: p.d, impedeResponder: p.semRede ? SEM_REDE : null, impedeAbrir: null, abrir: () => {}, irParaSessao: () => {} });
         // Daqui só se responde: abrir e começar são do Agora.
         const botoes = l.fase || e.fase === "acabou" ? l.botoes.filter((b) => !/^(Abrir|Começar)/.test(b.rotulo)) : [];
         return (
