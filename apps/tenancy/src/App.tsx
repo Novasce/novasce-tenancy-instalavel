@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from "react";
 import { LeituraDoAgora, Respostas } from "@novasce/agora";
 import { Atualizacao, CONFERIR_A_CADA_MS, faixaDe } from "@novasce/atualizar";
 import { CartoesAbertos, LeituraDoQuadro } from "@novasce/quadro";
@@ -38,7 +38,11 @@ import { Ajustes } from "./casca/Ajustes";
 import { useTemaSaindo } from "./casca/TemaDasFerramentas";
 import { enderecoDosAgentes, estadoPelaUrl, type EstadoDosAgentes } from "./agentes/agentes";
 import { PaginaDosAgentes } from "./agentes/pagina";
+import { FaixaDoCartao, noPe, useElos } from "./agora/cartoes";
+import { Comecos } from "./agora/comecar";
+import { Elos, type GuardaDosElos } from "./agora/elos";
 import { PaginaDoAgora } from "./agora/pagina";
+import { useRespostas } from "./agora/respostas";
 import type { Passada } from "./agora/uma";
 import { abrirAgentes } from "./ponte";
 import { PaginaDoQuadro, type LugarNoQuadro } from "./quadro/pagina";
@@ -71,6 +75,8 @@ export function App(p: {
   bancada?: Bancada;
   conta?: Conta;
   atualizacao?: Atualizacao;
+  /** Onde fica de qual cartão cada sessão nasceu; sem ela, no armazenamento da janela. */
+  guardaDosElos?: GuardaDosElos;
   criarTerminal?: CriarTerminal;
   /** Sem o relógio de 2 s: a leitura só corre pelo evento `tenancy:ler` (testes e autoteste). */
   semRelogio?: boolean;
@@ -91,6 +97,15 @@ export function App(p: {
   const leitura = useMemo(() => new LeituraDoAgora((rota, linha) => conta.pedir("GET", rota, undefined, linha), () => bancada.agora(), p.preferencias.ler().caraNova), [conta, bancada]);
   const quadro = useMemo(() => new LeituraDoQuadro((rota, linha) => conta.pedir("GET", rota, undefined, linha), () => bancada.agora()), [conta, bancada]);
   const abertos = useMemo(() => new CartoesAbertos((...a) => conta.pedir(...a), () => bancada.agora(), () => void quadro.reler()), [conta, bancada, quadro]);
+  // De qual cartão cada sessão nasceu. Uma que termina pede a leitura: a pergunta é sobre o cartão de agora.
+  const elos = useMemo(
+    () =>
+      new Elos(bancada, p.guardaDosElos, () => {
+        const { eu } = conta.ver();
+        if (eu && p.preferencias.ler().caraNova) void leitura.ler(eu);
+      }),
+    [bancada, conta, leitura],
+  );
   // As respostas dadas no Agora: moram aqui para a que espera sair não depender da página aberta.
   const respostas = useMemo(
     () =>
@@ -105,10 +120,11 @@ export function App(p: {
           if (respondida) leitura.respondeu(chave);
           const { eu } = conta.ver();
           if (eu) void leitura.ler(eu);
-          if (chave.startsWith("aceite:")) void quadro.reler();
+          if (/^(aceite|comecar|feito):/.test(chave)) void quadro.reler();
+          if (respondida && chave.startsWith("feito:")) elos.soltar(chave.slice("feito:".length));
         },
       ),
-    [conta, bancada, leitura, quadro],
+    [conta, bancada, leitura, quadro, elos],
   );
   const mensagens = useMensagens(conta, bancada);
   const relatorio = useMemo(() => new LeituraDoRelatorio(p.mao.registros, () => bancada.agora()), [p.mao, bancada]);
@@ -130,6 +146,19 @@ export function App(p: {
   const deAgora = useRef(escolhas);
   deAgora.current = escolhas;
   const telas = useMemo(() => new Telas(bancada, p.criarTerminal ?? criarTerminalXterm, () => bancada.escuro), [bancada, p.criarTerminal]);
+  const comecos = useMemo(
+    () =>
+      new Comecos(bancada, telas, respostas, elos, (id) => {
+        setAtiva(id);
+        setPagina("bancada");
+      }),
+    [bancada, telas, respostas, elos],
+  );
+  const dosCartoes = useMemo(() => ({ elos, comecos, respostas, bancada }), [elos, comecos, respostas, bancada]);
+  const osElos = useElos(elos);
+  const lido = useSyncExternalStore(leitura.ouvir, leitura.ver);
+  const andamentos = useRespostas(respostas);
+  useEffect(() => bancada.ouvir(elos.conferir), [bancada, elos]);
   const [, redesenhar] = useReducer((n: number) => n + 1, 0);
   const [foraDaMain, setForaDaMain] = useState<ForaDaMain[]>([]);
   const [orfaos, setOrfaos] = useState<Orfao[]>([]);
@@ -343,6 +372,7 @@ export function App(p: {
         return setNaoGravou({ motivo: e instanceof Error ? e.message : String(e), nota: true, mensagem: true });
       }
     }
+    elos.sairDoApp(true);
     try {
       if (bancada.abertas().length) bancada.recado("Encerrando as sessões…", false);
       // Sem a mão (ela caiu), não há o que encerrar: a janela precisa fechar igual.
@@ -351,6 +381,7 @@ export function App(p: {
     } catch (e) {
       // A janela fica: as sessões voltam a poder abrir.
       bancada.seguir();
+      elos.sairDoApp(false);
       setNaoGravou({ motivo: e instanceof Error ? e.message : String(e), nota: false });
       return;
     } finally {
@@ -361,6 +392,7 @@ export function App(p: {
     // A troca falhou e o app fica: as sessões voltam a poder abrir.
     bancada.limparRecado();
     bancada.seguir();
+    elos.sairDoApp(false);
   };
 
   useEffect(() => {
@@ -461,6 +493,10 @@ export function App(p: {
   const sessoesVisiveis = escolhas.modoAvancado;
   const atual: Pagina = !nova && SO_NA_CARA_NOVA.includes(pagina) ? "agora" : !sessoesVisiveis && !["agora", "quadro", "mensagens", "agentes", "notas", "ajustes", "novidades", "conta"].includes(pagina) ? "agora" : pagina;
 
+  const sessaoAVista = (ativa && bancada.sessao(ativa) ? ativa : bancada.sessoes()[0]?.id) ?? null;
+  // No Agora, a linha do cartão já diz isto.
+  const doCartao = nova && atual !== "agora" ? noPe({ lido, eu: daConta.eu, elos: osElos, andamentos, sessao: atual === "bancada" ? sessaoAVista : null }) : null;
+
   const daLateral = {
     pagina: atual,
     ir: setPagina,
@@ -497,6 +533,7 @@ export function App(p: {
             conta={conta}
             leitura={leitura}
             respostas={respostas}
+            dosCartoes={dosCartoes}
             bancada={bancada}
             telas={telas}
             comSessoes={sessoesVisiveis}
@@ -543,7 +580,7 @@ export function App(p: {
         ) : atual === "relatorio" ? (
           <PaginaDoRelatorio leitura={relatorio} contas={escolhas.contasDoClaude} agora={() => bancada.agora()} semRelogio={p.semRelogio} />
         ) : atual === "bancada" ? (
-          <TelaDaSessao bancada={bancada} telas={telas} ativa={(ativa && bancada.sessao(ativa) ? ativa : bancada.sessoes()[0]?.id) ?? null} ir={irPara} escuro={escuro} nova={nova} irParaPagina={setPagina} />
+          <TelaDaSessao bancada={bancada} telas={telas} ativa={sessaoAVista} ir={irPara} escuro={escuro} nova={nova} irParaPagina={setPagina} />
         ) : (
           <div className="pagina" data-pagina={atual}>
             <EstadoDaTela estado="vazio" titulo="Nada aqui" texto="Escolha um item na lateral." />
@@ -580,6 +617,8 @@ export function App(p: {
           <FaixaDosOrfaos bancada={bancada} orfaos={orfaos} mudar={setOrfaos} />
         ) : daConta.venceu && !vencidaDepois && atual !== "conta" && !recado ? (
           <FaixaDaSessaoVencida depois={() => setVencidaDepois(true)} entrar={() => setPagina("conta")} />
+        ) : doCartao && daConta.eu && !recado?.erro && !("pergunta" in doCartao && recado?.desfazer) ? (
+          <FaixaDoCartao o={doCartao} eu={daConta.eu} d={dosCartoes} semRede={daConta.semRede} />
         ) : (
           <Recado bancada={bancada} />
         )}

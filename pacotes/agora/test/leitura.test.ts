@@ -67,16 +67,17 @@ async function lida(...a: Parameters<typeof cena>) {
 }
 
 describe("a leitura do Agora", () => {
-  it("lê as sete fontes só com GET, e a Review de todas as linhas mesmo com uma escolhida", async () => {
+  it("lê as oito fontes só com GET, e a Review de todas as linhas mesmo com uma escolhida", async () => {
     const c = cena();
     await c.conta.abrir();
     c.conta.escolher("LOJA");
     await c.leitura.ler(c.eu());
     expect(new Set(c.pedidos.map((p) => p.metodo))).toEqual(new Set(["GET"]));
-    expect(c.rotas().sort()).toEqual(["/absences/pending", "/agenda/compromissos", "/finance/semanas?weeks=4", "/hoje/fecho", "/tasks/review/blocos", "/tasks?status=REVIEW&kindNot=TICKET&origem=1", "/team-polls"]);
+    expect(c.rotas().sort()).toEqual(["/absences/pending", "/agenda/compromissos", "/finance/semanas?weeks=4", "/hoje/fecho", "/tasks/review/blocos", "/tasks?assigneeId=p1&kindNot=TICKET&page=1&pageSize=50&origem=1&status=BACKLOG%2CFAZENDO&sort=prazo&dir=asc", "/tasks?status=REVIEW&kindNot=TICKET&origem=1", "/team-polls"]);
     expect(c.pedidos.filter((p) => "X-Linha" in p.cabecalhos).map((p) => [p.url.slice(base.length).split("?")[0], p.cabecalhos["X-Linha"]])).toEqual([
       ["/tasks", TODAS],
       ["/tasks/review/blocos", TODAS],
+      ["/tasks", TODAS],
     ]);
     expect(c.conta.ver().escolha).toBe("LOJA");
   });
@@ -103,7 +104,7 @@ describe("a leitura do Agora", () => {
 
   it("sem o papel, o pedido do dinheiro e o da Review nem saem", async () => {
     const c = await lida({ linhas: linhas.map((l) => ({ ...l, papel: "DEV" })) });
-    expect(c.rotas().sort()).toEqual(["/absences/pending", "/agenda/compromissos", "/hoje/fecho", "/tasks/review/blocos", "/team-polls"]);
+    expect(c.rotas().sort()).toEqual(["/absences/pending", "/agenda/compromissos", "/hoje/fecho", "/tasks/review/blocos", "/tasks?assigneeId=p1&kindNot=TICKET&page=1&pageSize=50&origem=1&status=BACKLOG%2CFAZENDO&sort=prazo&dir=asc", "/team-polls"]);
     expect([c.leitura.ver().semana.estado, c.leitura.ver().entregas.estado]).toEqual(["nao-pede", "nao-pede"]);
   });
 
@@ -188,7 +189,7 @@ describe("a leitura do Agora", () => {
     const c = await lida();
     const n = c.pedidos.length;
     await Promise.all([c.leitura.ler(c.eu()), c.leitura.ler(c.eu())]);
-    expect(c.pedidos.length - n).toBe(7);
+    expect(c.pedidos.length - n).toBe(8);
     const outra = c.leitura.ler({ ...c.eu(), id: "p9" });
     expect(c.leitura.ver().hoje.valor).toBeNull();
     await outra;

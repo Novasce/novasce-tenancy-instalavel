@@ -100,7 +100,7 @@ As regras saem em minúsculas e sem acento, com os caracteres especiais escapado
 
 ## O Agora (`CP-AGO`)
 
-O que a API manda e o Agora mostra. A frente do Mac é, aqui, a linha da pessoa (o `slug` que a API devolve): `linha` nula é o que não é de nenhuma e aparece com qualquer escolha, no fim da etapa. Nas linhas do dia, `daCasa` diz o que é sempre da linha da Casa (o dinheiro e o funil); `endereco` é o caminho no Tenancy web. O item `espera` não vira linha: a Review vem do quadro.
+O que a API manda e o Agora mostra. A frente do Mac é, aqui, a linha da pessoa (o `slug` que a API devolve): `linha` nula é o que não é de nenhuma e aparece com qualquer escolha, no fim da etapa. Nas linhas do dia, `daCasa` diz o que é sempre da linha da Casa (o dinheiro e o funil); `endereco` é o caminho no Tenancy web. O item `espera` não vira linha: a Review vem do quadro. No `CP-AGO-08`, cada cartão diz o que se faz com ele daqui, e `comSessao` são os que têm sessão neste computador; no `CP-AGO-09`, `antes` e `depois` são como o cartão aparece na leitura.
 
 ## O Quadro (`CP-QUA`)
 

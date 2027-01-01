@@ -1,0 +1,198 @@
+{
+  "id": "CP-AGO-09",
+  "contrato": "agora",
+  "familia": "api",
+  "regra": "O cartão muda de coluna daqui em dois passos, a Fazendo e a Feito, cada um com o toque da pessoa, 10 s de Desfazer, uma leitura antes e uma gravação só; se ele mudou no Tenancy nesse meio tempo, nada sai",
+  "relogio": "2027-01-05T09:00:00-03:00",
+  "fuso": "America/Maceio",
+  "entrada": {
+    "esperaMs": 10000,
+    "cenas": [
+      {
+        "nome": "foi para Fazendo",
+        "resposta": "comecar",
+        "desfazAntes": false,
+        "antes": "BACKLOG",
+        "aoGravar": 200,
+        "depois": "FAZENDO"
+      },
+      {
+        "nome": "desfez antes de sair",
+        "resposta": "comecar",
+        "desfazAntes": true,
+        "antes": "BACKLOG",
+        "aoGravar": 200,
+        "depois": "BACKLOG"
+      },
+      {
+        "nome": "já estava em Fazendo",
+        "resposta": "comecar",
+        "desfazAntes": false,
+        "antes": "FAZENDO",
+        "aoGravar": 200,
+        "depois": "FAZENDO"
+      },
+      {
+        "nome": "alguém entregou antes",
+        "resposta": "comecar",
+        "desfazAntes": false,
+        "antes": "REVIEW",
+        "aoGravar": 200,
+        "depois": "REVIEW"
+      },
+      {
+        "nome": "virou cartão de fatura",
+        "resposta": "comecar",
+        "desfazAntes": false,
+        "antes": "de fatura",
+        "aoGravar": 200,
+        "depois": "de fatura"
+      },
+      {
+        "nome": "foi arquivado",
+        "resposta": "comecar",
+        "desfazAntes": false,
+        "antes": "arquivado",
+        "aoGravar": 200,
+        "depois": "arquivado"
+      },
+      {
+        "nome": "a rede caiu e não tinha gravado",
+        "resposta": "comecar",
+        "desfazAntes": false,
+        "antes": "BACKLOG",
+        "aoGravar": "rede",
+        "depois": "BACKLOG"
+      },
+      {
+        "nome": "foi para Feito",
+        "resposta": "feito",
+        "desfazAntes": false,
+        "antes": "FAZENDO",
+        "aoGravar": 200,
+        "depois": "FEITO"
+      },
+      {
+        "nome": "desfez antes de ir a Feito",
+        "resposta": "feito",
+        "desfazAntes": true,
+        "antes": "FAZENDO",
+        "aoGravar": 200,
+        "depois": "FAZENDO"
+      },
+      {
+        "nome": "voltou para Backlog antes",
+        "resposta": "feito",
+        "desfazAntes": false,
+        "antes": "BACKLOG",
+        "aoGravar": 200,
+        "depois": "BACKLOG"
+      },
+      {
+        "nome": "o papel não deixa fechar",
+        "resposta": "feito",
+        "desfazAntes": false,
+        "antes": "FAZENDO",
+        "aoGravar": 403,
+        "depois": "FAZENDO"
+      },
+      {
+        "nome": "a rede caiu e tinha gravado",
+        "resposta": "feito",
+        "desfazAntes": false,
+        "antes": "FAZENDO",
+        "aoGravar": "rede",
+        "depois": "FEITO"
+      }
+    ]
+  },
+  "esperado": {
+    "cenas": [
+      {
+        "gravacoes": 1,
+        "fase": null,
+        "aviso": "Foi para Fazendo: Foto da vitrine.",
+        "aoLerDeNovo": null,
+        "saiDaLista": true
+      },
+      {
+        "gravacoes": 0,
+        "fase": null,
+        "aviso": null,
+        "aoLerDeNovo": null,
+        "saiDaLista": false
+      },
+      {
+        "gravacoes": 0,
+        "fase": null,
+        "aviso": "Foi para Fazendo: Foto da vitrine.",
+        "aoLerDeNovo": null,
+        "saiDaLista": true
+      },
+      {
+        "gravacoes": 0,
+        "fase": "nao",
+        "aviso": "Foto da vitrine. O cartão mudou de coluna no Tenancy: está em Review. Nada foi enviado.",
+        "aoLerDeNovo": null,
+        "saiDaLista": false
+      },
+      {
+        "gravacoes": 0,
+        "fase": "nao",
+        "aviso": "Foto da vitrine. Este cartão se resolve no Tenancy web. Nada foi enviado.",
+        "aoLerDeNovo": null,
+        "saiDaLista": false
+      },
+      {
+        "gravacoes": 0,
+        "fase": "nao",
+        "aviso": "Foto da vitrine. O cartão foi arquivado. Nada foi enviado.",
+        "aoLerDeNovo": null,
+        "saiDaLista": false
+      },
+      {
+        "gravacoes": 1,
+        "fase": "duvida",
+        "aviso": "Foto da vitrine. Não dá para saber se a resposta foi gravada: a volta do Tenancy não chegou. Leia de novo antes de responder outra vez.",
+        "aoLerDeNovo": "Foto da vitrine. A resposta não foi gravada. Pode responder de novo.",
+        "saiDaLista": false
+      },
+      {
+        "gravacoes": 1,
+        "fase": null,
+        "aviso": "Foi para Feito: Foto da vitrine. O time já vê na web.",
+        "aoLerDeNovo": null,
+        "saiDaLista": true
+      },
+      {
+        "gravacoes": 0,
+        "fase": null,
+        "aviso": null,
+        "aoLerDeNovo": null,
+        "saiDaLista": false
+      },
+      {
+        "gravacoes": 0,
+        "fase": "nao",
+        "aviso": "Foto da vitrine. O cartão mudou de coluna no Tenancy: está em Backlog. Nada foi enviado.",
+        "aoLerDeNovo": null,
+        "saiDaLista": false
+      },
+      {
+        "gravacoes": 1,
+        "fase": "nao",
+        "aviso": "Foto da vitrine. O seu papel não alcança isso. Nada foi alterado.",
+        "aoLerDeNovo": null,
+        "saiDaLista": false
+      },
+      {
+        "gravacoes": 1,
+        "fase": "duvida",
+        "aviso": "Foto da vitrine. Não dá para saber se a resposta foi gravada: a volta do Tenancy não chegou. Leia de novo antes de responder outra vez.",
+        "aoLerDeNovo": "Foi para Feito: Foto da vitrine. O time já vê na web.",
+        "saiDaLista": true
+      }
+    ]
+  },
+  "mac": "pendente: o Mac ainda não responde do Agora nem lê os casos CP-AGO"
+}

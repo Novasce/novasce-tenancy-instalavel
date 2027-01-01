@@ -5,6 +5,7 @@ import { lerAgenda, type Agenda } from "./agenda";
 import type { ItemDoAgora } from "./agora";
 import { doHoje, lerHoje, type Hoje } from "./hoje";
 import { aceitaEntregas, cadaEntrega, dasDevolvidas, dasEntregas, lerDevolvidas, lerEntregas, type Devolvida, type Entrega } from "./review";
+import { lerMeus, rotaDosMeus, type Meu } from "./meus";
 import { dasEnquetes, dasFolgas, lerEnquetes, lerFolgas, perguntaDeUmToque, type Enquete, type Folga } from "./time";
 import { casaDe, lerSemana, veDinheiro, type Semana } from "./semana";
 
@@ -22,6 +23,8 @@ export interface Lido {
   devolvidas: Fonte<Devolvida[]>;
   folgas: Fonte<Folga[]>;
   enquetes: Fonte<Enquete[]>;
+  /** Os cartões da pessoa em Backlog e Fazendo. */
+  meus: Fonte<Meu[]>;
   semana: Fonte<Semana>;
 }
 
@@ -30,15 +33,15 @@ export type Ler = (rota: string, linha?: string) => Promise<Resultado>;
 
 const VAZIA = { estado: "carregando", valor: null, lidoEm: null } as const;
 const NAO_PEDE = { estado: "nao-pede", valor: null, lidoEm: null } as const;
-const NADA_LIDO: Lido = { hoje: VAZIA, agenda: VAZIA, entregas: VAZIA, devolvidas: VAZIA, folgas: VAZIA, enquetes: VAZIA, semana: VAZIA };
-const SEM_RESPOSTAS: Lido = { ...NADA_LIDO, folgas: NAO_PEDE, enquetes: NAO_PEDE };
+const NADA_LIDO: Lido = { hoje: VAZIA, agenda: VAZIA, entregas: VAZIA, devolvidas: VAZIA, folgas: VAZIA, enquetes: VAZIA, meus: VAZIA, semana: VAZIA };
+const SEM_RESPOSTAS: Lido = { ...NADA_LIDO, folgas: NAO_PEDE, enquetes: NAO_PEDE, meus: NAO_PEDE };
 
 /** Onde mora cada tipo de resposta: a chave dela é `tipo:id`. */
-const FONTE_DA_RESPOSTA: Record<string, "folgas" | "enquetes" | "entregas"> = { folga: "folgas", enquete: "enquetes", aceite: "entregas" };
+const FONTE_DA_RESPOSTA: Record<string, "folgas" | "enquetes" | "entregas" | "meus"> = { folga: "folgas", enquete: "enquetes", aceite: "entregas", comecar: "meus", feito: "meus" };
 /** Quantas enquetes de uma pergunta se abrem por leitura para mostrar as opções. */
 const ENQUETES_ABERTAS = 5;
 /** As fontes que só existem para responder daqui. */
-const SO_PARA_RESPONDER: readonly (keyof Lido)[] = ["folgas", "enquetes"];
+const SO_PARA_RESPONDER: readonly (keyof Lido)[] = ["folgas", "enquetes", "meus"];
 
 export class LeituraDoAgora {
   private lido: Lido = NADA_LIDO;
@@ -68,7 +71,7 @@ export class LeituraDoAgora {
     this.responde = sim;
     const { entregas } = this.lido;
     const f = sim ? VAZIA : NAO_PEDE;
-    this.mudar({ folgas: f, enquetes: f, entregas: sim || !entregas.valor ? entregas : { ...entregas, valor: entregas.valor.map(soParaVer) } });
+    this.mudar({ folgas: f, enquetes: f, meus: f, entregas: sim || !entregas.valor ? entregas : { ...entregas, valor: entregas.valor.map(soParaVer) } });
   }
 
   ver = (): Lido => this.lido;
@@ -146,6 +149,7 @@ export class LeituraDoAgora {
       fonte("devolvidas", true, "/tasks/review/blocos", (d) => lerDevolvidas(d, eu.id), TODAS),
       fonte("folgas", this.responde, "/absences/pending", lerFolgas),
       fonte("enquetes", this.responde, "/team-polls", lerEnquetes, undefined, (e) => this.comAsOpcoes(e)),
+      fonte("meus", this.responde, rotaDosMeus(eu.id), (d) => lerMeus(d, eu.id), TODAS),
       fonte("semana", veDinheiro(eu), "/finance/semanas?weeks=4", lerSemana),
     ]);
   }
@@ -167,11 +171,12 @@ export class LeituraDoAgora {
 /** A entrega sem o que a deixa ser aceita daqui. */
 const soParaVer = ({ id, titulo, linha }: Entrega): Entrega => ({ id, titulo, linha });
 
-/** A lista de uma fonte sem o que já foi respondido. */
+/** A lista de uma fonte sem o que já foi respondido. O cartão que foi para Fazendo continua nela, na coluna nova. */
 function semAs<T>(chaves: string[], campo: keyof Lido, valor: T): T {
   if (!chaves.length || !Array.isArray(valor)) return valor;
   const fora = new Set(chaves.filter((c) => FONTE_DA_RESPOSTA[c.split(":")[0]] === campo).map((c) => c.slice(c.indexOf(":") + 1)));
-  return valor.filter((x: { id: string }) => !fora.has(x.id)) as T;
+  const ficam = new Set(campo === "meus" ? chaves.filter((c) => c.startsWith("comecar:")).map((c) => c.slice("comecar:".length)) : []);
+  return valor.flatMap((x: { id: string }) => (ficam.has(x.id) && !chaves.includes(`feito:${x.id}`) ? [{ ...x, status: "FAZENDO" }] : fora.has(x.id) ? [] : [x])) as T;
 }
 
 function lerDados<T>(corpo: string, ler: (dados: unknown) => T | null): T | null {
