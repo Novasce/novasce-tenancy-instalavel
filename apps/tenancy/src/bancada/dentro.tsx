@@ -30,7 +30,8 @@ async function trocarOJeito(bancada: Bancada, telas: Telas, s: SessaoDaBancada, 
   if (r.trocou) bancada.recado(`${s.nome} agora ${AGORA_ELA[para]}`, false);
   else if (r.porque === "ocupada") bancada.recado("A sessão está ocupada. Troque o jeito quando ela parar.", true);
   else if (r.porque === "nao-le") bancada.recado("O jeito não aparece na tela desta sessão, e sem ler o app não troca. No terminal dela, Shift+Tab troca.", true);
-  else if (r.porque === "sem-marca") bancada.recado("A sessão parou de mostrar o modo, e o app não mandou mais nenhuma tecla. Sem marca, a CLI costuma estar no que pergunta antes. Confira no terminal.", true);
+  else if (r.porque === "nao-mostra") bancada.recado("Esta sessão não mostra quando pergunta antes, e sem confirmar o app não troca. No terminal dela, Shift+Tab troca.", true);
+  else if (r.porque === "sem-marca") bancada.recado("A sessão parou de mostrar o modo no meio da troca, e o app parou também. Ela pode estar num modo que não pergunta. Troque com Shift+Tab no terminal dela, ou feche e abra de novo.", true);
   else bancada.recado(`A troca não se confirmou. ${r.agora ? `A sessão está em: ${NOME_DO_JEITO[r.agora]}.` : "A sessão não mostra o jeito em que está."} Confira no terminal.`, true);
 }
 

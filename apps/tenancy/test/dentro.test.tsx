@@ -239,7 +239,7 @@ describe("o clique em Pergunta antes nunca solta a sessão", () => {
       t.resize(80, 30);
       return t;
     }, () => false);
-    const ciclos = new Map<string, { modos: Modo[]; i: number; status: boolean; teclas: number; recebido: string[]; semRodapeDepoisDe?: number; antesDeMostrar?: () => Promise<void> }>();
+    const ciclos = new Map<string, { modos: Modo[]; i: number; status: boolean; teclas: number; recebido: string[]; semRodapeDepoisDe?: number; rodapeVoltaEm?: number; antesDeMostrar?: () => Promise<void> }>();
     const escrever = mao.terminal.escrever.bind(mao.terminal);
     mao.terminal.escrever = async (t, dados) => {
       await escrever(t, dados);
@@ -250,11 +250,16 @@ describe("o clique em Pergunta antes nunca solta a sessão", () => {
       c.teclas += 1;
       await c.antesDeMostrar?.();
       c.i = (c.i + 1) % c.modos.length;
-      mao.ensaio.mostrar(t, c.teclas >= (c.semRodapeDepoisDe ?? Infinity) ? tela("antes", true) : tela(c.modos[c.i], c.status));
+      const calada = c.teclas >= (c.semRodapeDepoisDe ?? Infinity);
+      mao.ensaio.mostrar(t, calada ? tela("antes", true) : tela(c.modos[c.i], c.status));
+      if (calada && c.rodapeVoltaEm) {
+        c.semRodapeDepoisDe = undefined;
+        setTimeout(() => mao.ensaio.mostrar(t, tela(c.modos[c.i], c.status)), c.rodapeVoltaEm);
+      }
     };
     const abrir = async (modos: Modo[], i: number, status: boolean) => {
       const s = await bancada.abrir({ programa: "claude", pasta: REPO, nome: "Peça" });
-      const c = { modos, i, status, teclas: 0, recebido: [] as string[], semRodapeDepoisDe: undefined as number | undefined, antesDeMostrar: undefined as (() => Promise<void>) | undefined };
+      const c = { modos, i, status, teclas: 0, recebido: [] as string[], semRodapeDepoisDe: undefined as number | undefined, rodapeVoltaEm: undefined as number | undefined, antesDeMostrar: undefined as (() => Promise<void>) | undefined };
       ciclos.set(s.terminal!.id, c);
       mao.ensaio.mostrar(s.terminal!.id, tela(modos[i], status));
       const noCiclo = () => JSON.stringify(lerJeito(ultimasLinhas(telas.painel(s.terminal!.id)!))) === JSON.stringify(lerJeito(tela(modos[i], status)));
@@ -280,35 +285,69 @@ describe("o clique em Pergunta antes nunca solta a sessão", () => {
       const fim = await r;
       const parou = s.c.modos[s.c.i];
       expect(folga(parou), nome).toBeLessThanOrEqual(folga(partida));
-      // Sem ler a partida, nenhuma tecla; sem chegar, nunca diz que chegou.
+      // Sem ler a partida, ou sem ter como ler o modo que pergunta, nenhuma tecla; sem chegar, nunca diz que chegou.
       if (partida === "outro" || (partida === "antes" && status)) expect([s.c.teclas, fim], nome).toEqual([0, { trocou: false, porque: "nao-le", agora: null }]);
-      else if (s.c.modos.includes("antes")) expect([parou, fim.trocou || fim.porque], nome).toEqual(["antes", status ? "sem-marca" : true]);
+      else if (status) expect([s.c.teclas, fim], nome).toEqual([0, { trocou: false, porque: "nao-mostra", agora: partida }]);
+      else if (s.c.modos.includes("antes")) expect([parou, fim.trocou], nome).toEqual(["antes", true]);
       else expect(fim, nome).toMatchObject({ trocou: false, porque: "nao-confirmou" });
     }
   }, 30_000);
 
   it.concurrent("o rodapé que chega em pedaços não para a volta num modo solto", async () => {
     const { telas, abrir } = await bancadaComTelas();
-    const s = await abrir(["antes", "segue", "so-planeja", "nunca-pergunta", "auto"], 1, true);
+    const s = await abrir(["antes", "segue", "so-planeja", "nunca-pergunta", "auto"], 1, false);
     const termo = telas.painel(s.terminal)!;
     // Antes de cada modo novo, a linha dele some por um instante: parece o modo sem marca.
     s.c.antesDeMostrar = async () => {
       termo.write(`\u001b[2J\u001b[H${tela("antes", true).replace(/\n/g, "\r\n")}`);
       await new Promise((r) => setTimeout(r, 300));
     };
-    expect(await telas.mudarJeito(s.id, "antes")).toMatchObject({ trocou: false, porque: "sem-marca" });
+    expect(await telas.mudarJeito(s.id, "antes")).toMatchObject({ trocou: true });
     expect(s.c.modos[s.c.i]).toBe("antes");
   }, 15_000);
 
-  it.concurrent("o rodapé que para de dizer o modo já na primeira tecla: nenhuma tecla a mais, e não diz que trocou", async () => {
+  it.concurrent("o rodapé que para de dizer o modo, em qualquer tecla da volta: nenhuma tecla a mais, e não diz que trocou", async () => {
     const { telas, abrir } = await bancadaComTelas();
-    for (const modos of CICLOS.slice(0, 3)) {
-      const s = await abrir(modos, 1, false);
-      s.c.semRodapeDepoisDe = 1;
-      expect(await telas.mudarJeito(s.id, "antes")).toMatchObject({ trocou: false, porque: "sem-marca" });
-      expect([s.c.teclas, s.c.modos[s.c.i]]).toEqual([1, "so-planeja"]);
+    const rodadas = [];
+    for (const modos of CICLOS.slice(0, 3))
+      for (const calaEm of [1, 2, 3].filter((n) => n < modos.length)) {
+        const s = await abrir(modos, 1, false);
+        s.c.semRodapeDepoisDe = calaEm;
+        rodadas.push({ s, calaEm, r: telas.mudarJeito(s.id, "antes") });
+      }
+    expect(rodadas.length).toBe(8);
+    for (const { s, calaEm, r } of rodadas) {
+      expect(await r).toEqual({ trocou: false, porque: "sem-marca", agora: null });
+      expect(s.c.teclas).toBe(calaEm);
+      // Calada, ela não recebe tecla nenhuma depois.
+      telas.ler(null);
+      expect(s.c.teclas).toBe(calaEm);
     }
-  }, 15_000);
+  }, 20_000);
+
+  it.concurrent("o modo que volta a aparecer solto, depois de sumir no meio da troca, não fica", async () => {
+    const { telas, abrir } = await bancadaComTelas();
+    const s = await abrir(["antes", "segue", "so-planeja", "nunca-pergunta", "auto"], 1, false);
+    s.c.semRodapeDepoisDe = 2;
+    s.c.rodapeVoltaEm = 7_000;
+    expect(await telas.mudarJeito(s.id, "antes")).toMatchObject({ trocou: false, porque: "sem-marca" });
+    expect(s.c.modos[s.c.i]).toBe("nunca-pergunta");
+    for (let i = 0; i < 60 && s.c.modos[s.c.i] !== "antes"; i++) {
+      telas.ler(null);
+      await new Promise((x) => setTimeout(x, 200));
+    }
+    expect(lerJeito(ultimasLinhas(telas.painel(s.terminal)!))?.jeito).toBe("antes");
+  }, 30_000);
+
+  it.concurrent("quem ganha linha de status no meio do caminho: a volta para onde o modo some, e o app passa a saber", async () => {
+    const { telas, abrir } = await bancadaComTelas();
+    const s = await abrir(["antes", "segue", "so-planeja"], 0, false);
+    expect(await telas.mudarJeito(s.id, "segue")).toMatchObject({ trocou: true });
+    s.c.status = true;
+    expect(await telas.mudarJeito(s.id, "antes")).toMatchObject({ trocou: false, porque: "sem-marca" });
+    // Dali em diante ela não mostra, e o app sabe disso.
+    expect(await telas.mudarJeito(s.id, "antes")).toEqual({ trocou: false, porque: "nao-le", agora: null });
+  }, 20_000);
 
   it.concurrent("o que a pessoa digita no meio da troca espera a volta acabar, e chega inteiro", async () => {
     const { telas, abrir } = await bancadaComTelas();

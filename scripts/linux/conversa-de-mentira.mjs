@@ -6,6 +6,7 @@
 // `tamanhos.txt` cada tamanho de terminal, e `argumentos.txt` como ela abriu, uma linha por vez.
 // Com `$HOME/modos.json` ({ ciclo, partida, status }), ela abre noutro ciclo de modos e com a linha
 // de status da pessoa, que tira a dica dos atalhos do rodapé; `modo.txt` diz em que modo está.
+// Com `calaEm`, ela para de escrever o modo a partir dessa troca; com `voltaEm` (ms), volta depois.
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
 const args = process.argv.slice(2);
@@ -30,7 +31,9 @@ const RODAPES = {
 const doArquivo = existsSync(`${casa}/modos.json`) ? JSON.parse(readFileSync(`${casa}/modos.json`, "utf8")) : {};
 const CICLO = doArquivo.ciclo ?? ["antes", "segue", "so-planeja"];
 let modo = Math.max(0, CICLO.indexOf(doArquivo.partida));
-const noRodape = () => (doArquivo.status ? ["  lia, Ateliê de exemplo", ...(CICLO[modo] === "antes" ? [] : [RODAPES[CICLO[modo]]])] : [RODAPES[CICLO[modo]]]);
+let trocas = 0;
+let calada = false;
+const noRodape = () => (calada ? [] : doArquivo.status ? ["  lia, Ateliê de exemplo", ...(CICLO[modo] === "antes" ? [] : [RODAPES[CICLO[modo]]])] : [RODAPES[CICLO[modo]]]);
 const anotarModo = () => writeFileSync(`${casa}/modo.txt`, CICLO[modo]);
 anotarModo();
 let caixa = "";
@@ -131,6 +134,15 @@ process.stdin.on("data", (d) => {
     anotar("teclas.txt", "shift+tab");
     modo = (modo + 1) % CICLO.length;
     anotarModo();
+    if (++trocas === doArquivo.calaEm) {
+      calada = true;
+      if (doArquivo.voltaEm)
+        setTimeout(() => {
+          limpar();
+          calada = false;
+          rodape();
+        }, doArquivo.voltaEm);
+    }
   } else if (pergunta) {
     if (/^[13]/.test(d)) pergunta.responder(d[0] === "1");
     return;
