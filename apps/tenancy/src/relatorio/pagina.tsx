@@ -90,7 +90,7 @@ function pastasAVista(c: Conta): PastaNoPeriodo[] {
   ];
 }
 
-export function PaginaDoRelatorio(p: { leitura: LeituraDoRelatorio; contas: ContaDoClaude[]; agora: () => number; semRelogio?: boolean }) {
+export function PaginaDoRelatorio(p: { leitura: LeituraDoRelatorio; contas: ContaDoClaude[]; agora: () => number; semRelogio?: boolean; /** Dentro de O que a IA fez, que já tem o título e a rolagem. */ dentro?: boolean }) {
   const e = useSyncExternalStore(p.leitura.ouvir, p.leitura.ver);
   const [periodo, setPeriodo] = useState(() => aoAbrir(p.agora()));
   const [, passou] = useReducer((n: number) => n + 1, 0);
@@ -120,9 +120,9 @@ export function PaginaDoRelatorio(p: { leitura: LeituraDoRelatorio; contas: Cont
   const maior = conta.pastas[0]?.ms ?? 0;
 
   return (
-    <div className="pagina relatorio" data-pagina="relatorio" data-rolagem="relatorio">
+    <div className={p.dentro ? "relatorio" : "pagina relatorio"} data-pagina={p.dentro ? undefined : "relatorio"} data-rolagem={p.dentro ? undefined : "relatorio"}>
       <header className="relatorio-topo" data-regiao="relatorio-topo">
-        <h1>Relatório</h1>
+        {p.dentro ? null : <h1>Relatório</h1>}
         <div className="segmentado" role="group" aria-label="Período">
           {ALCANCES.map((a) => (
             <button key={a.id} type="button" className={periodo.alcance === a.id ? "chip ativo" : "chip"} aria-pressed={periodo.alcance === a.id} onClick={() => setPeriodo(periodoDe(agora, a.id))}>

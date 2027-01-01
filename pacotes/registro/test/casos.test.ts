@@ -73,7 +73,7 @@ function resumo(r: ReturnType<typeof podeDesfazer>) {
 
 describe("casos de prova do registro", () => {
   it("todos os casos da pasta estão aqui", () => {
-    expect(desfazerCasos.map((c) => c.id)).toEqual(idsEsperados("CP-DES-", 4));
+    expect(desfazerCasos.map((c) => c.id)).toEqual(idsEsperados("CP-DES-", 9));
     expect(registroCasos.map((c) => c.id)).toEqual(idsEsperados("CP-REG-", 4));
   });
 

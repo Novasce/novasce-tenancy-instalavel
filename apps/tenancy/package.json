@@ -20,6 +20,8 @@
     "@novasce/notas": "*",
     "@novasce/pastas": "*",
     "@novasce/quadro": "*",
+    "@novasce/registro": "*",
+    "@novasce/rotinas": "*",
     "@novasce/relatorio": "*",
     "@novasce/sessoes": "*",
     "@novasce/tenancy": "*",

@@ -151,11 +151,21 @@ export async function verCommits(bancada: Bancada, b: ForaDaMain): Promise<Sessa
 }
 
 /** Os repos que já tiveram worktree do app e os das sessões abertas; as branches de sessão com commit e sem aba. */
-export async function listarForaDaMain(bancada: Bancada): Promise<ForaDaMain[]> {
+export async function listarForaDaMain(bancada: Bancada, tambem: string[] = []): Promise<ForaDaMain[]> {
   const mao = bancada.mao;
   const repos = new Set<string>();
   for (const s of bancada.sessoes()) if (s.worktree) repos.add(s.worktree.repo);
   for (const s of bancada.abertas()) if (!s.worktree && (await temGit(mao, s.pasta))) repos.add(s.pasta.replace(/\/+$/, ""));
+  // As outras pastas entram pela principal do repositório, e só se ele ainda não está na lista.
+  const donos = new Set<string>();
+  if (tambem.length) for (const r of repos) donos.add(await repositorioDe(mao, r));
+  for (const p of tambem) {
+    if (!(await temGit(mao, p))) continue;
+    const dono = await repositorioDe(mao, p);
+    if (donos.has(dono)) continue;
+    donos.add(dono);
+    repos.add(dono.endsWith("/.git") ? dono.slice(0, -5) : p);
+  }
   // O nome da branch se repete entre repositórios (`sessao-1-<dia>`): a aberta só esconde a do dela.
   const abertas = new Map<string, string[]>();
   for (const { worktree: w } of bancada.abertas()) {

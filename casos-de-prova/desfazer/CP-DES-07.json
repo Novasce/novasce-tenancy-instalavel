@@ -1,0 +1,27 @@
+{
+  "id": "CP-DES-07",
+  "contrato": "desfazer",
+  "familia": "instalavel",
+  "regra": "Quem só mudou de nome volta inteiro ou não volta: mexido no nome novo, fica",
+  "relogio": "2026-12-31T09:00:00-03:00",
+  "fuso": "America/Maceio",
+  "entrada": {
+    "mudancas": [
+      ":100644 100644 aaaa aaaa R100\tde.md\tpara.md",
+      ":100644 100644 aaaa aaaa R100\tde-2.md\tpara-2.md"
+    ],
+    "noDisco": {
+      "para.md": "aaaa",
+      "para-2.md": "cccc"
+    }
+  },
+  "esperado": {
+    "situacoes": [
+      "como-a-ia-deixou",
+      "mudou-depois"
+    ],
+    "acao": "desfazer",
+    "frase": "1 arquivo volta ao que era; 1 mudou depois e fica."
+  },
+  "mac": "fora"
+}

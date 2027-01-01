@@ -93,7 +93,8 @@ describe("a janela nova", () => {
   it("leva a todas as páginas: a que já mudou abre inteira na cara nova, e a outra, com o desenho de hoje", async () => {
     await cena();
     const paginas = { Quadro: "quadro", Notas: "notas", Mensagens: "mensagens", Agentes: "agentes", "Para continuar": "para-continuar", Envios: "envios", "Trabalho fora da main": "fora-da-main", Relatório: "relatorio", Ajustes: "ajustes", "Lia Pereira": "conta" };
-    const mudaram = ["notas", "mensagens", "para-continuar", "envios"];
+    // O que falta juntar e as horas são abas de O que a IA fez, já na cara nova.
+    const mudaram = ["notas", "mensagens", "para-continuar", "envios", "fora-da-main", "relatorio"];
     for (const [nome, id] of Object.entries(paginas)) {
       await m!.clicar(nome);
       expect(q("[data-pagina]")?.getAttribute("data-pagina")).toBe(id);
@@ -117,7 +118,7 @@ describe("a janela nova", () => {
   it("não promete o que ainda não existe, e o nome do app é o de hoje", async () => {
     await cena();
     expect(q(".cn-marca")?.textContent).toBe("Tenancy");
-    for (const t of ["Cérebros", "Habilidades", "em breve", "O que a IA fez"]) expect(m!.textos()).not.toContain(t);
+    for (const t of ["Cérebros", "Habilidades", "em breve"]) expect(m!.textos()).not.toContain(t);
   });
 });
 

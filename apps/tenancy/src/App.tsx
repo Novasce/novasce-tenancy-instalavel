@@ -15,6 +15,9 @@ import { useMensagens } from "./mensagens/usar";
 import { PaginaDasNotas } from "./notas/pagina";
 import { NaoGravou } from "@novasce/notas";
 import { CONFERIR_A_NOTA_MS, Notas } from "./notas/estado";
+import { OQueAIaFez } from "./feitos/pagina";
+import { OLHAR_AS_ROTINAS_MS, Rotinas, rotinasNaMemoria, type GuardaDasRotinas } from "./rotinas/estado";
+import { PaginaDasRotinas } from "./rotinas/pagina";
 import { ATUALIZAR_FORA_DA_MAIN_MS, TelaForaDaMain } from "./bancada/fora-da-main";
 import { listarForaDaMain, type ForaDaMain } from "./bancada/guardas";
 import { FaixaDeSair, FaixaDoNaoGravou, FaixaDosOrfaos, perguntaDeSair, Recado } from "./bancada/pe";
@@ -50,7 +53,9 @@ import type { MaoDoHost } from "./mao/tipos";
 
 const CONFERIR_A_CONTA_MS = 60_000;
 /** As páginas que já têm a cara nova; as outras abrem no cartão novo com o desenho de hoje. */
-const NA_CARA_NOVA: Pagina[] = ["agora", "mensagens", "notas", "para-continuar", "envios"];
+const NA_CARA_NOVA: Pagina[] = ["agora", "mensagens", "notas", "para-continuar", "envios", "fora-da-main", "relatorio", "o-que-a-ia-fez", "rotinas"];
+/** O que só existe na cara nova; com ela desligada, estas páginas voltam ao Agora. */
+const SO_NA_CARA_NOVA: Pagina[] = ["o-que-a-ia-fez", "rotinas"];
 
 function escuroAgora(tema: Escolhas["tema"]): boolean {
   if (tema === "escuro") return true;
@@ -69,6 +74,8 @@ export function App(p: {
   semRelogio?: boolean;
   online?: () => boolean;
   abrirJanelaDosAgentes?: (url: string) => Promise<void>;
+  /** Onde a lista das rotinas mora; sem ela, só na memória. */
+  guardaDasRotinas?: GuardaDasRotinas;
 }) {
   const bancada = useMemo(() => p.bancada ?? new Bancada(p.mao), [p.bancada, p.mao]);
   const grupos = useMemo(() => new Grupos(bancada), [bancada]);
@@ -83,6 +90,7 @@ export function App(p: {
   const abertos = useMemo(() => new CartoesAbertos((...a) => conta.pedir(...a), () => bancada.agora(), () => void quadro.reler()), [conta, bancada, quadro]);
   const mensagens = useMensagens(conta, bancada);
   const relatorio = useMemo(() => new LeituraDoRelatorio(p.mao.registros, () => bancada.agora()), [p.mao, bancada]);
+  const rotinas = useMemo(() => new Rotinas(bancada, p.guardaDasRotinas ?? rotinasNaMemoria()), [bancada]);
   const [noQuadro, setNoQuadro] = useState<LugarNoQuadro>({ aba: "cartoes", cartao: null });
   const [passada, setPassada] = useState<Passada | null>(null);
   const [vencidaDepois, setVencidaDepois] = useState(false);
@@ -225,7 +233,11 @@ export function App(p: {
     return () => window.removeEventListener("focus", grupos.ler);
   }, [grupos, escolhas.modoAvancado]);
 
-  const atualizarForaDaMain = async () => setForaDaMain(await listarForaDaMain(bancada));
+  // Na cara nova, o que falta juntar olha as mesmas pastas de O que a IA fez.
+  const lerForaDaMain = async () => listarForaDaMain(bancada, nova ? [p.mao.arquivos.brain(), ...(await p.mao.arquivos.repos().catch(() => []))] : []);
+  const lerAgora = useRef(lerForaDaMain);
+  lerAgora.current = lerForaDaMain;
+  const atualizarForaDaMain = async () => setForaDaMain(await lerAgora.current());
 
   // Ao abrir: as sessões do banco voltam (só o shell sobe), os órfãos de uma
   // abertura anterior são achados e o Trabalho fora da main é lido.
@@ -237,7 +249,7 @@ export function App(p: {
       const achados = acharOrfaos(tabela, prot, { marca: MARCA, pacoteDoApp: "com.novasce.Tenancy" });
       if (vivo) setOrfaos(achados);
       await bancada.restaurar();
-      if (vivo) setForaDaMain(await listarForaDaMain(bancada));
+      if (vivo) await atualizarForaDaMain();
     })();
     return () => {
       vivo = false;
@@ -358,8 +370,23 @@ export function App(p: {
     };
   }, [telas, pagina, ativa, p.semRelogio]);
 
+  // As rotinas ligadas, com o app aberto. Sem a cara nova ou o modo avançado, ninguém olha a hora.
+  const comRotinas = nova && escolhas.modoAvancado;
+  useEffect(() => {
+    if (!comRotinas) return;
+    const olhar = () => saindo.current || rotinas.olhar((...a) => telas.entregar(...a));
+    window.addEventListener("tenancy:rotinas", olhar);
+    const relogio = p.semRelogio ? null : setInterval(olhar, OLHAR_AS_ROTINAS_MS);
+    return () => {
+      window.removeEventListener("tenancy:rotinas", olhar);
+      if (relogio) clearInterval(relogio);
+    };
+  }, [comRotinas, rotinas, telas, p.semRelogio]);
+
   const mudar = (e: Escolhas) => {
     if (e.caraNova && !nova) void prepararLetras();
+    // Cada cara olha as suas pastas: a lista se refaz depois da troca.
+    if (e.caraNova !== nova) setTimeout(() => void atualizarForaDaMain());
     p.preferencias.gravar(e);
     setEscolhas(e);
   };
@@ -371,7 +398,7 @@ export function App(p: {
   };
 
   useEffect(() => {
-    if (pagina === "fora-da-main") void atualizarForaDaMain();
+    if (pagina === "fora-da-main" || pagina === "o-que-a-ia-fez") void atualizarForaDaMain();
   }, [pagina]);
 
   useEffect(() => {
@@ -387,7 +414,7 @@ export function App(p: {
   }, [escolhas.modoAvancado]);
 
   const sessoesVisiveis = escolhas.modoAvancado;
-  const atual: Pagina = !sessoesVisiveis && !["agora", "quadro", "mensagens", "agentes", "notas", "ajustes", "novidades", "conta"].includes(pagina) ? "agora" : pagina;
+  const atual: Pagina = !nova && SO_NA_CARA_NOVA.includes(pagina) ? "agora" : !sessoesVisiveis && !["agora", "quadro", "mensagens", "agentes", "notas", "ajustes", "novidades", "conta"].includes(pagina) ? "agora" : pagina;
 
   const daLateral = {
     pagina: atual,
@@ -461,6 +488,10 @@ export function App(p: {
           <ParaContinuar bancada={bancada} aberta={irPara} entregar={(...a) => telas.entregar(...a)} semRelogio={p.semRelogio} nova={nova} />
         ) : atual === "envios" ? (
           <Envios bancada={bancada} prazo={escolhas.diasParaCobrar} mudarPrazo={(diasParaCobrar) => mudar({ ...escolhas, diasParaCobrar })} semRelogio={p.semRelogio} />
+        ) : nova && (atual === "o-que-a-ia-fez" || atual === "fora-da-main" || atual === "relatorio") ? (
+          <OQueAIaFez aba={atual} ir={setPagina} bancada={bancada} foraDaMain={foraDaMain} atualizarForaDaMain={atualizarForaDaMain} relatorio={relatorio} contas={escolhas.contasDoClaude} irParaSessao={irPara} semRelogio={p.semRelogio} />
+        ) : atual === "rotinas" ? (
+          <PaginaDasRotinas rotinas={rotinas} bancada={bancada} entregar={(...a) => telas.entregar(...a)} irParaSessao={irPara} />
         ) : atual === "fora-da-main" ? (
           <TelaForaDaMain bancada={bancada} lista={foraDaMain} atualizar={atualizarForaDaMain} />
         ) : atual === "relatorio" ? (

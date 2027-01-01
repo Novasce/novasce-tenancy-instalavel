@@ -1,0 +1,32 @@
+{
+  "id": "CP-DES-08",
+  "contrato": "desfazer",
+  "familia": "instalavel",
+  "regra": "Atalho, submódulo, permissão trocada e arquivo que nasceria sem a permissão de executar não voltam por aqui",
+  "relogio": "2026-12-31T09:00:00-03:00",
+  "fuso": "America/Maceio",
+  "entrada": {
+    "mudancas": [
+      ":120000 120000 aaaa bbbb M\tatalho",
+      ":160000 160000 aaaa bbbb M\toutro-repositorio",
+      ":100644 100755 aaaa aaaa M\trodar.sh",
+      ":100755 000000 aaaa 0000 D\tvelho.sh"
+    ],
+    "noDisco": {
+      "atalho": "bbbb",
+      "outro-repositorio": "bbbb",
+      "rodar.sh": "aaaa"
+    }
+  },
+  "esperado": {
+    "situacoes": [
+      "nao-volta-por-aqui",
+      "nao-volta-por-aqui",
+      "nao-volta-por-aqui",
+      "nao-volta-por-aqui"
+    ],
+    "acao": null,
+    "frase": "Fica como está: 4 arquivos não voltam por aqui."
+  },
+  "mac": "fora"
+}

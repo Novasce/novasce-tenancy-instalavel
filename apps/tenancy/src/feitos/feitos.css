@@ -1,0 +1,348 @@
+/* O que a IA fez e as Rotinas, na cara nova. O alto, as abas, o fio e a barra têm altura fixa;
+   o que cresce é a lista, no fim. Os valores vêm do cara/molde.css. */
+.cn-pg {
+  height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 26px 24px 72px;
+  scrollbar-gutter: stable;
+}
+
+.cn-pg :is(ul, p, h2) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cn-pg-topo h1 {
+  display: grid;
+  grid-template-rows: 39px 39px;
+  height: 78px;
+  margin: 0;
+  font: 400 var(--cn-titulo) var(--cn-letra);
+  letter-spacing: -0.035em;
+}
+
+.cn-pg-abas,
+.cn-pg-filtros {
+  display: flex;
+  gap: 6px;
+}
+
+.cn-pg-abas {
+  height: 32px;
+  margin-top: 14px;
+}
+
+.cn-pg :is(.cn-pg-abas, .cn-pg-filtros, .cn-rt-exemplos, .cn-rt-dias, .segmentado) .chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  height: var(--cn-botao);
+  padding: 0 13px;
+  border: 0;
+  border-radius: 16px;
+  color: var(--cn-chumbo);
+  font: 400 var(--cn-apoio) var(--cn-letra);
+  white-space: nowrap;
+}
+
+.cn-pg .chip:hover:not(:disabled) {
+  background: var(--cn-passa);
+}
+
+.cn-pg .chip.ativo {
+  background: var(--cn-verde-claro);
+  color: var(--cn-verde);
+}
+
+/* O número tem o lugar dele mesmo vazio. */
+.cn-pg-numero {
+  width: 18px;
+  text-align: right;
+}
+
+.cn-pg-fio {
+  height: 18px;
+  margin-top: 8px;
+}
+
+.cn-pg-fio .cn-frequencia {
+  position: static;
+  width: 100%;
+}
+
+.cn-pg-barra {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  height: 32px;
+  margin-top: 8px;
+}
+
+.cn-pg .campo {
+  height: 32px;
+  padding: 0 12px;
+  border-color: var(--cn-fio);
+  background: var(--cn-branco);
+  font: 400 var(--cn-apoio) var(--cn-letra);
+}
+
+.cn-pg .campo::placeholder {
+  color: var(--cn-fraco);
+  opacity: 1;
+}
+
+.cn-pg :is(.cn-pg-nota, .cn-pg-pe, .cn-pg-fraco, .cn-pg-apoio, .cn-pg-dia) {
+  font: 400 var(--cn-apoio) var(--cn-letra);
+  color: var(--cn-fraco);
+}
+
+.cn-pg-nota {
+  height: 20px;
+  margin-top: 6px !important;
+}
+
+.cn-pg-apoio {
+  color: var(--cn-chumbo) !important;
+}
+
+.cn-pg-corpo {
+  min-height: 320px;
+}
+
+.cn-pg-corpo .estado-da-tela {
+  height: 320px;
+}
+
+.cn-pg .estado-marca {
+  animation: none !important;
+}
+
+.cn-pg-dia {
+  height: 38px;
+  border-bottom: 1px solid var(--cn-fio);
+  line-height: 38px !important;
+}
+
+.cn-pg-lista {
+  border-top: 1px solid var(--cn-fio);
+}
+
+.cn-pg-linha {
+  display: grid;
+  align-items: center;
+  gap: 0 14px;
+  height: var(--cn-linha);
+  border-bottom: 1px solid var(--cn-fio);
+}
+
+.cn-pg-textos {
+  display: grid;
+  grid-template-rows: 23px 20px;
+  min-width: 0;
+}
+
+.cn-ft-linha {
+  grid-template-columns: 52px minmax(0, 1fr) 150px 92px;
+}
+
+.cn-ft-linha > button {
+  width: 92px;
+  padding: 0;
+}
+
+.cn-jt-linha {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+/* Os três botões têm a largura do texto maior: pedir a confirmação não os move. */
+.cn-jt-botoes {
+  display: grid;
+  grid-template-columns: 140px 158px 136px;
+  gap: 6px;
+}
+
+.cn-pg-mais {
+  margin-top: 14px;
+}
+
+.cn-pg-pe {
+  max-width: 760px;
+  padding-top: 18px !important;
+}
+
+/* As horas são a página do Relatório, com o alto e as cores daqui. */
+.cn-pg .relatorio {
+  height: auto;
+  overflow: visible;
+  padding: 8px 0 0;
+}
+
+.cn-pg .relatorio > * {
+  max-width: none;
+}
+
+.cn-pg .relatorio :is(h2, .numero, .explica) {
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.cn-pg .relatorio .relatorio-topo {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.cn-pg .relatorio .relatorio-valor {
+  font-weight: 400;
+}
+
+/* As rotinas. */
+.cn-rt-nova {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  height: 40px;
+  margin-top: 14px;
+}
+
+.cn-rt-nova .campo {
+  height: 40px;
+  font-size: 15px;
+}
+
+.cn-rt-nova button {
+  align-self: center;
+}
+
+.cn-rt-exemplos {
+  display: flex;
+  gap: 6px;
+  height: 32px;
+  margin-top: 8px;
+  overflow: hidden;
+}
+
+.cn-pg .cn-rt-exemplos .chip {
+  padding: 0 10px;
+  color: var(--cn-fraco);
+}
+
+.cn-rt-linha {
+  grid-template-columns: 112px minmax(0, 1fr) auto;
+  height: 86px;
+}
+
+.cn-rt-linha .cn-pg-textos {
+  grid-template-rows: 23px 20px 20px;
+}
+
+.cn-rt-linha .cn-rt-quando {
+  grid-template-rows: 23px 20px;
+}
+
+.cn-rt-botoes {
+  display: grid;
+  grid-template-columns: 122px 74px 98px;
+  align-items: center;
+  gap: 8px;
+}
+
+.cn-rt-botoes .interruptor {
+  justify-self: end;
+  gap: 8px;
+  font: 400 var(--cn-apoio) var(--cn-letra);
+  color: var(--cn-chumbo);
+}
+
+.cn-rt-botoes .interruptor > span:last-child {
+  width: 56px;
+  text-align: left;
+}
+
+.cn-pg .cn-rt-folha {
+  width: 600px;
+  margin: 0;
+  max-height: calc(100vh - 48px);
+  overflow: auto;
+  align-self: center;
+  gap: 14px;
+}
+
+.cn-pg .cn-rt-folha h1 {
+  font: 400 22px/30px var(--cn-letra);
+  letter-spacing: -0.03em;
+}
+
+.cn-rt-folha label,
+.cn-rt-folha fieldset {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: var(--cn-chumbo);
+  font: 400 var(--cn-apoio) var(--cn-letra);
+}
+
+.cn-rt-folha legend {
+  padding: 0 0 6px;
+}
+
+.cn-rt-folha textarea.campo {
+  height: 96px;
+  padding: 8px 12px;
+  resize: none;
+}
+
+.cn-rt-dias {
+  display: flex;
+  gap: 4px;
+}
+
+.cn-pg .cn-rt-dias .chip {
+  flex: 1;
+  justify-content: center;
+  padding: 0;
+  box-shadow: inset 0 0 0 1px var(--cn-fio);
+}
+
+.cn-rt-dois {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr);
+  gap: 14px;
+}
+
+.cn-rt-falta {
+  height: 20px;
+}
+
+.cn-rt-pe {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+  gap: 8px;
+}
+
+.cn-rt-pe > :nth-child(4) {
+  grid-column: 4;
+}
+
+@media (max-width: 1100px) {
+  /* O terceiro exemplo não cabe inteiro. */
+  .cn-rt-exemplos > :nth-child(3) {
+    display: none !important;
+  }
+
+  .cn-ft-linha {
+    grid-template-columns: 52px minmax(0, 1fr) 110px 92px;
+  }
+
+  .cn-pg-barra {
+    gap: 8px;
+  }
+
+  .cn-pg .cn-pg-filtros .chip {
+    padding: 0 9px;
+  }
+}
