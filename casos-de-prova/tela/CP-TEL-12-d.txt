@@ -1,0 +1,8 @@
+> Resuma as notas de hoje
+
+● Pronto: três notas resumidas.
+
+────────────────────────────────────────────────
+❯ 
+────────────────────────────────────────────────
+  ⏵⏵ bypass permissions on (shift+tab to cycle)

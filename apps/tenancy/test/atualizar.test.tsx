@@ -181,6 +181,23 @@ describe("as Novidades", () => {
 Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
 Range.prototype.getBoundingClientRect = () => new DOMRect();
 
+const DENTRO_DA_SESSAO = [
+  "dentro da sessão: a CLI abriu",
+  "dentro da sessão: pergunta antes",
+  "dentro da sessão: só planeja",
+  "dentro da sessão: segue sozinha",
+  "dentro da sessão: foco: Pergunta antes",
+  "dentro da sessão: foco: Ver só as falas",
+  "dentro da sessão: foco: Desta sessão",
+  "dentro da sessão: só as falas",
+  "dentro da sessão: um pedido chega nas falas",
+  "dentro da sessão: o pedido sai",
+  "dentro da sessão: voltar ao terminal",
+  "dentro da sessão: a folha Desta sessão",
+  "dentro da sessão: o número chega",
+  "dentro da sessão: fechar a folha",
+];
+
 describe("autoteste de geometria (E9)", () => {
   it("o roteiro cobre todas as telas e estados da 0.1, as quatro medidas e os dois temas", () => {
     const r = roteiroDoAutoteste();
@@ -217,7 +234,7 @@ describe("autoteste de geometria (E9)", () => {
     const daFatia = soNaNova.filter((n) => n.startsWith("feitos e rotinas: "));
     expect(daFatia).toHaveLength(24);
     for (const n of ["o registro chega", "desfazer", "refazer", "juntar pede o segundo clique", "o rascunho nasce", "ligar", "a folha abre"]) expect(daFatia).toContain(`feitos e rotinas: ${n}`);
-    expect(soNaNova.filter((n) => !daFatia.includes(n))).toEqual(["agora: uma sessão termina", "agora: a lista inteira", "agora: uma sessão trabalha", "agora: uma sessão volta a perguntar", "mensagens: a aba Envios", "mensagens: de volta às Conversas"]);
+    expect(soNaNova.filter((n) => !daFatia.includes(n))).toEqual([...DENTRO_DA_SESSAO, "agora: uma sessão termina", "agora: a lista inteira", "agora: uma sessão trabalha", "agora: uma sessão volta a perguntar", "mensagens: a aba Envios", "mensagens: de volta às Conversas"]);
     expect(passos(saida).filter((n) => !passos(nova).includes(n))).toEqual([]);
   }, 30_000);
 });

@@ -1,6 +1,6 @@
 # A cara nova
 
-O desenho novo da janela, do Agora, das Notas, das Mensagens, dos Envios e do Para continuar, atrás do interruptor **Cara nova** (Ajustes, Aparência). Nasce desligado, fica guardado neste computador (`caraNova`, nas escolhas da pessoa) e vale na hora, sem fechar sessão.
+O desenho novo da janela, do Agora, da sessão da frente, das Notas, das Mensagens, dos Envios, do Para continuar, de O que a IA fez e das Rotinas, atrás do interruptor **Cara nova** (Ajustes, Aparência). Nasce desligado, fica guardado neste computador (`caraNova`, nas escolhas da pessoa) e vale na hora, sem fechar sessão.
 
 ![O Agora com a cara nova](cara-nova/agora.png)
 
@@ -11,6 +11,7 @@ O desenho novo da janela, do Agora, das Notas, das Mensagens, dos Envios e do Pa
 | Letras, cores, medidas e movimentos | `apps/tenancy/src/cara/molde.css`, e só lá. Nenhum outro arquivo escreve cor ou letra solta |
 | A janela e o menu | `cara/janela.css` e `cara/Menu.tsx` |
 | O Agora | `agora/nova.tsx` (a forma), `agora/frase.ts` (as duas frases do alto) e `cara/agora.css` |
+| Dentro da sessão | `bancada/dentro.tsx` (a cabeça, só as falas e a folha) e `cara/sessao.css`, com o porquê em [dentro-da-sessao.md](dentro-da-sessao.md) |
 | O que as duas caras do Agora dividem | `agora/partes.ts`; as leituras e os botões continuam em `agora/pagina.tsx`. Responder com um toque é `agora/respostas.tsx` ([docs/agora.md](agora.md)) |
 | O alto das páginas de lista, as abas e as folhas | `cara/Pagina.tsx` e `cara/pagina.css` |
 | As Notas | `notas/cara.css`; a página é a mesma nas duas caras (`notas/pagina.tsx`, com `nova`) |
@@ -49,4 +50,6 @@ O desenho novo da janela, do Agora, das Notas, das Mensagens, dos Envios e do Pa
 
 `apps/tenancy/test/na-cara-nova/` corre outra vez, com a cara nova ligada, as provas inteiras das Notas, das Mensagens, da fila e do Para continuar. No app de verdade, `CARA=nova` faz o mesmo no `notas-app.mjs`, no `rascunho-app.mjs` e no `mensagens-app.mjs`.
 
-O autoteste de geometria corre o roteiro inteiro duas vezes, uma em cada cara, e o `autoteste-conferir.mjs` cobra as duas. No app de verdade, no Linux: `scripts/linux/cara-app.mjs` liga e desliga com uma sessão aberta, confere os processos, envia e desfaz pela aba dos Envios e reabre o app.
+O autoteste de geometria corre o roteiro inteiro duas vezes, uma em cada cara, e o `autoteste-conferir.mjs` cobra as duas. No app de verdade, no Linux: `scripts/linux/cara-app.mjs` liga e desliga com uma sessão aberta, confere os processos, envia e desfaz pela aba dos Envios e reabre o app; `scripts/linux/dentro-app.mjs` lê a mesma sessão nas duas vistas e nas duas caras, e cobra que o jeito só mude no clique.
+
+Camada que entra por cima (a folha, as falas) não leva `data-regiao`: o medidor conta a região que some como deslocamento. Quem leva é o que fica na tela e poderia ser empurrado.

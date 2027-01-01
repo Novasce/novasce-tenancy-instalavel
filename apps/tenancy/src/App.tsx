@@ -53,7 +53,7 @@ import type { MaoDoHost } from "./mao/tipos";
 
 const CONFERIR_A_CONTA_MS = 60_000;
 /** As páginas que já têm a cara nova; as outras abrem no cartão novo com o desenho de hoje. */
-const NA_CARA_NOVA: Pagina[] = ["agora", "mensagens", "notas", "para-continuar", "envios", "fora-da-main", "relatorio", "o-que-a-ia-fez", "rotinas"];
+const NA_CARA_NOVA: Pagina[] = ["agora", "bancada", "mensagens", "notas", "para-continuar", "envios", "fora-da-main", "relatorio", "o-que-a-ia-fez", "rotinas"];
 /** O que só existe na cara nova; com ela desligada, estas páginas voltam ao Agora. */
 const SO_NA_CARA_NOVA: Pagina[] = ["o-que-a-ia-fez", "rotinas"];
 
@@ -120,6 +120,7 @@ export function App(p: {
   const nova = escolhas.caraNova;
   const escuro = !nova && escuroAgora(escolhas.tema);
   bancada.escuro = escuro;
+  bancada.anotar = nova;
   bancada.comTema = escolhas.temaDasFerramentas === "ligado";
   const telas = useMemo(() => new Telas(bancada, p.criarTerminal ?? criarTerminalXterm, () => bancada.escuro), [bancada, p.criarTerminal]);
   const [, redesenhar] = useReducer((n: number) => n + 1, 0);
@@ -523,7 +524,7 @@ export function App(p: {
         ) : atual === "relatorio" ? (
           <PaginaDoRelatorio leitura={relatorio} contas={escolhas.contasDoClaude} agora={() => bancada.agora()} semRelogio={p.semRelogio} />
         ) : atual === "bancada" ? (
-          <TelaDaSessao bancada={bancada} telas={telas} ativa={(ativa && bancada.sessao(ativa) ? ativa : bancada.sessoes()[0]?.id) ?? null} ir={irPara} escuro={escuro} />
+          <TelaDaSessao bancada={bancada} telas={telas} ativa={(ativa && bancada.sessao(ativa) ? ativa : bancada.sessoes()[0]?.id) ?? null} ir={irPara} escuro={escuro} nova={nova} irParaPagina={setPagina} />
         ) : (
           <div className="pagina" data-pagina={atual}>
             <EstadoDaTela estado="vazio" titulo="Nada aqui" texto="Escolha um item na lateral." />

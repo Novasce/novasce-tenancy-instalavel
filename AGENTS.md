@@ -59,7 +59,7 @@ A tela fala um protocolo só (`crates/maos-comum/src/protocolo.rs`, `apps/tenanc
 - **O Relatório** (`pacotes/relatorio`): [docs/relatorio.md](docs/relatorio.md), com cada campo que se lê dos registros das CLIs. Nunca o texto de uma conversa, e nada se grava.
 - **Para continuar e Envios:** [docs/pastas.md](docs/pastas.md), com cada escrita na fila e como se desfaz. O app não manda mensagem a ninguém; linha do `ORDEM.txt` só sai por igualdade de texto, nunca pelo número.
 - **As Notas** (`pacotes/notas`, `pacotes/editor`, `apps/tenancy/src/notas/`): [docs/notas.md](docs/notas.md), com cada escrita e como volta. Só o `Caderno` grava nota. O que ainda não foi ao disco tem cópia na pasta de dados do app, para o texto voltar se ele cair. O texto de uma nota é de qualquer origem: entra na tela só por `textContent`, e o clique num link só avisa o app.
-- **A cara nova:** [docs/cara-nova.md](docs/cara-nova.md). Desligada de fábrica; mexeu numa página dela, confira nas duas caras. Nela, [O que a IA fez e as Rotinas](docs/o-que-a-ia-fez.md).
+- **A cara nova:** [docs/cara-nova.md](docs/cara-nova.md), [a sessão](docs/dentro-da-sessao.md) e [O que a IA fez e as Rotinas](docs/o-que-a-ia-fez.md). Nasce desligada; confira nas duas.
 - **A atualização e as Novidades:** [docs/atualizacao.md](docs/atualizacao.md). O app nunca instala sozinho, diz o que fecha antes de fechar, não desce de versão e recusa pacote sem origem conferida. Permissão nova no manifesto do Flatpak impede quem já tem o app de atualizar por ele.
 - **Duas contas no mesmo cofre** (`novasce`): `tenancy-pessoa` é o login do Novasce OS, que o app só lê; `tenancy-sessao` é a chave da conta do app, a única que os pedidos `cofre-*` alcançam. Uma nunca grava por cima da outra.
 

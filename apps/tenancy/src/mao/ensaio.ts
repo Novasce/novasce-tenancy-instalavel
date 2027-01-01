@@ -49,6 +49,10 @@ export interface PastaDeTrabalho {
   mergeEmCurso: boolean;
   rastreadosMudados: number;
   soltos: number;
+  /** Os arquivos que o git ainda não conhece, pelo nome. */
+  novos?: string[];
+  /** Os que entraram num commit depois de a sessão abrir. */
+  gravados?: string[];
 }
 
 export interface RepoDeEnsaio extends PastaDeTrabalho {
@@ -649,6 +653,7 @@ export function gitDeEnsaio(repos: Record<string, RepoDeEnsaio>, pasta: string, 
   if (a === "symbolic-ref --quiet --short HEAD") return aqui.head ? ok(aqui.head + "\n") : falha("", 1);
   if (args[0] === "rev-parse" && args[1] === "--verify" && args[2] === "--quiet") {
     const ref = args[3];
+    if (ref === "HEAD") return ok("1".repeat(40) + "\n");
     if (ref === "MERGE_HEAD") return aqui.mergeEmCurso ? ok("0".repeat(40) + "\n") : falha("", 1);
     const nome = ref.replace(/^refs\/heads\//, "");
     return repo.branches[nome] || nome === repo.principal ? ok("1".repeat(40) + "\n") : falha("", 1);
@@ -666,6 +671,8 @@ export function gitDeEnsaio(repos: Record<string, RepoDeEnsaio>, pasta: string, 
     ];
     return ok(linhas.map((l) => l + "\n").join(""));
   }
+  if (a === "ls-files --others --exclude-standard -z") return ok((aqui.novos ?? []).map((n) => n + "\0").join(""));
+  if (a === `diff --name-only --diff-filter=A --relative -z ${"1".repeat(40)}`) return ok((aqui.gravados ?? []).map((n) => n + "\0").join(""));
   if (a === "rev-parse --short HEAD") return ok("abc1234\n");
   if (args[0] === "push" && args[1] === "-u" && args[2] === "origin") {
     if (!repo.remoto || !/github\.com/.test(repo.remoto)) return falha("fatal: could not read from remote repository", 128);
