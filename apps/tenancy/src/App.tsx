@@ -8,6 +8,7 @@ import { Bancada, type SessaoDaBancada } from "./bancada/bancada";
 import { voltarAsQueCairam } from "./bancada/caiu";
 import { cerebroDaPasta, escolhaDe } from "./bancada/cerebros";
 import { FolhaNova } from "./bancada/folha-nova";
+import { entregarOPedido } from "./bancada/quem-responde";
 import { Grupos } from "./bancada/grupos";
 import { Envios } from "./pastas/Envios";
 import { ParaContinuar } from "./pastas/ParaContinuar";
@@ -131,6 +132,8 @@ export function App(p: {
   const mensagens = useMensagens(conta, bancada);
   const relatorio = useMemo(() => new LeituraDoRelatorio(p.mao.registros, () => bancada.agora()), [p.mao, bancada]);
   const rotinas = useMemo(() => new Rotinas(bancada, p.guardaDasRotinas ?? rotinasNaMemoria()), [bancada]);
+  /** O pedido da Nova sessão, só na memória: sair da página não o perde, e ele volta se a IA não o receber. */
+  const [pedido, setPedido] = useState("");
   const [noQuadro, setNoQuadro] = useState<LugarNoQuadro>({ aba: "cartoes", cartao: null });
   const [passada, setPassada] = useState<Passada | null>(null);
   const [vencidaDepois, setVencidaDepois] = useState(false);
@@ -589,7 +592,28 @@ export function App(p: {
         ) : atual === "agentes" ? (
           <PaginaDosAgentes estado={agentes} trazer={() => void abrirJanela("")} tentar={() => void entrarNosAgentes()} />
         ) : atual === "nova-sessao" ? (
-          <FolhaNova bancada={bancada} grupos={grupos} escuro={escuro} contas={escolhas.contasDoClaude} aberta={irPara} cancelar={() => setPagina(ativa ? "bancada" : "agora")} />
+          <FolhaNova
+            bancada={bancada}
+            grupos={grupos}
+            escuro={escuro}
+            contas={escolhas.contasDoClaude}
+            aberta={irPara}
+            cancelar={() => setPagina(ativa ? "bancada" : "agora")}
+            escolhe={
+              nova && escolhas.iaEscolhe
+                ? {
+                    pedido,
+                    mudarPedido: setPedido,
+                    sempreNoForte: escolhas.sempreNoForte,
+                    leitura: relatorio,
+                    entregar: (s, texto) => {
+                      setPedido("");
+                      return entregarOPedido(bancada, telas, s, texto, () => setPedido((outro) => (outro.trim() ? `${texto}\n\n${outro}` : texto)));
+                    },
+                  }
+                : undefined
+            }
+          />
         ) : atual === "para-continuar" ? (
           <ParaContinuar bancada={bancada} aberta={irPara} entregar={(...a) => telas.entregar(...a)} semRelogio={p.semRelogio} nova={nova} />
         ) : atual === "envios" ? (

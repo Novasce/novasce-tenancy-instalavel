@@ -138,7 +138,10 @@
     "CP-MSG-05",
     "CP-MSG-06",
     "CP-MSG-07",
-    "CP-MSG-08"
+    "CP-MSG-08",
+    "CP-ESC-01",
+    "CP-ESC-02",
+    "CP-ESC-03"
   ],
   "arquivados": [
     "CP-DIA-01",

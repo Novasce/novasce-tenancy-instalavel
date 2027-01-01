@@ -18,6 +18,7 @@ O desenho novo da janela, do Agora, da sessão da frente, das Notas, das Mensage
 | As Mensagens, com as Conversas e os Envios em abas | `mensagens/nova.tsx`, que junta `Conversas` (`mensagens/pagina.tsx`) e `ListaDosEnvios` (`pastas/Envios.tsx`); `mensagens/cara.css` |
 | O Para continuar e a lista dos Envios | `pastas/cara.css`; as páginas são as mesmas nas duas caras |
 | Os Ajustes em cinco abas e o ? de cada tela | `casca/Ajustes.tsx`, `cara/Ajuda.tsx` e `cara/ajustes.css`, com a tabela em [ajustes.md](ajustes.md) |
+| A IA escolhe quem responde | `bancada/quem-responde.tsx` e `cara/escolha.css`, com a regra em [quem-responde.md](quem-responde.md) |
 | A frequência | `cara/Frequencia.tsx` |
 | As escolhas por cérebro, nos Ajustes | `casca/PorCerebro.tsx`; a regra em [por-cerebro.md](por-cerebro.md) |
 | As letras livres e as licenças | `apps/tenancy/public/letras/` (Inter Tight e Instrument Serif, OFL) |

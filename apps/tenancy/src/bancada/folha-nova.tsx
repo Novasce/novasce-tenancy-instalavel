@@ -7,6 +7,7 @@ import type { Grupos } from "./grupos";
 import { useMudancas } from "../casca/usar";
 import { ehMotor, ESFORCOS, modeloVale, NOME_DA_IA, opcoesDoModelo, type EscolhaDoModelo } from "./modelo";
 import type { Esforco } from "@novasce/pastas";
+import { QuemResponde, type Escolhedor } from "./quem-responde";
 
 type Onde = "brain" | "recentes" | "outra";
 const ABAS: { id: Onde; rotulo: string }[] = [
@@ -48,7 +49,7 @@ export function comandoPorTras(o: { pasta: string; home: string; shell: string; 
 /** Os nomes que o Claude Code entende em qualquer versão; os outros a pessoa escreve. */
 const MODELOS_DO_CLAUDE = ["opus", "sonnet", "haiku"];
 
-export function FolhaNova(p: { bancada: Bancada; grupos: Grupos; escuro: boolean; contas?: ContaDoClaude[]; aberta: (id: string) => void; cancelar: () => void }) {
+export function FolhaNova(p: { bancada: Bancada; grupos: Grupos; escuro: boolean; contas?: ContaDoClaude[]; aberta: (id: string) => void; cancelar: () => void; escolhe?: Escolhedor }) {
   const mao = p.bancada.mao;
   const home = mao.arquivos.home();
   const brain = mao.arquivos.brain();
@@ -60,6 +61,10 @@ export function FolhaNova(p: { bancada: Bancada; grupos: Grupos; escuro: boolean
   const [modelo, setModelo] = useState("");
   const [esforco, setEsforco] = useState<Esforco | "">("");
   const [conta, setConta] = useState("");
+  /** O que está na folha foi a pessoa que pôs: a sugestão diz isso e não muda nada. */
+  const [fixou, setFixou] = useState(false);
+  /** O modelo que veio de Usar a sugestão: sai junto quando a pessoa troca de IA. */
+  const [modeloSugerido, setModeloSugerido] = useState("");
   const [opcoes, setOpcoes] = useState<string[]>([]);
   const [nome, setNome] = useState("");
   /** O grupo que a pessoa escolheu; null enquanto ela não escolhe, e vale o que a pasta sugere. */
@@ -108,6 +113,15 @@ export function FolhaNova(p: { bancada: Bancada; grupos: Grupos; escuro: boolean
       vivo = false;
     };
   }, [mao, ia, escolha?.modelo, escolha?.esforco]);
+  const pelaPessoa = () => setFixou(true);
+  const escolherIa = (nova: Programa) => {
+    pelaPessoa();
+    if (nova !== ia && modeloSugerido && modelo === modeloSugerido) setModelo("");
+    setIa(nova);
+  };
+  /** O pedido escrito na folha só vai para uma IA: num shell, cada linha dele viraria um comando. */
+  const pedidoEscrito = p.escolhe?.pedido.trim() ?? "";
+  const semQuemResponda = !!pedidoEscrito && !ehAgente;
   const ausente = ehAgente && clis[ia] === "não instalado";
   const iasAbertas = p.bancada.abertas().filter((s) => s.terminal && ehMotor(s.programa)).length;
   const aviso = ausente
@@ -116,8 +130,10 @@ export function FolhaNova(p: { bancada: Bancada; grupos: Grupos; escuro: boolean
       ? modeloRuim
         ? "O modelo é um nome só, como o que a CLI mostra, sem espaço."
         : avisoDeMemoria(iasAbertas)
-      : null;
-  const podeAbrir = !abrindo && !ausente && !modeloRuim && !(ia === "comando" && !comando.trim());
+      : semQuemResponda
+        ? "O pedido vai para uma IA: use a sugestão ou escolha quem responde."
+        : null;
+  const podeAbrir = !abrindo && !ausente && !modeloRuim && !semQuemResponda && !(ia === "comando" && !comando.trim());
 
   const pedido = { programa: ia, nome, comando: ia === "comando" ? comando : undefined, escuro: p.escuro, conta: contaDaSessao, escolha, grupo: grupo || undefined };
   // Quem não subiu já virou recado na Bancada; a folha volta a abrir.
@@ -129,6 +145,7 @@ export function FolhaNova(p: { bancada: Bancada; grupos: Grupos; escuro: boolean
       if (pergunta) return setWorktree(pergunta);
       const s = await p.bancada.abrir({ ...pedido, pasta: onde });
       p.aberta(s.id);
+      if (pedidoEscrito) void p.escolhe?.entregar(s, pedidoEscrito);
     } catch {
       // o recado já está no pé
     } finally {
@@ -144,6 +161,7 @@ export function FolhaNova(p: { bancada: Bancada; grupos: Grupos; escuro: boolean
       if ("erro" in s) return setWorktree({ ...worktree, texto: `${s.erro} Nada abriu. Abrir na mesma pasta?` });
       setWorktree(null);
       p.aberta(s.id);
+      if (pedidoEscrito) void p.escolhe?.entregar(s, pedidoEscrito);
     } catch {
       // o recado já está no pé
     } finally {
@@ -159,7 +177,7 @@ export function FolhaNova(p: { bancada: Bancada; grupos: Grupos; escuro: boolean
       data-pagina="nova-sessao"
       onKeyDown={(e) => {
         if (e.key === "Escape") p.cancelar();
-        if (e.key === "Enter" && (e.target as HTMLElement).tagName !== "BUTTON") void abrir();
+        if (e.key === "Enter" && !["BUTTON", "TEXTAREA"].includes((e.target as HTMLElement).tagName)) void abrir();
       }}
     >
       <div className="folha">
@@ -210,10 +228,29 @@ export function FolhaNova(p: { bancada: Bancada; grupos: Grupos; escuro: boolean
           <span className="rotulo-de-campo">vai abrir em</span> <span className="mono acento">{nomeDaPasta(onde, home)}</span>
         </p>
 
+        {p.escolhe ? (
+          <QuemResponde
+            {...p.escolhe}
+            clis={clis}
+            conta={conta}
+            contas={contas}
+            agora={p.bancada.agora()}
+            atual={{ ia, modelo: modelo.trim(), esforco }}
+            fixou={fixou}
+            usar={(s) => {
+              setIa(s.quem);
+              setModelo(s.modelo ?? "");
+              setModeloSugerido(s.modelo ?? "");
+              setEsforco(s.esforco);
+              setFixou(false);
+            }}
+          />
+        ) : null}
+
         <span className="rotulo-de-campo">2. qual ia</span>
         <div className="segmentado" role="radiogroup" aria-label="Qual IA">
           {IAS.map((x) => (
-            <button key={x.id} type="button" role="radio" aria-checked={ia === x.id} className={ia === x.id ? "seg ativo" : "seg"} onClick={() => setIa(x.id)}>
+            <button key={x.id} type="button" role="radio" aria-checked={ia === x.id} className={ia === x.id ? "seg ativo" : "seg"} onClick={() => escolherIa(x.id)}>
               {x.rotulo}
             </button>
           ))}
@@ -223,9 +260,27 @@ export function FolhaNova(p: { bancada: Bancada; grupos: Grupos; escuro: boolean
             <input className="campo mono" aria-label="comando" placeholder="npm run dev" value={comando} onChange={(e) => setComando(e.target.value)} />
           ) : ehAgente ? (
             <div className="escolhas-da-ia">
-              <input className="campo" aria-label="modelo" list="modelos-da-ia" placeholder="modelo: o padrão" value={modelo} onChange={(e) => setModelo(e.target.value)} />
+              <input
+                className="campo"
+                aria-label="modelo"
+                list="modelos-da-ia"
+                placeholder="modelo: o padrão"
+                value={modelo}
+                onChange={(e) => {
+                  pelaPessoa();
+                  setModelo(e.target.value);
+                }}
+              />
               <datalist id="modelos-da-ia">{ia === "claude" ? MODELOS_DO_CLAUDE.map((m) => <option key={m} value={m} />) : null}</datalist>
-              <select className="campo" aria-label="esforço" value={esforco} onChange={(e) => setEsforco(e.target.value as Esforco | "")}>
+              <select
+                className="campo"
+                aria-label="esforço"
+                value={esforco}
+                onChange={(e) => {
+                  pelaPessoa();
+                  setEsforco(e.target.value as Esforco | "");
+                }}
+              >
                 <option value="">esforço: o padrão</option>
                 {ESFORCOS.map((e) => (
                   <option key={e} value={e}>

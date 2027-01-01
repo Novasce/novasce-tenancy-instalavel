@@ -10,6 +10,7 @@ import { SecaoDosGrupos } from "./Grupos";
 import { SecaoPorCerebro } from "./PorCerebro";
 import { SecaoDoTema } from "./TemaDasFerramentas";
 import { useBancada } from "./usar";
+import { SecaoDeQuemResponde } from "../bancada/quem-responde";
 
 const TEMAS: { id: Tema; rotulo: string }[] = [
   { id: "claro", rotulo: "Claro" },
@@ -230,6 +231,7 @@ export function Ajustes(p: {
     ),
     "sua-ia": avancado ? (
       <>
+        <SecaoDeQuemResponde escolhas={p.escolhas} mudar={p.mudar} />
         {p.regras}
         <SecaoPorCerebro escolhas={p.escolhas} mudar={p.mudar} mao={p.bancada.mao} />
       </>

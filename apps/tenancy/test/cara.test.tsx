@@ -438,7 +438,7 @@ describe("o molde", () => {
   });
   it("nenhuma folha da cara nova alcança a de hoje: todo seletor diz de qual cara é", () => {
     const folhas = import.meta.glob("../src/cara/*.css", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
-    expect(Object.keys(folhas).sort()).toEqual(["agora", "ajustes", "janela", "molde", "pagina", "sessao"].map((x) => `../src/cara/${x}.css`));
+    expect(Object.keys(folhas).sort()).toEqual(["agora", "ajustes", "escolha", "janela", "molde", "pagina", "sessao"].map((x) => `../src/cara/${x}.css`));
     const soltos = Object.entries(folhas).flatMap(([nome, texto]) => {
       const limpo = texto.replace(/\/\*[\s\S]*?\*\//g, "");
       expect([nome, limpo.length > 500]).toEqual([nome, true]);

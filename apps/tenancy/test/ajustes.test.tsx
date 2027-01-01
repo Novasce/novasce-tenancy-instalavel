@@ -57,10 +57,13 @@ const campo = (rotulo: string) => () => (aVista(`[aria-label="${rotulo}"]`)[0] a
 const texto = (s: string) => () => aVista(s)[0]?.textContent ?? null;
 
 /** Cada linha da tabela: o caminho antigo, o novo, e o que se lê quando se chega. */
-const LINHAS: { ajuste: RegExp; antes: string[]; agora: string[]; ler: () => string | null; vale: string | RegExp }[] = [
+const LINHAS: { ajuste: RegExp; antes: string[]; agora: string[]; ler: () => string | null; vale: string | RegExp; soNaNova?: true }[] = [
   { ajuste: /^Modo avançado/, antes: ["Ajustes"], agora: ["Ajustes"], ler: interruptor("Modo avançado"), vale: "true" },
   { ajuste: /^Grupos de sessões/, antes: ["Ajustes"], agora: ["Ajustes"], ler: campo("nome do grupo"), vale: "Oficina" },
   { ajuste: /^O que faz sem perguntar/, antes: ["Ajustes"], agora: ["Ajustes", "A sua IA"], ler: texto(".linha-de-regra code"), vale: "Bash(npm test)" },
+  { ajuste: /^Quem responde/, antes: [], agora: ["Ajustes", "A sua IA"], ler: interruptor("A IA escolhe quem responde"), vale: "false", soNaNova: true },
+  { ajuste: /^A sessão ajudante/, antes: [], agora: ["Ajustes", "A sua IA"], ler: texto("[data-regiao=ajudante-0] .explica"), vale: "No seu espaço, ela sempre pergunta.", soNaNova: true },
+  { ajuste: /^A sessão que caiu/, antes: [], agora: ["Ajustes", "A sua IA"], ler: campo("A sessão que caiu: Pessoal"), vale: "espera", soNaNova: true },
   { ajuste: /^Tema: claro/, antes: ["Ajustes"], agora: ["Ajustes", "Geral"], ler: texto("[aria-label=Tema] [aria-pressed=true]"), vale: "Sistema" },
   { ajuste: /^Cara nova/, antes: ["Ajustes"], agora: ["Ajustes", "Geral"], ler: interruptor("Cara nova"), vale: /true|false/ },
   { ajuste: /^Tema da Novasce no Claude/, antes: ["Ajustes"], agora: ["Ajustes", "Geral"], ler: interruptor("Tema da Novasce no Claude e no ChatGPT"), vale: "true" },
@@ -81,7 +84,7 @@ describe("a tabela de-para", () => {
 
   for (const caraNova of [false, true])
     it(`${caraNova ? "cara nova" : "cara de hoje"}: cada ajuste se alcança em até dois cliques, com o valor da pessoa`, async () => {
-      for (const l of LINHAS) {
+      for (const l of LINHAS.filter((x) => caraNova || !x.soNaNova)) {
         await cena({ caraNova });
         const caminho = caraNova ? l.agora : l.antes;
         expect(caminho.length).toBeLessThanOrEqual(2);
@@ -104,8 +107,8 @@ describe("a tabela de-para", () => {
     const [antes, partes] = [controles(), secoes()];
     expect(antes.length).toBeGreaterThan(20);
     await clicarAVista("Cara nova");
-    expect(controles()).toEqual([...antes, "Abrir a página da Conta", "A sessão que caiu: Pessoal"].sort());
-    expect(secoes()).toEqual([...partes, "Sua conta", "A sessão ajudante", "A sessão que caiu"].sort());
+    expect(controles()).toEqual([...antes, "Abrir a página da Conta", "A sessão que caiu: Pessoal", "A IA escolhe quem responde", "Contratos", "Dinheiro", "Mensagem para cliente", "O que vai ao ar"].sort());
+    expect(secoes()).toEqual([...partes, "Sua conta", "A sessão ajudante", "A sessão que caiu", "Quem responde"].sort());
   });
 
   it("trocar de cara e andar pelas abas não muda escolha nenhuma, nem grava arquivo", async () => {

@@ -178,6 +178,46 @@ async function rodarNumaCara(o: OpcoesDeUmaCara): Promise<MedidaDeUmaCara> {
     }
   }
 
+  // A folha com a sugestão de quem responde: o texto muda, as caixas não.
+  if (o.cara === "nova") {
+    const apertar = (nome: string) => () => {
+      const b = botao(app.raiz, nome);
+      if (!b) throw new Error(`falta o botão ${nome}`);
+      flushSync(() => b.click());
+    };
+    apertar("Ajustes")();
+    abrirAba(app.raiz, "sua-ia");
+    await esperar();
+    const naAba = () => app.raiz.querySelector("[data-aba=sua-ia]")!;
+    await medir(naAba, "quem responde: ligar", apertar("A IA escolhe quem responde"));
+    await medir(naAba, "quem responde: marcar um assunto", apertar("Mensagem para cliente"));
+    apertar("Nova sessão")();
+    await esperar();
+    const sugestao = () => app.raiz.querySelector("[data-regiao=sugestao-quem]")?.textContent ?? "";
+    const escrever = (texto: string, diz: string) => async () => {
+      const campo = app.raiz.querySelector<HTMLTextAreaElement>("textarea[aria-label=pedido]")!;
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(campo, texto);
+      flushSync(() => void campo.dispatchEvent(new Event("input", { bubbles: true })));
+      // As CLIs e os registros de ensaio respondem em promessas.
+      for (let i = 0; i < 100 && !sugestao().includes(diz); i++) await new Promise((f) => setTimeout(f, 10));
+      if (!sugestao().includes(diz)) throw new Error(`a sugestão não chegou a: ${diz}`);
+    };
+    await medir(conteudo, "quem responde: um pedido pequeno", escrever("Troca a cor do botão", "mais leve"));
+    await medir(conteudo, "quem responde: um pedido longo", escrever("Conta a história da oficina. ".repeat(60), "mais forte"));
+    await medir(conteudo, "quem responde: um assunto marcado", escrever("Troca o nome no contrato", "Você marcou Contratos"));
+    await medir(conteudo, "quem responde: usar a sugestão", apertar("Usar a sugestão"));
+    await medir(conteudo, "quem responde: a pessoa troca", apertar("ChatGPT"));
+    // Na janela estreita o botão está abaixo da dobra: o foco rolaria a página até ele, como em qualquer campo.
+    botao(app.raiz, "Usar a sugestão")?.scrollIntoView?.({ block: "nearest" });
+    await esperar();
+    await medir(conteudo, "quem responde: foco no botão", () => botao(app.raiz, "Usar a sugestão")?.focus());
+    await medir(conteudo, "quem responde: sem pedido", escrever("", "Escreva o pedido"));
+    apertar("Ajustes")();
+    abrirAba(app.raiz, "sua-ia");
+    apertar("A IA escolhe quem responde")();
+    await esperar();
+  }
+
   // A folha: trocar de IA troca os campos na mesma área reservada.
   flushSync(() => botao(app.raiz, "Nova sessão")?.click());
   await esperar();
