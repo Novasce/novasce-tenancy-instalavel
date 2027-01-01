@@ -1,6 +1,6 @@
 # Por cérebro: a ajudante e a sessão que caiu
 
-Duas escolhas da pessoa para cada cérebro, só com a cara nova ligada (Ajustes): se a sessão ajudante pergunta antes de abrir, e se a sessão que caiu volta sozinha. As duas nascem no lado mais conservador: pergunta, e espera.
+Duas escolhas da pessoa para cada cérebro, só com a cara nova ligada (Ajustes, aba A sua IA): se a sessão ajudante pergunta antes de abrir, e se a sessão que caiu volta sozinha. As duas nascem no lado mais conservador: pergunta, e espera.
 
 ![As duas escolhas nos Ajustes](por-cerebro/ajustes.png)
 
@@ -11,7 +11,7 @@ Duas escolhas da pessoa para cada cérebro, só com a cara nova ligada (Ajustes)
 | A regra: de que cérebro é uma pasta, e o que vale nele | `apps/tenancy/src/bancada/cerebros.ts`, e só lá |
 | A volta da sessão que caiu | `bancada/caiu.ts`, chamada pelo `App.tsx` depois de `restaurar` |
 | Quem estava aberta na hora da queda | A marca `aberta` na linha do banco das sessões (`linhaNoDisco`, em `bancada/banco.ts`) |
-| A tela | `casca/PorCerebro.tsx`, nos Ajustes |
+| A tela | `casca/PorCerebro.tsx`, na aba A sua IA dos [Ajustes](ajustes.md) |
 | A escolha guardada | `porCerebro`, nas escolhas da pessoa neste computador, pela pasta de cada cérebro |
 
 - **Sem escolha, o lado conservador.** Cérebro novo, pasta fora de todos, valor torto no disco, mão que não responde: pergunta, e espera. Só o que saiu do conservador fica gravado. Cérebro que muda de pasta volta a perguntar.

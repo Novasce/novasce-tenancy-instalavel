@@ -94,14 +94,15 @@ describe("a janela nova", () => {
     await cena();
     const paginas = { Quadro: "quadro", Notas: "notas", Mensagens: "mensagens", Agentes: "agentes", "Para continuar": "para-continuar", Envios: "envios", "Trabalho fora da main": "fora-da-main", Relatório: "relatorio", Ajustes: "ajustes", "Lia Pereira": "conta" };
     // O que falta juntar e as horas são abas de O que a IA fez, já na cara nova.
-    const mudaram = ["notas", "mensagens", "para-continuar", "envios", "fora-da-main", "relatorio"];
+    const mudaram = ["notas", "mensagens", "para-continuar", "envios", "fora-da-main", "relatorio", "ajustes"];
     for (const [nome, id] of Object.entries(paginas)) {
       await m!.clicar(nome);
       expect(q("[data-pagina]")?.getAttribute("data-pagina")).toBe(id);
       const mudou = mudaram.includes(id);
       // Inteira ou nada: a classe está na raiz da página, e uma vez só.
       expect([id, q("main")!.className, q("main > .cara") !== null, todos("main .cara").length, todos(".cn-menu [aria-current]").length]).toEqual([id, mudou ? "conteudo clara" : "conteudo", mudou, Number(mudou), 1]);
-      expect(todos("main canvas").length).toBe(Number(mudou));
+      // Os Ajustes não têm frequência: nada neles trabalha.
+      expect(todos("main canvas").length).toBe(Number(mudou && id !== "ajustes"));
     }
     await m!.clicar("Agora");
     expect(q("main")!.className).toBe("conteudo clara");
@@ -117,7 +118,7 @@ describe("a janela nova", () => {
     }
     const nova = ["conteudo clara", true];
     const deHoje = ["conteudo", false];
-    expect(visto).toEqual({ agora: nova, bancada: nova, notas: nova, mensagens: nova, "para-continuar": nova, envios: nova, "fora-da-main": nova, relatorio: nova, "o-que-a-ia-fez": nova, rotinas: nova, quadro: deHoje, agentes: deHoje, ajustes: deHoje });
+    expect(visto).toEqual({ agora: nova, bancada: nova, notas: nova, mensagens: nova, "para-continuar": nova, envios: nova, "fora-da-main": nova, relatorio: nova, "o-que-a-ia-fez": nova, rotinas: nova, quadro: deHoje, agentes: deHoje, ajustes: nova });
   });
 
   it("sem o modo avançado, nem o menu nem o Agora falam de sessão", async () => {
@@ -437,7 +438,7 @@ describe("o molde", () => {
   });
   it("nenhuma folha da cara nova alcança a de hoje: todo seletor diz de qual cara é", () => {
     const folhas = import.meta.glob("../src/cara/*.css", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
-    expect(Object.keys(folhas).sort()).toEqual(["agora", "janela", "molde", "pagina", "sessao"].map((x) => `../src/cara/${x}.css`));
+    expect(Object.keys(folhas).sort()).toEqual(["agora", "ajustes", "janela", "molde", "pagina", "sessao"].map((x) => `../src/cara/${x}.css`));
     const soltos = Object.entries(folhas).flatMap(([nome, texto]) => {
       const limpo = texto.replace(/\/\*[\s\S]*?\*\//g, "");
       expect([nome, limpo.length > 500]).toEqual([nome, true]);

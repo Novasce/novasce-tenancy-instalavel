@@ -135,6 +135,7 @@ try {
   await clicar("Ajustes");
   passa("com a cara de hoje, os Ajustes não têm a parte nova", !(await ha("[data-regiao$=por-cerebro]")));
   await clicar("Cara nova");
+  await clicar("A sua IA");
   await ate("a parte por cérebro", () => ha("[data-regiao=caiu-por-cerebro]"));
   passa("cada cérebro nasce perguntando e esperando", (await valor("A ajudante: Ateliê")) === "pergunta" && (await valor("A ajudante: Loja")) === "pergunta" && (await valor("A sessão que caiu: Ateliê")) === "espera" && (await valor("A sessão que caiu: Pessoal")) === "espera");
   passa("no Pessoal a ajudante não tem o que desligar", (await valor("A ajudante: Pessoal")) === null && (await textos()).includes("No seu espaço, ela sempre pergunta."));
@@ -144,6 +145,7 @@ try {
 
   passa("com a cara nova e sem escolha, as duas que caíram esperam o clique", (await reabriu()).length === 0);
   await clicar("Ajustes");
+  await clicar("A sua IA");
   await escolher("A sessão que caiu: Ateliê", "continua");
   await js(`document.querySelector("[data-regiao=ajudante-por-cerebro]").scrollIntoView();`);
   await espera(300);
