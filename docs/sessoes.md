@@ -33,3 +33,20 @@ Uma pasta por conta, dada à CLI pelo `CLAUDE_CONFIG_DIR`. Quem prepara é a mã
 - Com sessão aberta, desligar espera: o arquivo só sai depois dela.
 - Com qualquer `-c`, o Codex sobe sem o servidor compartilhado e avisa. A tela diz isso antes.
 - Só no Linux. No Windows não há `/bin/sh` para conferir, e a CLI do npm (`.cmd`) não recebe aspas. O Gemini segue as cores do terminal.
+
+## A pasta da Nova sessão
+
+Na cara nova, a pasta em que a sessão vai abrir fica à vista, com o nome grande e o caminho embaixo, e as outras viram botões: um toque troca. Na cara de hoje a folha é a de sempre.
+
+| Uma pasta | Três | Muitas |
+|---|---|---|
+| ![Uma pasta](sessoes/pasta-uma.png) | ![Três pastas](sessoes/pasta-tres.png) | ![Muitas pastas](sessoes/pasta-muitas.png) |
+
+- **O que vem escolhido não mudou: é o brain.** A última usada é o primeiro botão, e nunca se escolhe sozinha.
+- **Até seis botões,** nesta ordem: a última usada, o brain, os dois espaços usados há menos tempo e as outras, das mais recentes às nunca usadas.
+- **Pasta que não existe mais não vira botão,** nem a que a mão não conseguiu conferir. Ela continua nas recentes, como antes.
+- **Duas com o mesmo nome** mostram o caminho a partir de onde se separam, que fica no começo da linha.
+- **Outra pasta** abre, no lugar dos botões, o que já havia: o filtro com a lista, as recentes e o caminho escrito.
+- **Trocar o desenho** é trocar `bancada/campo-da-pasta.tsx` e o pedaço dele em `cara/escolha.css`: quem guarda a escolha e abre a sessão é a folha.
+
+A prova no app de verdade é o `scripts/linux/pasta-app.mjs`; a ordem e os nomes, no `test/pasta.test.tsx`.

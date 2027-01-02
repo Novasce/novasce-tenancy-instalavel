@@ -602,6 +602,7 @@ export function App(p: {
             bancada={bancada}
             grupos={grupos}
             escuro={escuro}
+            nova={nova}
             contas={escolhas.contasDoClaude}
             aberta={irPara}
             cancelar={() => setPagina(ativa ? "bancada" : "agora")}

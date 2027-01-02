@@ -96,6 +96,8 @@ async function fecharPelaJanela() {
 async function novaNo(pasta) {
   await clicar("Nova sessão");
   await clicar("outra pasta");
+  // Com a cara nova, o caminho fica numa aba de dentro.
+  await js(`[...document.querySelectorAll(".campo-da-pasta [role=tab]")].find((b) => b.textContent === "escrever o caminho")?.click();`);
   await ate("o campo da pasta", () => js(`const c = document.querySelector('input[aria-label="pasta"]'); if (!c) return false; Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(c, arguments[0]); c.dispatchEvent(new Event("input", { bubbles: true })); return true;`, pasta));
   await clicar("Claude");
   await clicar("Abrir");

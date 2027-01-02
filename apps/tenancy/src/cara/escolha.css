@@ -73,3 +73,94 @@
     height: 214px;
   }
 }
+
+/* O campo da pasta (`bancada/campo-da-pasta.tsx`). Ocupa a mesma altura do de hoje, com uma ou
+   com muitas pastas e com a lista aberta: o resto da folha não anda. */
+.janela[data-cara="nova"] .campo-da-pasta {
+  display: grid;
+  grid-template: 62px 171px 30px / minmax(0, 1fr);
+  gap: 8px;
+}
+
+.janela[data-cara="nova"] .pasta-escolhida {
+  display: grid;
+  align-content: center;
+  padding: 0 14px;
+  border-radius: var(--nv-raio-cartao);
+  background: var(--nv-suave);
+  box-shadow: inset 0 0 0 1px var(--nv-acento);
+}
+
+.janela[data-cara="nova"] .campo-da-pasta :is(strong, span, small) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.janela[data-cara="nova"] .pasta-escolhida strong {
+  font-size: 18px;
+  line-height: 26px;
+}
+
+.janela[data-cara="nova"] .pasta-escolhida span {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--nv-tinta-2);
+}
+
+.janela[data-cara="nova"] .pastas {
+  display: grid;
+  grid-template-rows: 30px minmax(0, 1fr);
+  gap: 8px;
+}
+
+.janela[data-cara="nova"] .pastas .lugares {
+  grid-template-rows: auto minmax(0, 1fr);
+  height: auto;
+  min-height: 0;
+}
+
+.janela[data-cara="nova"] .pastas .lugar {
+  height: 28px;
+  font-size: 13px;
+}
+
+.janela[data-cara="nova"] .pastas-em-botoes {
+  display: grid;
+  grid-row: 1 / -1;
+  grid-template: repeat(3, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.janela[data-cara="nova"] .pastas-em-botoes > .explica {
+  grid-column: 1 / -1;
+}
+
+.janela[data-cara="nova"] .pastas-em-botoes button {
+  display: grid;
+  align-content: center;
+  padding: 0 12px;
+  border-color: var(--nv-linha-2);
+  text-align: left;
+}
+
+.janela[data-cara="nova"] .pastas-em-botoes button span {
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.janela[data-cara="nova"] .pastas-em-botoes button small {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--nv-cinza);
+}
+
+.janela[data-cara="nova"] .pastas-em-botoes button:hover {
+  background: var(--nv-fundo);
+}
+
+.janela[data-cara="nova"] .pastas-em-botoes button[aria-pressed="true"] {
+  border-color: var(--nv-acento);
+  background: var(--nv-suave);
+  color: var(--nv-acento-forte);
+}

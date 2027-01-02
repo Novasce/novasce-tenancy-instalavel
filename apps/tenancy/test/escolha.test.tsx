@@ -72,15 +72,23 @@ describe("nasce desligada", () => {
   });
 
   it("sem o interruptor ou sem a cara nova, a folha é a de antes e nenhum registro é lido", async () => {
-    const paginas: string[] = [];
+    const inteiras: string[] = [];
+    const semAPasta: string[] = [];
     for (const e of [{ caraNova: false }, { caraNova: false, iaEscolhe: true }, { caraNova: true }]) {
       const { leituras } = await cena(e);
       expect([caixa(), q(".quem-responde"), leituras]).toEqual([null, null, []]);
-      paginas.push(q("[data-pagina=nova-sessao]")!.outerHTML);
+      const pagina = q("[data-pagina=nova-sessao]")!.cloneNode(true) as HTMLElement;
+      inteiras.push(pagina.outerHTML);
+      // O campo da pasta é outro na cara nova (`pasta.test.tsx`); do "2. qual ia" em diante, e antes do "1. onde", nada muda.
+      const partes = [...pagina.querySelector(".folha")!.children];
+      const rotulo = (n: string) => partes.findIndex((x) => x.textContent!.startsWith(n));
+      for (const x of partes.slice(rotulo("1. onde"), rotulo("2. qual ia"))) x.remove();
+      expect(pagina.querySelectorAll(".folha > *").length).toBeGreaterThan(8);
+      semAPasta.push(pagina.outerHTML);
       m!.desmontar();
       m = null;
     }
-    expect(new Set(paginas).size).toBe(1);
+    expect([new Set(inteiras.slice(0, 2)).size, new Set(semAPasta).size]).toEqual([1, 1]);
   });
 
   it("nenhuma regra de estilo escapa da cara nova", () => {
