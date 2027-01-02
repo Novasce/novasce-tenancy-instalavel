@@ -5,16 +5,19 @@
 // Em $HOME: `conversa.txt` tem cada linha que ela escreveu, `teclas.txt` cada troca de modo,
 // `tamanhos.txt` cada tamanho de terminal, e `argumentos.txt` como ela abriu, uma linha por vez.
 // Com `$HOME/modos.json` ({ ciclo, partida, status }), ela abre noutro ciclo de modos e com a linha
-// de status da pessoa, que tira a dica dos atalhos do rodapé; `modo.txt` diz em que modo está.
+// de status da pessoa (true ou o texto dela), que tira a dica dos atalhos do rodapé; `modo.txt` diz
+// em que modo está. Com `versao`, responde essa no --version; a partir da 2.1.203 a CLI de verdade
+// escreve a marca também no modo que pergunta, e é `diz` que liga isso aqui.
 // Com `calaEm`, ela para de escrever o modo a partir dessa troca; com `voltaEm` (ms), volta depois.
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
 const args = process.argv.slice(2);
+const casa = process.env.HOME;
+const doArquivo = existsSync(`${casa}/modos.json`) ? JSON.parse(readFileSync(`${casa}/modos.json`, "utf8")) : {};
 if (args[0] === "--version" || args[0] === "--help") {
-  console.log(args[0] === "--version" ? "9.9.9" : "--model --effort --continue --permission-mode");
+  console.log(args[0] === "--version" ? (doArquivo.versao ?? "9.9.9") : "--model --effort --continue --permission-mode");
   process.exit();
 }
-const casa = process.env.HOME;
 const brain = `${casa}/Brain`;
 const anotar = (arquivo, texto) => appendFileSync(`${casa}/${arquivo}`, `${texto}\n`);
 const tamanho = () => anotar("tamanhos.txt", `${process.stdout.columns}x${process.stdout.rows}`);
@@ -22,18 +25,19 @@ anotar("argumentos.txt", args.join(" ") || "(nada)");
 tamanho();
 
 const RODAPES = {
-  antes: "  ? for shortcuts",
+  antes: doArquivo.diz ? "  ⏸ manual mode on" : doArquivo.status ? null : "  ? for shortcuts",
   segue: "  ⏵⏵ accept edits on (shift+tab to cycle)",
   "so-planeja": "  ⏸ plan mode on (shift+tab to cycle)",
   "nunca-pergunta": "  ⏵⏵ bypass permissions on (shift+tab to cycle)",
   auto: "  ⏵⏵ auto mode on (shift+tab to cycle)",
 };
-const doArquivo = existsSync(`${casa}/modos.json`) ? JSON.parse(readFileSync(`${casa}/modos.json`, "utf8")) : {};
+const DELA = doArquivo.status === true ? "lia, Ateliê de exemplo" : doArquivo.status;
 const CICLO = doArquivo.ciclo ?? ["antes", "segue", "so-planeja"];
 let modo = Math.max(0, CICLO.indexOf(doArquivo.partida));
 let trocas = 0;
 let calada = false;
-const noRodape = () => (calada ? [] : doArquivo.status ? ["  lia, Ateliê de exemplo", ...(CICLO[modo] === "antes" ? [] : [RODAPES[CICLO[modo]]])] : [RODAPES[CICLO[modo]]]);
+// Calada, ela não escreve o modo; a linha de status é da pessoa, e continua.
+const noRodape = () => [DELA && `  ${DELA}`, calada ? null : RODAPES[CICLO[modo]]].filter(Boolean);
 const anotarModo = () => writeFileSync(`${casa}/modo.txt`, CICLO[modo]);
 anotarModo();
 let caixa = "";
@@ -146,6 +150,9 @@ process.stdin.on("data", (d) => {
   } else if (pergunta) {
     if (/^[13]/.test(d)) pergunta.responder(d[0] === "1");
     return;
+  } else if (d.startsWith("\u001b[200~")) {
+    // A colagem marcada entra na caixa inteira, com as quebras, e não envia.
+    caixa += d.slice(6).split("\u001b[201~")[0].replace(/\r/g, " ");
   } else if (/[\r\n]$/.test(d)) {
     const pedido = (caixa + d.slice(0, -1)).trim();
     caixa = "";
