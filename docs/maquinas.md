@@ -38,7 +38,7 @@ Depois de fechar, a sessão continua na lista. O terminal reabre sozinho, e é o
 
 Só duas leituras, `GET /os/me/maquinas` e `GET /os/me/esperam-voce`, em `pacotes/agora/src/maquinas.ts`, com a página aberta e no ritmo do Agora: ao abrir, ao voltar à janela (folga de 60 s) ou à rede, e a cada 5 minutos. Este computador não manda nada: nem nome, nem lista, nem cadastro. A prova é `scripts/linux/maquinas-app.mjs`, com um servidor de mentira que anota tudo o que chega.
 
-- A base é a lista das máquinas da pessoa. A sede, que a segunda rota também traz a quem tem o acesso de máquinas, só entra se a máquina for dela.
+- A base é a lista das máquinas da pessoa. A segunda rota pode trazer, por acesso, máquina que não é dela: essa não entra.
 - Cada rota tem o seu estado. "Nenhuma" só sai com uma lista recente na mão; sem ela, a linha diz o que houve.
 - "Agora" vale até 3 minutos, pela hora do Tenancy (`lidoEm`), e só enquanto a última leitura respondeu. Depois, a hora. A lista de sessões tem a hora dela, que não é a do sinal de vida.
 - Um item fora do formato derruba a leitura inteira para erro, em vez de sumir calado.
