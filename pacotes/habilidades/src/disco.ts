@@ -48,6 +48,9 @@ function montar(pasta: string, texto: string | null, outros: number, sistema: Si
   return { pasta, caminho: caminhoDe(pasta), texto, lida, outros, naoUsa, naoInstala };
 }
 
+/** Uma habilidade que ainda não está em disco, com o nome e o texto que a pessoa deixou. */
+export const habilidadeCom = (pasta: string, texto: string, sistema: Sistema): Habilidade => montar(pasta, texto, 0, sistema, null);
+
 async function lerUma(arquivos: Arquivos, raiz: string, pasta: string, sistema: Sistema): Promise<Habilidade | null> {
   const onde = `${raiz}/${PASTA_DAS_HABILIDADES}/${pasta}`;
   let outros = 0;

@@ -13,7 +13,7 @@ export async function medirOsCerebros(montar: (b: Bancada) => Promise<Montado>, 
   const em = (raiz: string, nome: string) => `${raiz}/.agents/skills/${nome}/SKILL.md`;
   const mao = maoDeEnsaio({
     espacos: [atelie, loja],
-    arquivos: { [`${loja}/Preços.md`]: "x", [em(BRAIN, "conferir-moldura")]: SKILL("conferir-moldura", "Ler a medida"), [em(BRAIN, "torta")]: "sem cabeçalho", [em(loja, "conferir-moldura")]: SKILL("conferir-moldura", "Ler a medida duas vezes") },
+    arquivos: { [`${loja}/Preços.md`]: "x", [em(BRAIN, "conferir-moldura")]: SKILL("conferir-moldura", "Ler a medida"), [em(BRAIN, "avisar-quem-espera")]: SKILL("avisar-quem-espera", "Escrever para lia@exemplo.invalid, ou ligar para 79 90000-0000, quando passar de R$ 1.250,00"), [em(BRAIN, "torta")]: "sem cabeçalho", [em(loja, "conferir-moldura")]: SKILL("conferir-moldura", "Ler a medida duas vezes") },
   });
   const bancada = new Bancada(mao, () => agora, undefined, async () => {});
   await bancada.abrir({ programa: "claude", pasta: BRAIN, nome: "Peça A" });
@@ -77,5 +77,25 @@ export async function medirOsCerebros(montar: (b: Bancada) => Promise<Montado>, 
   await medir("uma sessão nova", () => true, apertar("Uma sessão nova com o Gemini"));
   await medir("o que mais dizer", () => peca("[data-pedido]")?.textContent?.endsWith("fim"), trocar("[aria-label='O que mais dizer']", `${"Confere também a peça que voltou da loja. ".repeat(12)}fim`, "input"));
   await medir("cancelar o uso", () => !peca("[role=dialog]"), apertar("Cancelar"));
+
+  // Os agentes guardados: a rotina nasce pela página dela, e a habilidade que ela chama vira um agente.
+  apertar("Rotinas")();
+  await esperar();
+  trocar("[aria-label='A rotina numa frase']", "Toda segunda às 8h, use a habilidade avisar-quem-espera", "input")();
+  apertar("Fazer o rascunho")();
+  apertar("Cérebros e habilidades")();
+  for (let i = 0; i < 200 && !peca("[data-cerebro]"); i++) await new Promise((f) => setTimeout(f, 10));
+  apertar("Aba Habilidades")();
+  for (let i = 0; i < 200 && !peca("[data-agente]"); i++) await new Promise((f) => setTimeout(f, 10));
+  const comMarcados = (n: number) => () => peca("[data-marcados]")?.dataset.marcados === String(n) && peca("[data-destino-do-agente=livre]");
+  await medir("a folha de usar em outro cliente", comMarcados(4), apertar("Usar em outro cliente: avisar-quem-espera, Pessoal"));
+  await medir("escrever no lugar de um achado", () => !botao(app.raiz, "Trocar: oficina")?.disabled, trocar("[data-achado] input", "casa", "input"));
+  await medir("trocar um achado", comMarcados(3), apertar("Trocar: oficina"));
+  apertar("Tirar: lia@exemplo.invalid")();
+  await medir("tirar outro", comMarcados(1), apertar("Tirar: 79 90000-0000"));
+  await medir("nada marcado", comMarcados(0), apertar("Tirar: R$ 1.250,00"));
+  await medir("outro cliente", () => peca("[data-destino-do-agente=livre]"), trocar("[aria-label='Para qual cliente']", loja, "change"));
+  await medir("o sim de quem leu", () => !botao(app.raiz, "Criar para este cliente")?.disabled, () => flushSync(() => peca(".cn-hb-sim input")!.click()));
+  await medir("cancelar o agente", () => !peca("[role=dialog]"), apertar("Cancelar"));
   app.desmontar();
 }

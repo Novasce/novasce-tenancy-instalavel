@@ -12,8 +12,11 @@ import { useBancada } from "../casca/usar";
 import { contar, useLeitura, useUmaPorVez } from "../pastas/comum";
 import "../feitos/feitos.css";
 import "./cerebros.css";
+import { lerAgentes, type Agente } from "./agentes";
+import { FolhaDoAgente, quandoDe } from "./folha-do-agente";
 import { FolhaDeInstalar, FolhaDeUsar, FolhaDeVer, MOTORES, nomeDe, quantasNotas, quantosPassos, type Escolhida } from "./folhas";
 import { comTil, emLista, lerCerebros, noCerebro, type CerebroLido } from "./ler";
+import type { Rotinas } from "../rotinas/estado";
 import { abrirNoCerebro, type Entregar } from "./usar";
 
 type Aba = "cerebros" | "habilidades";
@@ -31,14 +34,19 @@ function fraseDe(aba: Aba, lidos: CerebroLido[] | null, quantas: number): Frase 
     : ["O que a sua IA ", "sabe fazer", ".", segunda(quantas ? `${contar(quantas, "habilidade", "habilidades")} em ${contar(com, "cérebro", "cérebros")}.` : "Nenhuma nos seus cérebros ainda. O aplicativo leva algumas para instalar.")];
 }
 
-export function PaginaDosCerebros(p: { bancada: Bancada; entregar: Entregar; irParaSessao: (id: string) => void; semRelogio?: boolean }) {
+export function PaginaDosCerebros(p: { bancada: Bancada; rotinas: Rotinas; entregar: Entregar; irParaSessao: (id: string) => void; semRelogio?: boolean }) {
   useBancada(p.bancada);
-  const ler = useCallback(() => lerCerebros(p.bancada), [p.bancada]);
+  const ler = useCallback(async () => {
+    const lidos = await lerCerebros(p.bancada);
+    return { lidos, agentes: await lerAgentes(p.bancada, lidos, p.rotinas.ver()) };
+  }, [p.bancada, p.rotinas]);
   const [leitura, reler] = useLeitura(ler, p.semRelogio);
   const [aba, setAba] = useState<Aba>("cerebros");
   const [de, setDe] = useState("");
   const [folha, setFolha] = useState<({ qual: "ver" | "instalar" | "usar" } & Escolhida) | null>(null);
-  const lidos = leitura.fase === "pronta" ? leitura.valor : null;
+  const [levando, setLevando] = useState<Agente | null>(null);
+  const lidos = leitura.fase === "pronta" ? leitura.valor.lidos : null;
+  const agentes = leitura.fase === "pronta" ? leitura.valor.agentes : [];
   const quantas = (lidos ?? []).reduce((n, l) => n + ("habilidades" in l.habilidades ? l.habilidades.habilidades.length : 0), 0);
   const [antes, destaque, depois, segunda] = fraseDe(aba, lidos, quantas);
   const fechar = () => setFolha(null);
@@ -86,11 +94,12 @@ export function PaginaDosCerebros(p: { bancada: Bancada; entregar: Entregar; irP
             }}
           />
         ) : (
-          <AbaDasHabilidades bancada={p.bancada} lidos={lidos} de={de} mudarDe={setDe} abrir={setFolha} />
+          <AbaDasHabilidades bancada={p.bancada} lidos={lidos} agentes={agentes} de={de} mudarDe={setDe} abrir={setFolha} levar={setLevando} />
         )}
       </div>
       {folha?.qual === "ver" ? <FolhaDeVer {...folha} bancada={p.bancada} fechar={fechar} /> : null}
       {folha?.qual === "instalar" && lidos ? <FolhaDeInstalar {...folha} bancada={p.bancada} cerebros={lidos.map((l) => l.c)} fechar={fechar} mudou={reler} /> : null}
+      {levando && lidos ? <FolhaDoAgente agente={levando} cerebros={lidos.map((l) => l.c)} bancada={p.bancada} rotinas={p.rotinas} fechar={() => setLevando(null)} mudou={reler} /> : null}
       {folha?.qual === "usar" && folha.de ? <FolhaDeUsar h={folha.h} de={folha.de} bancada={p.bancada} entregar={p.entregar} irParaSessao={p.irParaSessao} fechar={fechar} /> : null}
     </div>
   );
@@ -155,7 +164,7 @@ function AbaDosCerebros(p: { bancada: Bancada; irParaSessao: (id: string) => voi
   );
 }
 
-function AbaDasHabilidades(p: { bancada: Bancada; lidos: CerebroLido[]; de: string; mudarDe: (raiz: string) => void; abrir: (f: { qual: "ver" | "instalar" | "usar" } & Escolhida) => void }) {
+function AbaDasHabilidades(p: { bancada: Bancada; lidos: CerebroLido[]; agentes: Agente[]; levar: (a: Agente) => void; de: string; mudarDe: (raiz: string) => void; abrir: (f: { qual: "ver" | "instalar" | "usar" } & Escolhida) => void }) {
   const [busca, setBusca] = useState("");
   const procura = semAcento(busca.trim());
   const doAplicativo = habilidadesDoAplicativo(p.bancada.mao.sistema);
@@ -169,6 +178,7 @@ function AbaDasHabilidades(p: { bancada: Bancada; lidos: CerebroLido[]; de: stri
     .filter((g) => !de || g.id === de)
     .map((g) => ({ ...g, lista: g.lista.filter((h) => !procura || semAcento([h.pasta, nomeDe(h), h.lida.frase].join(" ")).includes(procura)) }))
     .filter((g) => !procura || g.lista.length);
+  const agentes = p.agentes.filter((a) => (!de || a.de.raiz === de) && (!procura || semAcento([a.h.pasta, nomeDe(a.h), a.h.lida.frase].join(" ")).includes(procura)));
   /** Em que cérebros ela já está, igual. */
   const jaEsta = (pasta: string, texto: string | null) => p.lidos.filter((l) => "habilidades" in l.habilidades && l.habilidades.habilidades.some((h) => h.pasta === pasta && h.texto === texto)).map((l) => noCerebro(l.c));
   return (
@@ -186,47 +196,80 @@ function AbaDasHabilidades(p: { bancada: Bancada; lidos: CerebroLido[]; de: stri
       </div>
       <div className="cn-pg-corpo cn-cb-corpo" data-regiao="cerebros-corpo">
         {vistos.length ? (
-          vistos.map((g) => (
-            <section key={g.id} aria-label={g.nome} data-grupo={g.nome}>
-              <h2 className="cn-pg-dia uma-linha">{g.nome}</h2>
-              {g.falhou || !g.lista.length ? <p className="cn-pg-fraco cn-hb-nada">{g.falhou ? `Não deu para ler: ${g.falhou}.` : "Nenhuma habilidade aqui ainda."}</p> : null}
-              <ul>
-                {g.lista.map((h) => {
-                  const nome = nomeDe(h);
-                  const ja = g.de ? [] : jaEsta(h.pasta, h.texto);
-                  const estado = h.lida.aviso ?? `${quantosPassos(h.lida.passos.length)}.${ja.length ? ` Já está ${emLista(ja)}.` : ""}`;
-                  const semDestino = p.lidos.filter((l) => l.c.raiz !== g.de?.raiz).length === 0;
-                  const naoInstala = h.naoInstala ?? (semDestino ? "Não há outro cérebro para receber." : null);
-                  const escolhida = { h, de: g.de };
-                  return (
-                    <li key={h.pasta} className="cn-pg-linha cn-hb-linha" data-habilidade={h.pasta} data-torta={h.lida.aviso ? "" : undefined}>
-                      <span className="cn-pg-textos">
-                        <strong className="uma-linha" title={nome}>
-                          {nome}
-                        </strong>
-                        <span className="cn-pg-apoio uma-linha" title={h.lida.frase}>
-                          {h.lida.frase || "Sem uma frase que diga o que ela faz."}
+          <>
+            {vistos.map((g) => (
+              <section key={g.id} aria-label={g.nome} data-grupo={g.nome}>
+                <h2 className="cn-pg-dia uma-linha">{g.nome}</h2>
+                {g.falhou || !g.lista.length ? <p className="cn-pg-fraco cn-hb-nada">{g.falhou ? `Não deu para ler: ${g.falhou}.` : "Nenhuma habilidade aqui ainda."}</p> : null}
+                <ul>
+                  {g.lista.map((h) => {
+                    const nome = nomeDe(h);
+                    const ja = g.de ? [] : jaEsta(h.pasta, h.texto);
+                    const estado = h.lida.aviso ?? `${quantosPassos(h.lida.passos.length)}.${ja.length ? ` Já está ${emLista(ja)}.` : ""}`;
+                    const semDestino = p.lidos.filter((l) => l.c.raiz !== g.de?.raiz).length === 0;
+                    const naoInstala = h.naoInstala ?? (semDestino ? "Não há outro cérebro para receber." : null);
+                    const escolhida = { h, de: g.de };
+                    return (
+                      <li key={h.pasta} className="cn-pg-linha cn-hb-linha" data-habilidade={h.pasta} data-torta={h.lida.aviso ? "" : undefined}>
+                        <span className="cn-pg-textos">
+                          <strong className="uma-linha" title={nome}>
+                            {nome}
+                          </strong>
+                          <span className="cn-pg-apoio uma-linha" title={h.lida.frase}>
+                            {h.lida.frase || "Sem uma frase que diga o que ela faz."}
+                          </span>
+                          <span className="cn-pg-fraco uma-linha" data-regiao="estado-da-habilidade" title={estado}>
+                            {estado}
+                          </span>
                         </span>
-                        <span className="cn-pg-fraco uma-linha" data-regiao="estado-da-habilidade" title={estado}>
-                          {estado}
+                        <button type="button" className="secundario" aria-label={`Ver: ${nome}`} onClick={() => p.abrir({ qual: "ver", ...escolhida })}>
+                          Ver
+                        </button>
+                        <button type="button" className="secundario" aria-label={`Instalar: ${nome}`} disabled={naoInstala !== null} title={naoInstala ?? "Põe uma cópia em outro cérebro seu."} onClick={() => p.abrir({ qual: "instalar", ...escolhida })}>
+                          Instalar
+                        </button>
+                        <button type="button" className="secundario" aria-label={`Usar: ${nome}`} disabled={!g.de || h.naoUsa !== null} title={!g.de ? "Instale num cérebro para usar." : (h.naoUsa ?? "Pede à IA que use esta habilidade, numa sessão deste cérebro.")} onClick={() => p.abrir({ qual: "usar", ...escolhida })}>
+                          Usar
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+                {g.cortou ? <p className="cn-pg-fraco cn-hb-nada">Há mais habilidades nesta pasta do que cabem aqui.</p> : null}
+              </section>
+            ))}
+            {agentes.length || (!de && !procura) ? (
+              <section aria-label="Agentes guardados" data-agentes>
+                <h2 className="cn-pg-dia uma-linha">Agentes guardados, feitos para um cliente, prontos para o próximo</h2>
+                {agentes.length ? null : <p className="cn-pg-fraco cn-hb-nada">Nenhum ainda. Um agente é uma habilidade que uma rotina do mesmo cérebro chama pelo nome.</p>}
+                <ul>
+                  {agentes.map((a) => {
+                    const nome = nomeDe(a.h);
+                    const nasceu = `Nasceu ${noCerebro(a.de)}. ${a.rotinas.map(quandoDe).join("; ")}.`;
+                    const naoVai = a.h.naoInstala ?? (p.lidos.length < 2 ? "Não há outro cérebro para receber." : null);
+                    return (
+                      <li key={`${a.de.raiz}/${a.h.pasta}`} className="cn-pg-linha cn-hb-linha cn-ag-linha" data-agente={a.h.pasta}>
+                        <span className="cn-pg-textos">
+                          <strong className="uma-linha" title={nome}>
+                            {nome}
+                          </strong>
+                          <span className="cn-pg-apoio uma-linha" title={a.h.lida.frase}>
+                            {a.h.lida.frase || "Sem uma frase que diga o que ele faz."}
+                          </span>
+                          <span className="cn-pg-fraco uma-linha" title={nasceu}>
+                            {nasceu}
+                          </span>
                         </span>
-                      </span>
-                      <button type="button" className="secundario" aria-label={`Ver: ${nome}`} onClick={() => p.abrir({ qual: "ver", ...escolhida })}>
-                        Ver
-                      </button>
-                      <button type="button" className="secundario" aria-label={`Instalar: ${nome}`} disabled={naoInstala !== null} title={naoInstala ?? "Põe uma cópia em outro cérebro seu."} onClick={() => p.abrir({ qual: "instalar", ...escolhida })}>
-                        Instalar
-                      </button>
-                      <button type="button" className="secundario" aria-label={`Usar: ${nome}`} disabled={!g.de || h.naoUsa !== null} title={!g.de ? "Instale num cérebro para usar." : (h.naoUsa ?? "Pede à IA que use esta habilidade, numa sessão deste cérebro.")} onClick={() => p.abrir({ qual: "usar", ...escolhida })}>
-                        Usar
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-              {g.cortou ? <p className="cn-pg-fraco cn-hb-nada">Há mais habilidades nesta pasta do que cabem aqui.</p> : null}
-            </section>
-          ))
+                        <button type="button" className="secundario" aria-label={`Usar em outro cliente: ${nome}, ${a.de.nome}`} disabled={naoVai !== null} title={naoVai ?? "Leva as instruções e a hora, sem levar dado."} onClick={() => p.levar(a)}>
+                          Usar em outro cliente
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            ) : null}
+          </>
         ) : (
           <EstadoDaTela estado="vazio" titulo="Nenhuma com essas palavras" texto="A busca olha o nome e a frase de cada habilidade." />
         )}
