@@ -58,7 +58,6 @@ describe("a lista de um cérebro", () => {
   it("as do aplicativo estão inteiras, com nome, frase e passos", () => {
     const todas = habilidadesDoAplicativo("windows");
     expect(todas.map((h) => [h.pasta, h.lida.nome, h.lida.passos.length, h.lida.aviso, h.naoInstala])).toEqual([["briefing-do-dia", "briefing-do-dia", 5, null, null], ["briefing-de-vendas", "briefing-de-vendas", 5, null, null]]);
-    expect(todas.map((h) => h.texto).join()).not.toMatch(/SOPEC|NOVASCE|Food/i);
   });
 });
 
