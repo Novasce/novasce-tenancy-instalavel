@@ -2,9 +2,9 @@
 // (trocar de página não perde o que já foi desenhado). Ligam a mão do host ao
 // xterm e a vigia de cada sessão de agente à Bancada.
 import type { Jeito, LeituraDoJeito, Pedido } from "@novasce/sessoes";
-import { folgaDoJeito, lerJeito, lerPedido, lerTela, mostraQuandoPergunta, TECLA_DO_JEITO } from "@novasce/sessoes";
+import { folgaDoJeito, lerJeito, lerPedido, lerTela, mostraQuandoPergunta, TECLA_DO_JEITO, textoDigitado } from "@novasce/sessoes";
 import type { Bancada, EstadoDaSessao, SessaoDaBancada } from "./bancada";
-import { entregar, type Entrega } from "./entrega";
+import { colagem, entregar, type Entrega } from "./entrega";
 import { ultimasLinhas } from "./tela";
 import type { CriarTerminal, TerminalDaTela } from "./terminal";
 import { Vigia } from "./vigia";
@@ -27,9 +27,13 @@ interface Painel {
  * Como acabou a troca do jeito; `agora` é o que a tela da CLI diz depois dela.
  * `nao-le`: o rodapé não diz o jeito. `nao-mostra`: ele não diz quando a sessão pergunta
  * antes. Nos dois, nenhuma tecla saiu. `sem-marca`: o modo sumiu do rodapé no meio da volta,
- * e ela parou ali, sem saber em qual.
+ * e ela parou ali, sem saber em qual. `escrito` é onde ficou o que a pessoa digitou durante a
+ * troca que falhou: nunca com o Enter.
  */
-export type TrocaDoJeito = { trocou: true; antes: Jeito | null } | { trocou: false; porque: "ocupada" | "nao-le" | "nao-mostra" | "sem-marca" | "nao-confirmou"; agora: Jeito | null };
+export type TrocaDoJeito = { trocou: true; antes: Jeito | null } | { trocou: false; porque: "ocupada" | "nao-le" | "nao-mostra" | "sem-marca" | "nao-confirmou"; agora: Jeito | null; escrito?: Escrito };
+
+/** Voltou para a caixa da CLI, ou ficou à vista, acima do terminal, para a pessoa mandar. */
+export type Escrito = "na-caixa" | "a-vista";
 
 /** A volta inteira pelos modos da CLI, com folga: são seis. */
 const VOLTAS_DO_JEITO = 8;
@@ -39,8 +43,18 @@ const ESPERA_DO_JEITO_MS = 6_000;
 const ASSENTA_MS = 150;
 /** A tecla que a CLI não mostrou ainda pode valer, se ela estava travada. */
 const TECLA_ATRASADA_MS = 30_000;
+/** A troca falhou com a pessoa escrevendo: só se devolve o texto quando ela para, senão o resto dele iria com o Enter. */
+const PAUSA_DE_QUEM_ESCREVE_MS = 1_000;
+const TETO_DA_PAUSA_MS = 20_000;
 /** O que o próprio terminal responde à CLI (cursor, aparelho, foco, cores): não é a pessoa. */
 const RESPOSTA_DO_TERMINAL = /^\u001b(\[[?>=]?[\d;]*[Rcny]|\[[IO]$|[\]P])/;
+
+type FimDaVolta = "chegou" | "sem-marca" | "nao-confirmou";
+
+export const ONDE_FICOU_O_ESCRITO: Record<Escrito, string> = {
+  "na-caixa": "O que você escreveu voltou para a caixa, sem enviar.",
+  "a-vista": "O que você escreveu não foi enviado: está acima do terminal.",
+};
 
 const AGENTES = new Set(["claude", "codex", "agy"]);
 
@@ -52,7 +66,9 @@ export class Telas {
   /** As sessões vistas só pelas falas. Fica na memória: o app abre sempre no terminal. */
   private soFalas = new Set<string>();
   /** As que estão trocando de jeito, uma troca por vez, com o que a pessoa digitou enquanto isso. */
-  private trocando = new Map<string, string[]>();
+  private trocando = new Map<string, { teclas: string[]; em: number }>();
+  /** O que ela digitou numa troca que falhou e não coube devolver à caixa: fica à vista até ela decidir. */
+  private escritos = new Map<string, string>();
   /** A última tecla do jeito não apareceu: se ela valer atrasada e soltar a sessão, a volta se completa. */
   private atrasadas = new Map<string, { teto: number; ate: number }>();
 
@@ -91,6 +107,7 @@ export class Telas {
         if (!this.paineis.has(s.extra.id)) this.ligar(s, s.extra.id, false);
       }
     }
+    for (const id of this.escritos.keys()) if (!this.bancada.sessao(id)) this.escritos.delete(id);
     for (const [id, p] of this.paineis) {
       if (vivos.has(id)) continue;
       p.desligar();
@@ -108,7 +125,10 @@ export class Telas {
       const daPessoa = !RESPOSTA_DO_TERMINAL.test(dados);
       // Texto na caixa esconde o modo no meio da troca: o que a pessoa digita espera a volta acabar.
       const guardado = agente && daPessoa ? this.trocando.get(s.id) : undefined;
-      if (guardado) return void guardado.push(dados);
+      if (guardado) {
+        guardado.em = Date.now();
+        return void guardado.teclas.push(dados);
+      }
       if (agente && daPessoa) this.atrasadas.delete(s.id);
       void mao.terminal.escrever(terminalId, dados).catch(() => {});
     });
@@ -249,47 +269,107 @@ export class Telas {
     // As duas voltas passam pelo modo que pergunta, e ali não haveria o que ler.
     if (partida.jeito !== para && !this.paineis.get(terminal)?.mostraQuandoPergunta) return { trocou: false, porque: "nao-mostra", agora: partida.jeito };
     const teto = Math.max(folgaDoJeito(partida), para === "segue" ? folgaDoJeito({ jeito: "segue", comMarca: true }) : 0);
-    const como = await this.girar(sessao, terminal, partida, teto, para);
-    return como === "chegou" ? { trocou: true, antes } : { trocou: false, porque: como, agora: this.lerOJeito(terminal)?.jeito ?? null };
+    const { como, agora, escrito } = await this.girar(sessao, terminal, partida, teto, para);
+    return como === "chegou" ? { trocou: true, antes } : { trocou: false, porque: como, agora, ...(escrito && { escrito }) };
   }
 
   /** Uma tecla por vez, até o modo pedido; sem modo pedido, até um que não seja mais solto que o teto. */
-  private async girar(sessao: string, terminal: string, partida: LeituraDoJeito, teto: number, para?: Jeito): Promise<"chegou" | "sem-marca" | "nao-confirmou"> {
-    const guardado: string[] = [];
+  private async girar(sessao: string, terminal: string, partida: LeituraDoJeito, teto: number, para?: Jeito): Promise<{ como: FimDaVolta; agora: Jeito | null; escrito?: Escrito }> {
+    const guardado = { teclas: [] as string[], em: 0 };
     this.trocando.set(sessao, guardado);
     this.atrasadas.delete(sessao);
     this.avisar();
+    const como = await this.volta(sessao, terminal, partida, teto, para).catch((): FimDaVolta => "nao-confirmou");
+    // O Enter só vai junto quando a sessão está no modo que a pessoa pediu. A volta que só sai de um modo solto não conta.
+    const vale = para !== undefined && como === "chegou";
+    if (!vale) for (const fim = Date.now() + TETO_DA_PAUSA_MS; Date.now() - guardado.em < PAUSA_DE_QUEM_ESCREVE_MS && Date.now() < fim; ) await pausa(50);
+    const agora = this.lerOJeito(terminal)?.jeito ?? null;
+    const escrito = vale ? undefined : this.devolver(sessao, terminal, guardado.teclas.join(""), teto);
+    if (vale && guardado.teclas.length) void this.bancada.mao.terminal.escrever(terminal, guardado.teclas.join("")).catch(() => {});
+    this.trocando.delete(sessao);
+    this.avisar();
+    return { como, agora, escrito };
+  }
+
+  /**
+   * O que a pessoa digitou volta à caixa como texto, sem o Enter. Só com o modo escrito, não mais
+   * solto que o teto, e sem tecla do jeito por responder: o texto na caixa esconderia o modo, e a
+   * volta não teria como se completar. Fora disso, ou se houve tecla que não é texto, fica à vista.
+   */
+  private devolver(sessao: string, terminal: string, teclas: string, teto: number): Escrito | undefined {
+    const { texto, inteiro } = textoDigitado(teclas);
+    if (!texto) return undefined;
+    const lido = this.lerOJeito(terminal);
+    const seguro = inteiro && !this.escritos.has(sessao) && !this.atrasadas.has(sessao) && !!lido?.jeito && folgaDoJeito(lido) <= teto;
+    if (seguro && this.porTexto(sessao, terminal, texto)) return "na-caixa";
+    this.guardar(sessao, texto);
+    return "a-vista";
+  }
+
+  private guardar(sessao: string, texto: string): void {
+    this.escritos.set(sessao, [this.escritos.get(sessao), texto].filter(Boolean).join("\n"));
+  }
+
+  /** Só com a caixa vazia. Mais de uma linha, só como colagem marcada: sem ela, cada quebra seria um Enter. */
+  private porTexto(sessao: string, terminal: string, texto: string): boolean {
+    const termo = this.painel(terminal);
+    const linhas = texto.includes("\n");
+    if (!termo || !livreParaATecla(ultimasLinhas(termo)) || (linhas && !termo.modes.bracketedPasteMode)) return false;
+    void this.bancada.mao.terminal.escrever(terminal, linhas ? colagem(texto) : texto).catch(() => {
+      this.guardar(sessao, texto);
+      this.avisar();
+    });
+    return true;
+  }
+
+  /** O que a pessoa escreveu durante uma troca que falhou, e que ainda não foi a lugar nenhum. */
+  escrito(sessao: string): string | null {
+    return this.escritos.get(sessao) ?? null;
+  }
+
+  esquecerOEscrito(sessao: string): void {
+    this.escritos.delete(sessao);
+    this.avisar();
+  }
+
+  /** No clique da pessoa. Devolve false com a caixa ocupada, e o texto segue à vista. */
+  porOEscritoNaCaixa(sessao: string): boolean {
+    const texto = this.escritos.get(sessao);
+    const terminal = this.bancada.sessao(sessao)?.terminal?.id;
+    if (!texto || !terminal || this.trocando.has(sessao)) return false;
+    this.escritos.delete(sessao);
+    const foi = this.porTexto(sessao, terminal, texto);
+    if (!foi) this.escritos.set(sessao, texto);
+    this.avisar();
+    return foi;
+  }
+
+  private async volta(sessao: string, terminal: string, partida: LeituraDoJeito, teto: number, para?: Jeito): Promise<FimDaVolta> {
     let onde = partida;
     let mudas = 0;
-    try {
-      for (let teclas = 0; teclas < 2 * VOLTAS_DO_JEITO; teclas++) {
-        const solta = folgaDoJeito(onde) > teto;
-        if (para ? onde.jeito === para : !solta) return "chegou";
-        // Passada a volta inteira sem achar o pedido, só se anda para sair de um modo solto.
-        if (!solta && teclas >= VOLTAS_DO_JEITO) break;
-        if (!(await this.prontaParaATecla(terminal, solta))) break;
-        await this.bancada.mao.terminal.escrever(terminal, TECLA_DO_JEITO);
-        const novo = await this.novoModo(terminal, onde);
-        if (novo) {
-          onde = novo;
-          continue;
-        }
-        const lido = this.lerOJeito(terminal);
-        const sumiu = !lido?.jeito && !lido?.comMarca;
-        // Num modo solto, tenta mais uma vez; fora dele, uma tecla sem resposta já para a volta.
-        // Sem modo escrito, nenhuma tecla a mais em caso nenhum. Se ele voltar a aparecer solto, a volta se completa.
-        if (sumiu || !solta || ++mudas > 1) {
-          this.atrasadas.set(sessao, { teto, ate: Date.now() + TECLA_ATRASADA_MS });
-          if (sumiu) return "sem-marca";
-          break;
-        }
+    for (let teclas = 0; teclas < 2 * VOLTAS_DO_JEITO; teclas++) {
+      const solta = folgaDoJeito(onde) > teto;
+      if (para ? onde.jeito === para : !solta) return "chegou";
+      // Passada a volta inteira sem achar o pedido, só se anda para sair de um modo solto.
+      if (!solta && teclas >= VOLTAS_DO_JEITO) break;
+      if (!(await this.prontaParaATecla(terminal, solta))) break;
+      await this.bancada.mao.terminal.escrever(terminal, TECLA_DO_JEITO);
+      const novo = await this.novoModo(terminal, onde);
+      if (novo) {
+        onde = novo;
+        continue;
       }
-      return "nao-confirmou";
-    } finally {
-      this.trocando.delete(sessao);
-      if (guardado.length) void this.bancada.mao.terminal.escrever(terminal, guardado.join("")).catch(() => {});
-      this.avisar();
+      const lido = this.lerOJeito(terminal);
+      const sumiu = !lido?.jeito && !lido?.comMarca;
+      // Num modo solto, tenta mais uma vez; fora dele, uma tecla sem resposta já para a volta.
+      // Sem modo escrito, nenhuma tecla a mais em caso nenhum. Se ele voltar a aparecer solto, a volta se completa.
+      if (sumiu || !solta || ++mudas > 1) {
+        this.atrasadas.set(sessao, { teto, ate: Date.now() + TECLA_ATRASADA_MS });
+        if (sumiu) return "sem-marca";
+        break;
+      }
     }
+    return "nao-confirmou";
   }
 
   private lerOJeito(terminal: string): LeituraDoJeito | null {
@@ -333,7 +413,9 @@ export class Telas {
     const terminal = this.bancada.sessao(sessao)?.terminal?.id;
     if (!terminal || Date.now() > ate) return void this.atrasadas.delete(sessao);
     const lido = this.lerOJeito(terminal);
-    if (lido && folgaDoJeito(lido) > teto && !this.trocando.has(sessao)) await this.girar(sessao, terminal, lido, teto).catch(() => {});
+    if (!lido || folgaDoJeito(lido) <= teto || this.trocando.has(sessao)) return;
+    const { escrito } = await this.girar(sessao, terminal, lido, teto);
+    if (escrito) this.bancada.recado(ONDE_FICOU_O_ESCRITO[escrito], true);
   }
 }
 

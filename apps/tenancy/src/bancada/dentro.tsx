@@ -9,7 +9,8 @@ import { ehMotor } from "./modelo";
 import { detalheDaSessao } from "./lista/ListaDeSessoes";
 import { Ponto } from "./Ponto";
 import { todasAsLinhas, ultimasLinhas } from "./tela";
-import type { Telas } from "./telas";
+import { Faixa } from "./faixas";
+import { ONDE_FICOU_O_ESCRITO, type Telas, type TrocaDoJeito } from "./telas";
 
 const NOME_DO_JEITO: Record<Jeito, string> = {
   antes: "Pergunta antes",
@@ -25,14 +26,46 @@ const AGORA_ELA: Record<"antes" | "segue", string> = {
   segue: "muda os arquivos da pasta sem perguntar. Os outros comandos seguem as regras dela.",
 };
 
+function porqueNaoTrocou(r: Extract<TrocaDoJeito, { trocou: false }>): string {
+  if (r.porque === "ocupada") return "A sessão está ocupada. Troque o jeito quando ela parar.";
+  if (r.porque === "nao-le") return "O jeito não aparece na tela desta sessão, e sem ler o app não troca. No terminal dela, Shift+Tab troca.";
+  if (r.porque === "nao-mostra") return "Esta sessão não mostra quando pergunta antes, e sem confirmar o app não troca. No terminal dela, Shift+Tab troca.";
+  if (r.porque === "sem-marca") return "A sessão parou de mostrar o modo no meio da troca, e o app parou também. Ela pode estar num modo que não pergunta. Troque com Shift+Tab no terminal dela, ou feche e abra de novo.";
+  return `A troca não se confirmou. ${r.agora ? `A sessão está em: ${NOME_DO_JEITO[r.agora]}.` : "A sessão não mostra o jeito em que está."} Confira no terminal.`;
+}
+
 async function trocarOJeito(bancada: Bancada, telas: Telas, s: SessaoDaBancada, para: "antes" | "segue"): Promise<void> {
-  const r = await telas.mudarJeito(s.id, para).catch(() => ({ trocou: false, porque: "nao-confirmou", agora: null }) as const);
+  const r = await telas.mudarJeito(s.id, para);
   if (r.trocou) bancada.recado(`${s.nome} agora ${AGORA_ELA[para]}`, false);
-  else if (r.porque === "ocupada") bancada.recado("A sessão está ocupada. Troque o jeito quando ela parar.", true);
-  else if (r.porque === "nao-le") bancada.recado("O jeito não aparece na tela desta sessão, e sem ler o app não troca. No terminal dela, Shift+Tab troca.", true);
-  else if (r.porque === "nao-mostra") bancada.recado("Esta sessão não mostra quando pergunta antes, e sem confirmar o app não troca. No terminal dela, Shift+Tab troca.", true);
-  else if (r.porque === "sem-marca") bancada.recado("A sessão parou de mostrar o modo no meio da troca, e o app parou também. Ela pode estar num modo que não pergunta. Troque com Shift+Tab no terminal dela, ou feche e abra de novo.", true);
-  else bancada.recado(`A troca não se confirmou. ${r.agora ? `A sessão está em: ${NOME_DO_JEITO[r.agora]}.` : "A sessão não mostra o jeito em que está."} Confira no terminal.`, true);
+  else bancada.recado([porqueNaoTrocou(r), r.escrito && ONDE_FICOU_O_ESCRITO[r.escrito]].filter(Boolean).join(" "), true);
+}
+
+/** O que a pessoa escreveu durante uma troca que falhou, e que não deu para devolver à caixa. */
+export function FaixaDoEscrito(p: { bancada: Bancada; telas: Telas; s: SessaoDaBancada }) {
+  const { bancada, telas, s } = p;
+  const texto = telas.escrito(s.id);
+  if (!texto) return null;
+  const porNaCaixa = () => {
+    if (!telas.porOEscritoNaCaixa(s.id)) return bancada.recado("A caixa da sessão não está livre. O que você escreveu continua aqui.", true);
+    if (s.terminal) telas.painel(s.terminal.id)?.focus();
+  };
+  const copiar = () =>
+    bancada.mao.copiar(texto).then(
+      () => bancada.recado("O que você escreveu foi copiado.", false),
+      () => bancada.recado("Não deu para copiar: o sistema não deixou. Tente de novo.", true),
+    );
+  return (
+    <Faixa
+      rotulo="não enviado"
+      texto={texto}
+      regiao="nao-enviado"
+      botoes={[
+        { rotulo: "pôr na caixa", fazer: porNaCaixa, primario: true },
+        { rotulo: "copiar", fazer: copiar },
+        { rotulo: "apagar", fazer: () => telas.esquecerOEscrito(s.id) },
+      ]}
+    />
+  );
 }
 
 function EscolhaDoJeito(p: { bancada: Bancada; telas: Telas; s: SessaoDaBancada }) {
