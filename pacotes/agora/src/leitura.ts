@@ -179,7 +179,7 @@ function semAs<T>(chaves: string[], campo: keyof Lido, valor: T): T {
   return valor.flatMap((x: { id: string }) => (ficam.has(x.id) && !chaves.includes(`feito:${x.id}`) ? [{ ...x, status: "FAZENDO" }] : fora.has(x.id) ? [] : [x])) as T;
 }
 
-function lerDados<T>(corpo: string, ler: (dados: unknown) => T | null): T | null {
+export function lerDados<T>(corpo: string, ler: (dados: unknown) => T | null): T | null {
   try {
     return ler(decodificarEnvelope<unknown>(corpo));
   } catch {
