@@ -142,7 +142,7 @@ try {
   await foto("3-dentro");
   const login = recebidos.find((p) => p.rota === "POST /api/v1/auth/login");
   passa("o login foi sem Authorization, e o /auth/me com Bearer e sem X-Linha", !login.cabecalhos.authorization && recebidos.some((p) => p.rota === "GET /api/v1/auth/me" && p.cabecalhos.authorization === `Bearer ${chave}` && !("x-linha" in p.cabecalhos)));
-  passa("o app se apresenta com nome e versão", /^novasce-tenancy-instalavel\/\d/.test(login.cabecalhos["user-agent"]), login.cabecalhos["user-agent"]);
+  passa("o app se apresenta com nome e versão", /^novasce-tenancy-linux\/\d/.test(login.cabecalhos["user-agent"]), login.cabecalhos["user-agent"]);
 
   await fecharApp();
   const antes = recebidos.length;
