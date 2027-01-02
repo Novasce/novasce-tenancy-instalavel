@@ -1,0 +1,53 @@
+/* A borda que se arrasta fica por cima da divisa e não ocupa lugar na grade: parada, ela não aparece.
+   Na cara de hoje, 2 px para dentro da lateral e 4 para dentro da página; na nova, o vão entre o menu e o cartão. */
+.borda-da-lateral {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--lateral, 228px) - 2px);
+  z-index: 15;
+  width: 6px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.janela[data-cara="nova"] > .borda-da-lateral {
+  left: calc(var(--cn-menu) - var(--cn-folga));
+  width: var(--cn-folga);
+}
+
+.borda-da-lateral::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 1px;
+  width: 2px;
+}
+
+.janela[data-cara="nova"] > .borda-da-lateral::after {
+  top: var(--cn-faixa);
+  bottom: var(--cn-folga);
+  left: 3px;
+}
+
+.borda-da-lateral:hover::after {
+  background: var(--nv-linha-2);
+}
+
+.janela[data-cara="nova"] > .borda-da-lateral:hover::after {
+  background: var(--cn-fio-forte);
+}
+
+.borda-da-lateral:focus-visible {
+  outline: none;
+}
+
+.borda-da-lateral:active::after,
+.borda-da-lateral:focus-visible::after {
+  background: var(--nv-acento);
+}
+
+.janela[data-cara="nova"] > .borda-da-lateral:is(:active, :focus-visible)::after {
+  background: var(--cn-verde);
+}

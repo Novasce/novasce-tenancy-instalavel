@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { linhaDaCli, nomeDaPasta, type Bancada, type Programa } from "./bancada";
 import type { ContaDoClaude } from "./contas";
 import { abrirEmWorktree, perguntaDeWorktree } from "./guardas";
+import { CampoDaPasta } from "./campo-da-pasta";
 import type { Grupos } from "./grupos";
 import { useMudancas } from "../casca/usar";
 import { ehMotor, ESFORCOS, modeloVale, NOME_DA_IA, opcoesDoModelo, type EscolhaDoModelo } from "./modelo";
@@ -23,6 +24,7 @@ const IAS: { id: Programa; rotulo: string }[] = [
   { id: "comando", rotulo: "comando…" },
 ];
 const CLIS = ["claude", "codex", "agy"] as const;
+const NENHUM: string[] = [];
 type EstadoDaCli = "pronto" | "não instalado" | "conferindo…" | "não respondeu";
 
 /** Memória por IA aberta e quantas cabem bem. A medir num Linux de uso; hoje, os números do Mac. */
@@ -49,7 +51,7 @@ export function comandoPorTras(o: { pasta: string; home: string; shell: string; 
 /** Os nomes que o Claude Code entende em qualquer versão; os outros a pessoa escreve. */
 const MODELOS_DO_CLAUDE = ["opus", "sonnet", "haiku"];
 
-export function FolhaNova(p: { bancada: Bancada; grupos: Grupos; escuro: boolean; contas?: ContaDoClaude[]; aberta: (id: string) => void; cancelar: () => void; escolhe?: Escolhedor }) {
+export function FolhaNova(p: { bancada: Bancada; grupos: Grupos; escuro: boolean; /** A cara nova: a pasta à vista e as outras em botões. */ nova?: boolean; contas?: ContaDoClaude[]; aberta: (id: string) => void; cancelar: () => void; escolhe?: Escolhedor }) {
   const mao = p.bancada.mao;
   const home = mao.arquivos.home();
   const brain = mao.arquivos.brain();
@@ -70,16 +72,18 @@ export function FolhaNova(p: { bancada: Bancada; grupos: Grupos; escuro: boolean
   /** O grupo que a pessoa escolheu; null enquanto ela não escolhe, e vale o que a pasta sugere. */
   const [escolhido, setEscolhido] = useState<string | null>(null);
   const [filtro, setFiltro] = useState("");
-  const [repos, setRepos] = useState<string[]>([]);
-  const [recentes, setRecentes] = useState<string[]>([]);
+  const [lidos, setRepos] = useState<string[] | null>(null);
+  const repos = lidos ?? NENHUM;
+  const [todasRecentes, setRecentes] = useState<string[] | null>(null);
+  const recentes = (todasRecentes ?? NENHUM).slice(0, 8);
   const [clis, setClis] = useState<Record<string, EstadoDaCli>>({ claude: "conferindo…", codex: "conferindo…", agy: "conferindo…" });
   const [abrindo, setAbrindo] = useState(false);
   const [worktree, setWorktree] = useState<{ texto: string; repo: string } | null>(null);
 
   useEffect(() => {
     let vivo = true;
-    void mao.arquivos.repos().then((r) => vivo && setRepos(r));
-    void p.bancada.recentes().then((r) => vivo && setRecentes(r.slice(0, 8)));
+    void mao.arquivos.repos().then((r) => vivo && setRepos(r), () => vivo && setRepos(NENHUM));
+    void p.bancada.recentes().then((r) => vivo && setRecentes(r), () => vivo && setRecentes(NENHUM));
     for (const c of CLIS) {
       void mao.cli.versao(c).then((r) => {
         if (vivo) setClis((x) => ({ ...x, [c]: "codigo" in r && r.codigo === 0 ? "pronto" : "esgotou" in r ? "não respondeu" : "não instalado" }));
@@ -96,7 +100,7 @@ export function FolhaNova(p: { bancada: Bancada; grupos: Grupos; escuro: boolean
     return todos.filter((x) => !f || x.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().includes(f)).slice(0, 9);
   }, [brain, repos, filtro]);
 
-  const onde = aba === "outra" ? outra.trim().replace(/^~(?=\/|$)/, home) || brain : pasta;
+  const onde = aba === "outra" ? outra.trim().replace(/^~(?=\/|$)/, home) || (p.nova ? pasta : brain) : pasta;
   const grupos = useMudancas(p.grupos);
   const grupo = escolhido ?? grupos.sugerido(onde, repos) ?? "";
   const ehAgente = ehMotor(ia);
@@ -171,6 +175,52 @@ export function FolhaNova(p: { bancada: Bancada; grupos: Grupos; escuro: boolean
 
   const nomeCurto = (x: string) => (x === brain ? "Brain" : x.split("/").pop() ?? x);
 
+  const rotuloDaOutra = p.nova ? "escrever o caminho" : "outra pasta";
+  /** O filtro, a lista inteira, as recentes e o caminho digitado. Com a cara nova, ficam atrás de "outra pasta". */
+  const lugaresDaFolha = (
+    <>
+      <div className="segmentado" role="tablist" aria-label="Onde">
+        {ABAS.map((a) => (
+          <button key={a.id} type="button" role="tab" aria-selected={aba === a.id} className={aba === a.id ? "seg ativo" : "seg"} onClick={() => setAba(a.id)}>
+            {a.id === "outra" ? rotuloDaOutra : a.rotulo}
+          </button>
+        ))}
+      </div>
+      <div className="lugares">
+        {aba === "brain" ? (
+          <>
+            <input className="campo" aria-label="filtrar" placeholder="filtrar: brain, atelie…" value={filtro} onChange={(e) => setFiltro(e.target.value)} />
+            <div className="lista-de-lugares">
+              {lugares.length ? (
+                lugares.map((x) => (
+                  <button key={x} type="button" aria-label={nomeCurto(x)} className={x === pasta ? "lugar ativo" : "lugar"} title={p.nova ? x : undefined} onClick={() => setPasta(x)}>
+                    <span>{nomeCurto(x)}</span>
+                  </button>
+                ))
+              ) : (
+                <p className="explica">{repos.length ? "Nenhum repo com esse nome." : `Sem brain em ${nomeDaPasta(brain, home)}. Escolha a pasta em "${rotuloDaOutra}".`}</p>
+              )}
+            </div>
+          </>
+        ) : aba === "recentes" ? (
+          <div className="lista-de-lugares">
+            {recentes.length ? (
+              recentes.map((x) => (
+                <button key={x} type="button" aria-label={nomeDaPasta(x, home)} className={x === pasta ? "lugar ativo" : "lugar"} title={p.nova ? x : undefined} onClick={() => setPasta(x)}>
+                  <span>{nomeDaPasta(x, home)}</span>
+                </button>
+              ))
+            ) : (
+              <p className="explica">Ainda não há sessões anteriores.</p>
+            )}
+          </div>
+        ) : (
+          <input className="campo mono" aria-label="pasta" placeholder="~/caminho/da/pasta" value={outra} onChange={(e) => setOutra(e.target.value)} />
+        )}
+      </div>
+    </>
+  );
+
   return (
     <div
       className="pagina folha-nova"
@@ -184,49 +234,28 @@ export function FolhaNova(p: { bancada: Bancada; grupos: Grupos; escuro: boolean
         <h1>Nova sessão</h1>
         <p className="explica">Uma sessão é uma IA trabalhando numa pasta. Você conversa com ela direto, na CLI.</p>
 
-        <span className="rotulo-de-campo">1. onde</span>
-        <div className="segmentado" role="tablist" aria-label="Onde">
-          {ABAS.map((a) => (
-            <button key={a.id} type="button" role="tab" aria-selected={aba === a.id} className={aba === a.id ? "seg ativo" : "seg"} onClick={() => setAba(a.id)}>
-              {a.rotulo}
-            </button>
-          ))}
-        </div>
-        <div className="lugares">
-          {aba === "brain" ? (
-            <>
-              <input className="campo" aria-label="filtrar" placeholder="filtrar: brain, atelie…" value={filtro} onChange={(e) => setFiltro(e.target.value)} />
-              <div className="lista-de-lugares">
-                {lugares.length ? (
-                  lugares.map((x) => (
-                    <button key={x} type="button" aria-label={nomeCurto(x)} className={x === pasta ? "lugar ativo" : "lugar"} onClick={() => setPasta(x)}>
-                      <span>{nomeCurto(x)}</span>
-                    </button>
-                  ))
-                ) : (
-                  <p className="explica">{repos.length ? "Nenhum repo com esse nome." : `Sem brain em ${nomeDaPasta(brain, home)}. Escolha a pasta em "outra pasta".`}</p>
-                )}
-              </div>
-            </>
-          ) : aba === "recentes" ? (
-            <div className="lista-de-lugares">
-              {recentes.length ? (
-                recentes.map((x) => (
-                  <button key={x} type="button" aria-label={nomeDaPasta(x, home)} className={x === pasta ? "lugar ativo" : "lugar"} onClick={() => setPasta(x)}>
-                    <span>{nomeDaPasta(x, home)}</span>
-                  </button>
-                ))
-              ) : (
-                <p className="explica">Ainda não há sessões anteriores.</p>
-              )}
-            </div>
-          ) : (
-            <input className="campo mono" aria-label="pasta" placeholder="~/caminho/da/pasta" value={outra} onChange={(e) => setOutra(e.target.value)} />
-          )}
-        </div>
-        <p className="vai-abrir">
-          <span className="rotulo-de-campo">vai abrir em</span> <span className="mono acento">{nomeDaPasta(onde, home)}</span>
-        </p>
+        <span className="rotulo-de-campo">{p.nova ? "1. onde vai abrir" : "1. onde"}</span>
+        {p.nova ? (
+          <CampoDaPasta
+            mao={mao}
+            pasta={onde}
+            nome={(x) => (x === brain.replace(/\/+$/, "") ? "Brain" : nomeCurto(x) || x)}
+            recentes={todasRecentes}
+            repos={lidos}
+            escolher={(x) => {
+              setPasta(x);
+              setAba("brain");
+            }}
+            outra={lugaresDaFolha}
+          />
+        ) : (
+          <>
+            {lugaresDaFolha}
+            <p className="vai-abrir">
+              <span className="rotulo-de-campo">vai abrir em</span> <span className="mono acento">{nomeDaPasta(onde, home)}</span>
+            </p>
+          </>
+        )}
 
         {p.escolhe ? (
           <QuemResponde

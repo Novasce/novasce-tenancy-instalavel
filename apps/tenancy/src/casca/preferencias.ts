@@ -4,6 +4,7 @@ import { porCerebroValido, type PorCerebro } from "../bancada/cerebros";
 import { contasValidas, type ContaDoClaude } from "../bancada/contas";
 import { ASSUNTOS, type AssuntoForte } from "@novasce/sessoes";
 import type { EscolhaDoTema } from "../bancada/tema-das-ferramentas";
+import { larguraValida } from "./largura";
 
 export type Tema = "claro" | "escuro" | "sistema";
 
@@ -13,6 +14,8 @@ export interface Escolhas {
   tema: Tema;
   /** O desenho novo da janela e do Agora, só neste computador. De fábrica desligado. */
   caraNova: boolean;
+  /** A largura que a pessoa deu à lateral, nas duas caras. Sem ela, a de fábrica. */
+  larguraDaLateral?: number;
   /** As contas do Claude além da de sempre: o nome e a pasta de cada uma. */
   contasDoClaude: ContaDoClaude[];
   /** Os grupos de sessões recolhidos na lateral, pelo nome. */
@@ -44,6 +47,7 @@ function validas(bruto: unknown): Escolhas {
     modoAvancado: e.modoAvancado === true,
     tema: e.tema === "escuro" || e.tema === "sistema" ? e.tema : "claro",
     caraNova: e.caraNova === true,
+    larguraDaLateral: larguraValida(e.larguraDaLateral),
     contasDoClaude: contasValidas(e.contasDoClaude),
     gruposRecolhidos: Array.isArray(e.gruposRecolhidos) ? e.gruposRecolhidos.filter((n) => typeof n === "string") : [],
     temaDasFerramentas: e.temaDasFerramentas === "ligado" || e.temaDasFerramentas === "saindo" ? e.temaDasFerramentas : "desligado",

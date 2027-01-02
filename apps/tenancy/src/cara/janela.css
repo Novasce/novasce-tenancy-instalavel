@@ -73,7 +73,8 @@
 .cn-item {
   display: flex;
   align-items: center;
-  gap: 10px;
+  /* 10 px na largura de fábrica, 8 com o menu estreito: quem cede primeiro é o espaço, não o nome. */
+  gap: clamp(8px, calc(var(--cn-menu) - 244px), 10px);
   width: 100%;
   height: var(--cn-item);
   padding: 0 10px;
@@ -121,6 +122,10 @@
   line-height: 20px;
   text-align: right;
   color: var(--cn-chumbo);
+}
+
+.cn-item > .cn-numero {
+  width: clamp(20px, calc(var(--cn-menu) - 226px), 28px);
 }
 
 .cn-nova {

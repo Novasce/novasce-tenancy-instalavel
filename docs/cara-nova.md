@@ -9,7 +9,7 @@ O desenho novo da janela, do Agora, da sessão da frente, das Notas, das Mensage
 | O quê | Onde |
 |---|---|
 | Letras, cores, medidas e movimentos | `apps/tenancy/src/cara/molde.css`, e só lá. Nenhum outro arquivo escreve cor ou letra solta |
-| A janela e o menu | `cara/janela.css` e `cara/Menu.tsx` |
+| A janela e o menu | `cara/janela.css` e `cara/Menu.tsx`; a borda que se arrasta, nas duas caras, em [lateral.md](lateral.md) |
 | O Agora | `agora/nova.tsx` (a forma), `agora/frase.ts` (as duas frases do alto) e `cara/agora.css` |
 | Dentro da sessão | `bancada/dentro.tsx` (a cabeça, só as falas e a folha) e `cara/sessao.css`, com o porquê em [dentro-da-sessao.md](dentro-da-sessao.md) |
 | O que as duas caras do Agora dividem | `agora/partes.ts`; as leituras e os botões continuam em `agora/pagina.tsx`. Responder com um toque é só da cara nova: `agora/respostas.tsx` ([docs/agora.md](agora.md)) |
@@ -18,6 +18,7 @@ O desenho novo da janela, do Agora, da sessão da frente, das Notas, das Mensage
 | As Mensagens, com as Conversas e os Envios em abas | `mensagens/nova.tsx`, que junta `Conversas` (`mensagens/pagina.tsx`) e `ListaDosEnvios` (`pastas/Envios.tsx`); `mensagens/cara.css` |
 | O Para continuar e a lista dos Envios | `pastas/cara.css`; as páginas são as mesmas nas duas caras |
 | Os Ajustes em cinco abas e o ? de cada tela | `casca/Ajustes.tsx`, `cara/Ajuda.tsx` e `cara/ajustes.css`, com a tabela em [ajustes.md](ajustes.md) |
+| O campo da pasta, na Nova sessão | `bancada/campo-da-pasta.tsx` e `cara/escolha.css`, com a regra em [sessoes.md](sessoes.md#a-pasta-da-nova-sessão) |
 | A IA escolhe quem responde | `bancada/quem-responde.tsx` e `cara/escolha.css`, com a regra em [quem-responde.md](quem-responde.md) |
 | A frequência | `cara/Frequencia.tsx` |
 | As escolhas por cérebro, nos Ajustes | `casca/PorCerebro.tsx`; a regra em [por-cerebro.md](por-cerebro.md) |

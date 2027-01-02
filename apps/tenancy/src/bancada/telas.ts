@@ -65,6 +65,9 @@ export class Telas {
     this.sincronizar();
   }
 
+  /** Os terminais que mudaram de caixa com a borda da lateral na mão; null com ela solta. */
+  private aoSoltar: Set<string> | null = null;
+
   ouvir(f: () => void): () => void {
     this.ouvintes.add(f);
     return () => this.ouvintes.delete(f);
@@ -127,11 +130,19 @@ export class Telas {
 
   /** O terminal ocupa a caixa dele, e o programa recebe o tamanho novo. */
   ajustar(terminalId: string): void {
+    if (this.aoSoltar) return void this.aoSoltar.add(terminalId);
     const p = this.paineis.get(terminalId);
     const novo = p?.termo.ajustar?.();
     if (!p || !novo || (p.colunas === novo.colunas && p.linhas === novo.linhas)) return;
     Object.assign(p, novo);
     void this.bancada.mao.terminal.redimensionar(terminalId, novo.colunas, novo.linhas).catch(() => {});
+  }
+
+  /** Com a borda da lateral na mão ninguém muda de tamanho; ao soltar, cada terminal à vista muda uma vez. */
+  segurarTamanho(sim: boolean): void {
+    const esperavam = this.aoSoltar;
+    this.aoSoltar = sim ? (esperavam ?? new Set()) : null;
+    if (!sim) for (const id of esperavam ?? []) this.ajustar(id);
   }
 
   /** Uma volta da leitura (a cada 2 s): estado de cada sessão de agente. */
