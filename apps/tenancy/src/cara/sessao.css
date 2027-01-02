@@ -119,6 +119,17 @@
   color: var(--cn-fraco);
 }
 
+/* O porquê dos botões apagados cabe em duas linhas, na altura deles. */
+:where(.cara) .jeito:is([data-como="nao-le"], [data-como="nao-mostra"]) .outro-jeito {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  max-height: var(--cn-botao);
+  font-size: 12px;
+  line-height: 15px;
+  white-space: normal;
+}
+
 /* O número tem o lugar dele guardado: chegar um item não empurra o botão ao lado. */
 :where(.cara) .vista .quantas {
   display: inline-block;
@@ -355,6 +366,10 @@
 
   :where(.cara) .cabeca-de-dentro :is(.jeito button, .vista) {
     padding: 0 9px;
+  }
+
+  :where(.cara) .outro-jeito .na-larga {
+    display: none;
   }
 
   .cara .corpo-da-bancada {

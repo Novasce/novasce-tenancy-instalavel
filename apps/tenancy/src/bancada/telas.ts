@@ -2,7 +2,7 @@
 // (trocar de página não perde o que já foi desenhado). Ligam a mão do host ao
 // xterm e a vigia de cada sessão de agente à Bancada.
 import type { Jeito, LeituraDoJeito, Pedido } from "@novasce/sessoes";
-import { folgaDoJeito, lerJeito, lerPedido, lerTela, mostraQuandoPergunta, TECLA_DO_JEITO, textoDigitado } from "@novasce/sessoes";
+import { folgaDoJeito, imitaOModo, lerJeito, lerPedido, lerTela, mostraQuandoPergunta, TECLA_DO_JEITO, textoDigitado } from "@novasce/sessoes";
 import type { Bancada, EstadoDaSessao, SessaoDaBancada } from "./bancada";
 import { colagem, entregar, type Entrega } from "./entrega";
 import { ultimasLinhas } from "./tela";
@@ -20,17 +20,24 @@ interface Painel {
   jeito?: Jeito | null;
   /** Se o rodapé dela diz quando está no modo que pergunta: sem isso, a troca não se confirma. */
   mostraQuandoPergunta?: boolean;
+  /** Desde quando há mais de uma linha que diria o modo. */
+  imitouEm?: number;
+  /** A linha de status da pessoa escreve igual à CLI: nenhuma troca se confirma nesta sessão. */
+  imita?: boolean;
   desligar: () => void;
 }
 
 /**
  * Como acabou a troca do jeito; `agora` é o que a tela da CLI diz depois dela.
- * `nao-le`: o rodapé não diz o jeito. `nao-mostra`: ele não diz quando a sessão pergunta
- * antes. Nos dois, nenhuma tecla saiu. `sem-marca`: o modo sumiu do rodapé no meio da volta,
+ * `nao-le`: o rodapé não diz o jeito. `nao-mostra`: não há como confirmar por ele quando a
+ * sessão pergunta antes. Nos dois, nenhuma tecla saiu. `sem-marca`: o modo sumiu do rodapé no meio da volta,
  * e ela parou ali, sem saber em qual. `escrito` é onde ficou o que a pessoa digitou durante a
  * troca que falhou: nunca com o Enter.
  */
 export type TrocaDoJeito = { trocou: true; antes: Jeito | null } | { trocou: false; porque: "ocupada" | "nao-le" | "nao-mostra" | "sem-marca" | "nao-confirmou"; agora: Jeito | null; escrito?: Escrito };
+
+/** Se os botões do jeito valem agora, e por que não. `esperando`: o app ainda não sabe, e não há o que dizer. */
+export type ComoTrocar = "pode" | "trocando" | "ocupada" | "esperando" | "nao-le" | "nao-mostra";
 
 /** Voltou para a caixa da CLI, ou ficou à vista, acima do terminal, para a pessoa mandar. */
 export type Escrito = "na-caixa" | "a-vista";
@@ -43,6 +50,8 @@ const ESPERA_DO_JEITO_MS = 6_000;
 const ASSENTA_MS = 150;
 /** A tecla que a CLI não mostrou ainda pode valer, se ela estava travada. */
 const TECLA_ATRASADA_MS = 30_000;
+/** Duas linhas que diriam o modo, por mais do que um quadro pela metade. */
+const IMITA_DEPOIS_DE_MS = 2_000;
 /** A troca falhou com a pessoa escrevendo: só se devolve o texto quando ela para, senão o resto dele iria com o Enter. */
 const PAUSA_DE_QUEM_ESCREVE_MS = 1_000;
 const TETO_DA_PAUSA_MS = 20_000;
@@ -246,8 +255,28 @@ export class Telas {
     return !!termo && !this.trocando.has(sessao) && livreParaATecla(ultimasLinhas(termo));
   }
 
-  trocandoOJeito(sessao: string): boolean {
-    return this.trocando.has(sessao);
+  /** O que a tela diz antes do clique: sem poder confirmar a troca, os botões nascem apagados. */
+  comoTrocar(sessao: string): ComoTrocar {
+    if (this.trocando.has(sessao)) return "trocando";
+    const jeito = this.jeito(sessao);
+    const s = this.bancada.sessao(sessao);
+    if (!s?.terminal || jeito === undefined) return "esperando";
+    const livre = this.podeMudarOJeito(sessao);
+    // Trabalhando, a dica dos atalhos some, e com ela o jeito: não é a sessão que não mostra.
+    if (jeito === null) return livre ? "nao-le" : "ocupada";
+    if (!this.confirma(sessao, s.terminal.id, jeito)) return s.dizTodosOsModos === null ? "esperando" : "nao-mostra";
+    return livre ? "pode" : "ocupada";
+  }
+
+  /**
+   * Se a volta tem como se confirmar: esta sessão já mostrou quando pergunta antes, ou a versão
+   * dela escreve o modo em todos eles. A versão é só uma promessa: até a sessão a cumprir, o app só
+   * sai dos modos de onde a volta não passa por um mais solto, e uma CLI que calasse não a soltaria.
+   */
+  private confirma(sessao: string, terminal: string, jeito: Jeito | null): boolean {
+    const p = this.paineis.get(terminal);
+    if (!p || p.imita || p.imitouEm !== undefined) return false;
+    return !!p.mostraQuandoPergunta || (!!this.bancada.sessao(sessao)?.dizTodosOsModos && (jeito === "auto" || jeito === "nunca-pergunta"));
   }
 
   /**
@@ -255,7 +284,7 @@ export class Telas {
    * depois de cada uma. Só acaba bem quando a CLI diz que está no modo pedido.
    * Ninguém chama isto sozinho: é sempre o clique da pessoa.
    *
-   * Sem ler o jeito de partida, ou numa sessão que não diz quando pergunta antes, nenhuma
+   * Sem ler o jeito de partida, ou numa sessão em que a troca não se confirma, nenhuma
    * tecla sai. Depois de cada uma o modo tem de estar escrito: se sumiu, a volta para ali.
    * E ela não para num modo mais solto do que o de partida (ou do que o pedido): se não
    * chegou aonde a pessoa quis, segue até um que não seja.
@@ -267,7 +296,7 @@ export class Telas {
     const partida = this.lerOJeito(terminal);
     if (!partida?.jeito) return { trocou: false, porque: "nao-le", agora: null };
     // As duas voltas passam pelo modo que pergunta, e ali não haveria o que ler.
-    if (partida.jeito !== para && !this.paineis.get(terminal)?.mostraQuandoPergunta) return { trocou: false, porque: "nao-mostra", agora: partida.jeito };
+    if (!this.confirma(sessao, terminal, partida.jeito)) return { trocou: false, porque: "nao-mostra", agora: partida.jeito };
     const teto = Math.max(folgaDoJeito(partida), para === "segue" ? folgaDoJeito({ jeito: "segue", comMarca: true }) : 0);
     const { como, agora, escrito } = await this.girar(sessao, terminal, partida, teto, para);
     return como === "chegou" ? { trocou: true, antes } : { trocou: false, porque: como, agora, ...(escrito && { escrito }) };
@@ -280,6 +309,7 @@ export class Telas {
     this.atrasadas.delete(sessao);
     this.avisar();
     const como = await this.volta(sessao, terminal, partida, teto, para).catch((): FimDaVolta => "nao-confirmou");
+    if (como === "sem-marca") this.calou(sessao, terminal);
     // O Enter só vai junto quando a sessão está no modo que a pessoa pediu. A volta que só sai de um modo solto não conta.
     const vale = para !== undefined && como === "chegou";
     if (!vale) for (const fim = Date.now() + TETO_DA_PAUSA_MS; Date.now() - guardado.em < PAUSA_DE_QUEM_ESCREVE_MS && Date.now() < fim; ) await pausa(50);
@@ -299,7 +329,7 @@ export class Telas {
   private devolver(sessao: string, terminal: string, teclas: string, teto: number): Escrito | undefined {
     const { texto, inteiro } = textoDigitado(teclas);
     if (!texto) return undefined;
-    const lido = this.lerOJeito(terminal);
+    const lido = this.lerSemImitacao(terminal);
     const seguro = inteiro && !this.escritos.has(sessao) && !this.atrasadas.has(sessao) && !!lido?.jeito && folgaDoJeito(lido) <= teto;
     if (seguro && this.porTexto(sessao, terminal, texto)) return "na-caixa";
     this.guardar(sessao, texto);
@@ -352,6 +382,8 @@ export class Telas {
       if (para ? onde.jeito === para : !solta) return "chegou";
       // Passada a volta inteira sem achar o pedido, só se anda para sair de um modo solto.
       if (!solta && teclas >= VOLTAS_DO_JEITO) break;
+      // A cada modo, e não só no clique: a volta que não passou pelo modo que pergunta não provou nada.
+      if (!solta && !this.confirma(sessao, terminal, onde.jeito)) break;
       if (!(await this.prontaParaATecla(terminal, solta))) break;
       await this.bancada.mao.terminal.escrever(terminal, TECLA_DO_JEITO);
       const novo = await this.novoModo(terminal, onde);
@@ -359,7 +391,7 @@ export class Telas {
         onde = novo;
         continue;
       }
-      const lido = this.lerOJeito(terminal);
+      const lido = this.lerSemImitacao(terminal);
       const sumiu = !lido?.jeito && !lido?.comMarca;
       // Num modo solto, tenta mais uma vez; fora dele, uma tecla sem resposta já para a volta.
       // Sem modo escrito, nenhuma tecla a mais em caso nenhum. Se ele voltar a aparecer solto, a volta se completa.
@@ -376,8 +408,35 @@ export class Telas {
     const p = this.paineis.get(terminal);
     if (!p) return null;
     const texto = ultimasLinhas(p.termo);
-    p.mostraQuandoPergunta = mostraQuandoPergunta(texto, p.mostraQuandoPergunta);
-    return lerJeito(texto);
+    const lido = lerJeito(texto);
+    if (imitaOModo(texto)) {
+      p.imitouEm ??= this.bancada.agora();
+      if (this.bancada.agora() - p.imitouEm >= IMITA_DEPOIS_DE_MS) p.imita = true;
+      return lido;
+    }
+    p.imitouEm = undefined;
+    // A linha que sobrou pode ser a da pessoa.
+    if (p.imita) return lido && { jeito: null, comMarca: false };
+    const mostra = mostraQuandoPergunta(texto, p.mostraQuandoPergunta);
+    // Numa CLI que diz todos os modos, um rodapé calado é um aviso que passa na frente, e não um modo sem nome.
+    if (mostra !== false || !this.bancada.sessao(p.sessao)?.dizTodosOsModos) p.mostraQuandoPergunta = mostra;
+    return lido;
+  }
+
+  /** Para a volta: com duas linhas que diriam o modo, nenhuma confirma. */
+  private lerSemImitacao(terminal: string): LeituraDoJeito | null {
+    const lido = this.lerOJeito(terminal);
+    const p = this.paineis.get(terminal);
+    return p?.imita || p?.imitouEm !== undefined ? null : lido;
+  }
+
+  /** O modo sumiu no meio de uma volta: a promessa da versão não vale mais, e a sessão tem de mostrar de novo. */
+  private calou(sessao: string, terminal: string): void {
+    const s = this.bancada.sessao(sessao);
+    const p = this.paineis.get(terminal);
+    if (!s?.dizTodosOsModos || !p) return;
+    s.dizTodosOsModos = false;
+    p.mostraQuandoPergunta = undefined;
   }
 
   /** A tecla só sai com o modo escrito na tela. Num modo solto, espera ela voltar a dizer; senão, ou está pronta agora, ou a volta para. */
@@ -385,7 +444,7 @@ export class Telas {
     for (const fim = Date.now() + ESPERA_DO_JEITO_MS; ; await pausa(60)) {
       const termo = this.painel(terminal);
       if (!termo) return false;
-      const lido = this.lerOJeito(terminal);
+      const lido = this.lerSemImitacao(terminal);
       if ((lido?.jeito || lido?.comMarca) && livreParaATecla(ultimasLinhas(termo))) return true;
       if (!esperar || Date.now() > fim) return false;
     }
@@ -398,7 +457,7 @@ export class Telas {
     let desde = 0;
     for (const fim = Date.now() + ESPERA_DO_JEITO_MS; Date.now() < fim; ) {
       await pausa(50);
-      const lido = this.lerOJeito(terminal);
+      const lido = this.lerSemImitacao(terminal);
       if (!lido || (!lido.jeito && !lido.comMarca) || igual(lido, antes)) visto = null;
       else if (!visto || !igual(lido, visto)) {
         visto = lido;
@@ -412,7 +471,7 @@ export class Telas {
     const { teto, ate } = this.atrasadas.get(sessao)!;
     const terminal = this.bancada.sessao(sessao)?.terminal?.id;
     if (!terminal || Date.now() > ate) return void this.atrasadas.delete(sessao);
-    const lido = this.lerOJeito(terminal);
+    const lido = this.lerSemImitacao(terminal);
     if (!lido || folgaDoJeito(lido) <= teto || this.trocando.has(sessao)) return;
     const { escrito } = await this.girar(sessao, terminal, lido, teto);
     if (escrito) this.bancada.recado(ONDE_FICOU_O_ESCRITO[escrito], true);

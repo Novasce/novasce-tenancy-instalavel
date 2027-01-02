@@ -1,7 +1,7 @@
 // Dentro da sessão, na cara nova: o jeito dela, a vista só com as falas e a folha
 // Desta sessão. O terminal é o mesmo e fica por baixo, do mesmo tamanho: nada aqui
 // fala com a CLI, a não ser a tecla do jeito, no clique da pessoa.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { linhaDasEtapas, paragrafos, separarFalas, ultimaFala, type Jeito, type Trecho } from "@novasce/sessoes";
 import { nomeDaPasta, viva, type Bancada, type SessaoDaBancada } from "./bancada";
 import { oQueDeixou, quantasDeixou, type OQueDeixou } from "./deixou";
@@ -10,7 +10,7 @@ import { detalheDaSessao } from "./lista/ListaDeSessoes";
 import { Ponto } from "./Ponto";
 import { todasAsLinhas, ultimasLinhas } from "./tela";
 import { Faixa } from "./faixas";
-import { ONDE_FICOU_O_ESCRITO, type Telas, type TrocaDoJeito } from "./telas";
+import { ONDE_FICOU_O_ESCRITO, type ComoTrocar, type Telas, type TrocaDoJeito } from "./telas";
 
 const NOME_DO_JEITO: Record<Jeito, string> = {
   antes: "Pergunta antes",
@@ -26,10 +26,14 @@ const AGORA_ELA: Record<"antes" | "segue", string> = {
   segue: "muda os arquivos da pasta sem perguntar. Os outros comandos seguem as regras dela.",
 };
 
+const SEM_CONFIRMAR = {
+  "nao-le": "O jeito não aparece na tela desta sessão, e sem ler o app não troca. No terminal dela, Shift+Tab troca.",
+  "nao-mostra": "A tela desta sessão não basta para confirmar a troca, e sem confirmar o app não troca. No terminal dela, Shift+Tab troca.",
+};
+
 function porqueNaoTrocou(r: Extract<TrocaDoJeito, { trocou: false }>): string {
   if (r.porque === "ocupada") return "A sessão está ocupada. Troque o jeito quando ela parar.";
-  if (r.porque === "nao-le") return "O jeito não aparece na tela desta sessão, e sem ler o app não troca. No terminal dela, Shift+Tab troca.";
-  if (r.porque === "nao-mostra") return "Esta sessão não mostra quando pergunta antes, e sem confirmar o app não troca. No terminal dela, Shift+Tab troca.";
+  if (r.porque === "nao-le" || r.porque === "nao-mostra") return SEM_CONFIRMAR[r.porque];
   if (r.porque === "sem-marca") return "A sessão parou de mostrar o modo no meio da troca, e o app parou também. Ela pode estar num modo que não pergunta. Troque com Shift+Tab no terminal dela, ou feche e abra de novo.";
   return `A troca não se confirmou. ${r.agora ? `A sessão está em: ${NOME_DO_JEITO[r.agora]}.` : "A sessão não mostra o jeito em que está."} Confira no terminal.`;
 }
@@ -60,7 +64,7 @@ export function FaixaDoEscrito(p: { bancada: Bancada; telas: Telas; s: SessaoDaB
       texto={texto}
       regiao="nao-enviado"
       botoes={[
-        { rotulo: "pôr na caixa", fazer: porNaCaixa, primario: true },
+        { rotulo: "pôr na caixa", fazer: porNaCaixa },
         { rotulo: "copiar", fazer: copiar },
         { rotulo: "apagar", fazer: () => telas.esquecerOEscrito(s.id) },
       ]}
@@ -68,26 +72,44 @@ export function FaixaDoEscrito(p: { bancada: Bancada; telas: Telas; s: SessaoDaB
   );
 }
 
+/** Ao lado dos botões: o modo que não é nenhum dos dois e, quando eles não têm como valer, o porquê e o outro caminho. */
+function aoLadoDoJeito(como: ComoTrocar, jeito: Jeito | null | undefined): ReactNode {
+  if (como === "trocando") return "Trocando";
+  const outro = jeito && jeito !== "antes" && jeito !== "segue" ? NOME_DO_JEITO[jeito] : "";
+  if (como === "nao-le" || como === "nao-mostra") {
+    // Na janela estreita só cabem o modo e o caminho; o porquê inteiro está no título.
+    return (
+      <>
+        {como === "nao-le" ? "Ela não diz o jeito. " : outro && `${outro}. `}
+        <span className="na-larga">{como === "nao-le" ? "Use " : "Aqui a troca não se confirma. Use "}</span>
+        Shift+Tab no terminal.
+      </>
+    );
+  }
+  return jeito === null ? "O jeito não aparece agora" : outro;
+}
+
 function EscolhaDoJeito(p: { bancada: Bancada; telas: Telas; s: SessaoDaBancada }) {
+  const como = p.telas.comoTrocar(p.s.id);
   const jeito = p.telas.jeito(p.s.id);
-  const pode = p.telas.podeMudarOJeito(p.s.id);
-  const outro = p.telas.trocandoOJeito(p.s.id) ? "Trocando" : jeito === undefined ? "" : jeito === null ? "O jeito não aparece na tela dela" : jeito === "antes" || jeito === "segue" ? "" : NOME_DO_JEITO[jeito];
+  const aoLado = aoLadoDoJeito(como, jeito);
+  const semConfirmar = como === "nao-le" || como === "nao-mostra" ? SEM_CONFIRMAR[como] : undefined;
   return (
-    <div className="jeito" role="group" aria-label="O jeito da sessão" data-jeito={jeito ?? undefined}>
+    <div className="jeito" role="group" aria-label="O jeito da sessão" aria-describedby="ao-lado-do-jeito" data-jeito={jeito ?? undefined} data-como={como}>
       {(["antes", "segue"] as const).map((k) => (
         <button
           key={k}
           type="button"
           aria-pressed={jeito === k}
-          disabled={!pode}
-          title={pode ? undefined : "Troque quando a sessão estiver parada e com a caixa vazia"}
+          disabled={como !== "pode"}
+          title={semConfirmar ?? (como === "pode" ? undefined : "Troque quando a sessão estiver parada e com a caixa vazia")}
           onClick={() => jeito !== k && void trocarOJeito(p.bancada, p.telas, p.s, k)}
         >
           {NOME_DO_JEITO[k]}
         </button>
       ))}
-      <span className="outro-jeito" title={outro}>
-        {outro}
+      <span className="outro-jeito" id="ao-lado-do-jeito" title={semConfirmar ?? (typeof aoLado === "string" ? aoLado : undefined)}>
+        {aoLado}
       </span>
     </div>
   );
