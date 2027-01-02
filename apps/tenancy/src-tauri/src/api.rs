@@ -22,7 +22,25 @@ const MAIOR_CORPO: u64 = 16 * 1024 * 1024;
 
 /// Só o que a tela pode mandar.
 const METODOS: [&str; 5] = ["GET", "POST", "PATCH", "PUT", "DELETE"];
-const CABECALHOS: [&str; 3] = ["authorization", "content-type", "x-linha"];
+const CABECALHOS: [&str; 4] = ["authorization", "content-type", "x-linha", TOKEN_DA_MAQUINA];
+/// A prova de que o pedido sai deste computador: só vai às rotas que a pedem.
+const TOKEN_DA_MAQUINA: &str = "x-maquina-token";
+const ROTAS_DA_MAQUINA: &str = "/os/esta-maquina/";
+/// Onde a pessoa aprova a abertura de uma sessão. O sim é do navegador dela, e daqui nem sai.
+const ROTAS_DO_SIM: &str = "/os/me/sessoes-pedidas";
+
+/// Como o app se apresenta ao Tenancy, em todo pedido e na janela que mostra o web. É por este nome que o
+/// Tenancy sabe que a sessão é a de um aplicativo, e não a do navegador.
+pub fn apresentacao(versao: &str) -> String {
+    let sistema = if cfg!(windows) {
+        "windows"
+    } else if cfg!(target_os = "macos") {
+        "macos"
+    } else {
+        "linux"
+    };
+    format!("novasce-tenancy-{sistema}/{versao}")
+}
 
 #[derive(Deserialize)]
 pub struct Pedido {
@@ -101,7 +119,7 @@ impl Api {
             .max_redirects(0)
             .max_redirects_will_error(false)
             .timeout_global(Some(prazo))
-            .user_agent(format!("novasce-tenancy-instalavel/{versao}"))
+            .user_agent(apresentacao(versao))
             .build();
         Self { base, web: None, agente: config.into() }
     }
@@ -117,6 +135,12 @@ impl Api {
         }
         if !p.cabecalhos.keys().all(|c| CABECALHOS.contains(&c.to_ascii_lowercase().as_str())) {
             return Err("cabeçalho que o app não usa".into());
+        }
+        if p.cabecalhos.keys().any(|c| c.eq_ignore_ascii_case(TOKEN_DA_MAQUINA)) && !p.url[base.len()..].starts_with(ROTAS_DA_MAQUINA) {
+            return Err("o token deste computador não vai a esta rota".into());
+        }
+        if p.url[base.len()..].to_ascii_lowercase().contains(ROTAS_DO_SIM) {
+            return Err("abrir uma sessão de longe só se aprova no navegador".into());
         }
         Ok(())
     }
@@ -258,7 +282,9 @@ mod testes {
         let chegou = recebe.recv().unwrap();
         assert!(chegou.starts_with("POST /api/v1/auth/login HTTP/1.1\r\n"), "{chegou}");
         assert!(chegou.ends_with(corpo));
-        assert!(chegou.to_ascii_lowercase().contains("user-agent: novasce-tenancy-instalavel/0.0.0\r\n"));
+        let sistema = if cfg!(windows) { "windows" } else if cfg!(target_os = "macos") { "macos" } else { "linux" };
+        assert!(chegou.to_ascii_lowercase().contains(&format!("user-agent: novasce-tenancy-{sistema}/0.0.0\r\n")), "{chegou}");
+        assert!(!chegou.to_ascii_lowercase().contains("x-tenancy-client"), "{chegou}");
         assert_eq!(serde_json::to_value(&r).unwrap()["status"], 401);
     }
 
@@ -299,6 +325,20 @@ mod testes {
         }
         assert!(vai("https://tenancy.exemplo.invalid/api/v1/x", "TRACE", &[]).is_err());
         assert!(vai("https://tenancy.exemplo.invalid/api/v1/x", "GET", &[("Host", "outro")]).is_err());
+        // Estes dois dizem "vim do login do web": o app nunca os manda, nem se a tela pedir, nem troca o nome dele.
+        for c in ["x-tenancy-client-ip", "X-Tenancy-Client-UA", "User-Agent"] {
+            assert!(vai("https://tenancy.exemplo.invalid/api/v1/auth/login", "POST", &[(c, "Mozilla/5.0")]).is_err(), "{c}");
+        }
+        // Nem aprovar: o sim é do navegador.
+        for rota in ["os/me/sessoes-pedidas/x/aprovar", "OS/me/Sessoes-Pedidas/x/aprovar", "os/me/sessoes-pedidas"] {
+            assert!(vai(&format!("https://tenancy.exemplo.invalid/api/v1/{rota}"), "POST", &[("Authorization", "x")]).is_err(), "{rota}");
+        }
+        let token = [("X-Maquina-Token", "token-de-exemplo")];
+        assert!(vai("https://tenancy.exemplo.invalid/api/v1/os/esta-maquina/sessoes", "GET", &token).is_ok());
+        for url in ["https://tenancy.exemplo.invalid/api/v1/auth/me", "https://tenancy.exemplo.invalid/api/v1/os/me/maquinas"] {
+            let e = vai(url, "GET", &token).unwrap_err();
+            assert!(e.contains("token deste computador") && !e.contains("token-de-exemplo"), "{e}");
+        }
         assert!(api("").conferir(&pedido("GET", "/x".into(), &[], None)).is_err());
         // O valor torto não aparece no erro.
         let e = a.pedir(pedido("GET", "https://tenancy.exemplo.invalid/api/v1/x".into(), &[("Authorization", "Bearer chave\nde-exemplo")], None)).unwrap_err();

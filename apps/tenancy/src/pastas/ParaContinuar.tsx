@@ -3,7 +3,6 @@
 // Abrir move para continuados antes da CLI subir; copiar não move; em espera
 // fica à parte, sem abrir. Toda gravação sai de um clique e tem Desfazer.
 import {
-  abrirPasta,
   ARQUIVO_DA_ORDEM,
   ARQUIVO_DA_RESPOSTA,
   arranjar,
@@ -38,18 +37,16 @@ import {
   type Motor,
   type PastaParaContinuar,
 } from "@novasce/pastas";
-import { useCallback, useState } from "react";
-import type { Bancada, SessaoDaBancada } from "../bancada/bancada";
+import { useCallback, useEffect, useState } from "react";
+import type { Bancada } from "../bancada/bancada";
 import { NOME_DA_IA } from "../bancada/modelo";
 import { Cabeca } from "../cara/Pagina";
-import type { Entrega } from "../bancada/entrega";
 import { EstadoDaTela } from "../casca/estado";
 import { useBancada } from "../casca/usar";
+import { useAbriram, useLonge, type Longe } from "../longe/estado";
+import { abrirDaFila, type Entregar } from "./abrir";
 import { agoraAqui, contar, diaCurto, FolhaDaResposta, lerAResposta, LinhaReservada, useLeitura, useUmaPorVez, type PastaDaResposta } from "./comum";
 import "./cara.css";
-
-/** Entrega o pedido a uma sessão aberta (as `Telas` leem o terminal dela). */
-type Entregar = (sessao: string, texto: string, demorou?: () => void) => Promise<Entrega>;
 
 type Aba = "a-continuar" | "continuados" | "em-espera";
 const ABAS: { id: Aba; rotulo: string }[] = [
@@ -120,6 +117,15 @@ interface DaPagina {
   /** O nome do brain, quando há mais de um. */
   nomeDoBrain: (brain: string) => string | null;
   colar: (alvo: PastaDaResposta) => void;
+  /** A aprovação de longe, só na cara nova. */
+  longe?: Longe;
+}
+
+/** Onde o pedido está no Tenancy. Com a chave ligada a linha existe em todo cartão: o estado muda sem mexer na página. */
+function LinhaDeLonge(p: { longe: Longe; pasta: string }) {
+  useLonge(p.longe);
+  const diz = p.longe.linhaDe(p.pasta);
+  return diz ? <LinhaReservada regiao="de-longe">{diz}</LinhaReservada> : null;
 }
 
 function Cartao(p: DaPagina & { pasta: Item }) {
@@ -137,61 +143,18 @@ function Cartao(p: DaPagina & { pasta: Item }) {
   const dias = estado === "em-espera" ? diasDesde(partesDoNome(p.pasta.nome).data, agoraAqui(p.bancada).slice(0, 10)) : null;
 
   const abrir = async () => {
-    try {
-      const escolha = { modelo: modelo?.modelo ?? null, esforco: modelo?.esforco ?? null };
-      const ia = NOME_DA_IA[motor];
-      let entrega: Entrega | null = null;
-      let sessao: SessaoDaBancada | null = null;
-      // A pasta só fica em continuados quando a CLI recebeu o pedido; sair do app espera a volta dela.
-      const r = await p.bancada.acompanhar(abrirPasta(arquivos, {
-        brain: p.pasta.brain,
+    const fazer = () =>
+      abrirDaFila(p.bancada, {
+        brain,
         pasta: p.pasta.caminho,
-        app: "Tenancy",
-        cliExiste: async () => {
-          const v = await mao.cli.versao(motor);
-          return "codigo" in v && v.codigo === 0;
-        },
-        iniciar: async (prompt) => {
-          const s = await p.bancada.abrir({
-            programa: motor,
-            pasta: p.pasta.brain,
-            nome: nomeDe(p.pasta.caminho),
-            escolha,
-          });
-          // Já com a origem: quem devolver a pasta durante a espera sabe que há uma sessão com ela.
-          s.origem = `${p.pasta.brain}/continuar/continuados/${nomeDe(p.pasta.caminho)}`;
-          sessao = s;
-          p.aberta(s.id);
-          entrega = await p.entregar(s.id, prompt, () =>
-            p.bancada.recado(`O pedido entra sozinho quando o ${ia} mostrar a caixa livre. Se ele pergunta algo, responda na sessão.`, false),
-          );
-          if (entrega !== "entregue" && entrega !== "na-caixa") return false;
-          if (entrega === "na-caixa") p.bancada.recado(`O pedido está na caixa do ${ia}: confira e aperte Enter.`, false);
-          return true;
-        },
-      }));
-      // O nome em continuados pode ter ganhado um " 2".
-      if (sessao) (sessao as SessaoDaBancada).origem = r.abriu ? r.pasta : undefined;
-      if (!r.abriu) {
-        const texto = {
-          "sem-prompt": "O prompt.txt desta pasta está vazio: nada para abrir.",
-          "prompt-fora": "O prompt.txt desta pasta é um atalho para fora das notas: não abri nem li.",
-          "prompt-grande": "O pedido passa de 256 KB: abra a sessão e cole o que precisar.",
-          "cli-ausente": `O ${NOME_DA_IA[motor]} não está instalado neste computador. A instalação assistida chega com as ferramentas.`,
-          "nao-moveu": "A pasta não saiu de a-continuar: a sessão não abriu.",
-          "sessao-falhou": `${
-            entrega === "saiu"
-              ? `O ${ia} fechou antes de receber o pedido.`
-              : entrega === "sem-colar"
-                ? `O ${ia} não aceitou a colagem: a sessão ficou aberta sem o pedido. Copie o prompt e cole nela.`
-                : // A Bancada já disse por que não abriu.
-                  p.bancada.recadoAtual?.erro
-                  ? p.bancada.recadoAtual.texto
-                  : "A sessão não abriu."
-          } ${r.pasta === p.pasta.caminho ? "A pasta voltou para a-continuar." : "A pasta ficou em continuados: não consegui voltar com ela."}`,
-        }[r.motivo!];
-        p.bancada.recado(texto, true);
-      }
+        motor,
+        escolha: { modelo: modelo?.modelo ?? null, esforco: modelo?.esforco ?? null },
+        entregar: p.entregar,
+        aberta: p.aberta,
+      });
+    try {
+      if (p.longe) await p.longe.daqui(p.pasta.caminho, fazer);
+      else await fazer();
     } finally {
       setAbrindo(false);
       p.mudou();
@@ -271,6 +234,7 @@ function Cartao(p: DaPagina & { pasta: Item }) {
           {abrindo && abertas ? `Há ${contar(abertas, "sessão aberta", "sessões abertas")}. ` : ""}Abrir sozinha: {sozinhaPor}
         </p>
       ) : null}
+      {p.longe && estado === "a-continuar" ? <LinhaDeLonge longe={p.longe} pasta={p.pasta.caminho} /> : null}
       <div className="linha botoes">
         {estado === "a-continuar" ? (
           abrindo ? (
@@ -438,12 +402,16 @@ const VAZIO: Record<Aba, [string, string]> = {
   continuados: ["Nada retomado ainda.", "As pastas que já abriram uma sessão ficam aqui."],
 };
 
-export function ParaContinuar(p: { bancada: Bancada; aberta: (id: string) => void; entregar: Entregar; semRelogio?: boolean; nova?: boolean }) {
+export function ParaContinuar(p: { bancada: Bancada; aberta: (id: string) => void; entregar: Entregar; semRelogio?: boolean; nova?: boolean; longe?: Longe }) {
   useBancada(p.bancada);
   const [aba, setAba] = useState<Aba>("a-continuar");
   const [colando, setColando] = useState<PastaDaResposta | null>(null);
   const ler = useCallback(() => lerFila(p.bancada), [p.bancada]);
   const [leitura, reler] = useLeitura(ler, p.semRelogio);
+  const abriram = useAbriram(p.longe);
+  useEffect(() => {
+    if (abriram) reler();
+  }, [abriram, reler]);
   const fila = leitura.fase === "pronta" ? leitura.valor : null;
   const daAba = fila?.abas[aba] ?? [];
   const daPagina: DaPagina = {
@@ -453,6 +421,7 @@ export function ParaContinuar(p: { bancada: Bancada; aberta: (id: string) => voi
     mudou: reler,
     nomeDoBrain: (brain) => (fila?.comNome ? (fila.brains.find((b) => b.pasta === brain)?.nome ?? nomeDe(brain)) : null),
     colar: setColando,
+    longe: p.longe,
   };
   return (
     <div className={p.nova ? "pagina da-fila para-continuar cara cn-pagina" : "pagina da-fila para-continuar"} data-pagina="para-continuar">

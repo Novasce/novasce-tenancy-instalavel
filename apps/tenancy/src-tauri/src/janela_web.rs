@@ -5,6 +5,10 @@
 //! mesma janela; download só da origem do web. A janela `principal` recebe
 //! só o caminho de cada navegação (nunca a busca, onde vai o código), para
 //! perceber quando o web cai no login (UC34), e o aviso de que a janela fechou.
+//!
+//! Esta janela mora no computador em que a IA roda, então não é o navegador da
+//! pessoa: apresenta-se com o nome do app, e o sim que abre uma sessão de longe
+//! não vale nela. Pelo mesmo motivo, o login do web não abre aqui.
 
 use tauri::webview::{DownloadEvent, NewWindowResponse};
 use tauri::{AppHandle, Emitter, Manager, Url, WebviewUrl, WebviewWindowBuilder, WindowEvent};
@@ -16,6 +20,8 @@ pub const ROTULO: &str = "agentes";
 pub enum Destino {
     Fica,
     Navegador,
+    /// O login do web: entrar é pelo app, nunca numa janela dele.
+    Nenhum,
 }
 
 pub fn mesma_origem(a: &Url, b: &Url) -> bool {
@@ -27,12 +33,23 @@ pub fn origem_do_app(u: &Url) -> bool {
     u.scheme() == "tauri" || u.host_str() == Some("tauri.localhost")
 }
 
+/// O nome do app vem primeiro: não começa como um navegador, e não se perde se o texto for cortado.
+pub fn apresentacao_da_janela(versao: &str) -> String {
+    let (sistema, motor) = if cfg!(windows) { ("Windows NT 10.0; Win64; x64", "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36") } else { ("X11; Linux x86_64", "AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15") };
+    format!("{} Mozilla/5.0 ({sistema}) {motor}", crate::api::apresentacao(versao))
+}
+
+fn e_o_login(u: &Url) -> bool {
+    u.path_segments().and_then(|mut p| p.next()).is_some_and(|p| p.eq_ignore_ascii_case("login"))
+}
+
 /// Fica na janela só o que é da origem do web (ou do app, no ensaio); o resto vai ao navegador.
 pub fn decidir(base: Option<&Url>, destino: &Url) -> Destino {
     if destino.scheme() == "about" {
         return Destino::Fica;
     }
     match base {
+        Some(b) if mesma_origem(b, destino) && e_o_login(destino) => Destino::Nenhum,
         Some(b) if mesma_origem(b, destino) => Destino::Fica,
         None if origem_do_app(destino) => Destino::Fica,
         _ => Destino::Navegador,
@@ -76,6 +93,7 @@ pub fn abrir_agentes(app: AppHandle, endereco: String) -> Result<(), String> {
     let (base_nova, base_baixar) = (base.clone(), base.clone());
     let janela = WebviewWindowBuilder::new(&app, ROTULO, url)
         .title("Agentes · Tenancy")
+        .user_agent(&apresentacao_da_janela(&app.package_info().version.to_string()))
         .inner_size(1264.0, 728.0)
         .min_inner_size(1024.0, 728.0)
         .on_navigation(move |destino| {
@@ -86,6 +104,7 @@ pub fn abrir_agentes(app: AppHandle, endereco: String) -> Result<(), String> {
                     ao_navegador(&navegou, destino);
                     false
                 }
+                Destino::Nenhum => false,
             }
         })
         .on_new_window(move |destino, _| {
@@ -96,6 +115,7 @@ pub fn abrir_agentes(app: AppHandle, endereco: String) -> Result<(), String> {
                     }
                 }
                 Destino::Navegador => ao_navegador(&nova, &destino),
+                Destino::Nenhum => {}
             }
             NewWindowResponse::Deny
         })
@@ -106,6 +126,7 @@ pub fn abrir_agentes(app: AppHandle, endereco: String) -> Result<(), String> {
                     ao_navegador(&baixar, &url);
                     false
                 }
+                Destino::Nenhum => false,
             },
             _ => true,
         })
@@ -138,6 +159,25 @@ mod testes {
         assert_eq!(decidir(Some(&base), &u("http://web.exemplo.invalid/ia/agentes")), Destino::Navegador);
         assert_eq!(decidir(Some(&base), &u("https://web.exemplo.invalid:8443/")), Destino::Navegador);
         assert_eq!(decidir(Some(&base), &u("about:blank")), Destino::Fica);
+    }
+
+    /// Um sim dado nesta janela não pode passar pelo do navegador: nem o começo do nome é de um, e o do app
+    /// está dentro do que o web repassa (300 letras).
+    #[test]
+    fn a_janela_se_apresenta_como_o_app() {
+        let nome = apresentacao_da_janela("12.34.56");
+        assert!(nome.starts_with("novasce-tenancy-") && nome.contains("/12.34.56 "), "{nome}");
+        assert!(!nome.starts_with("Mozilla/") && nome.is_ascii() && nome.len() < 300, "{nome}");
+        assert!(include_str!("janela_web.rs").contains(".user_agent(&apresentacao_da_janela("), "a janela nasce sem o nome do app");
+    }
+
+    #[test]
+    fn o_login_do_web_nao_abre_dentro_do_app() {
+        let base = u("https://web.exemplo.invalid/entrar/app?codigo=x");
+        for login in ["https://web.exemplo.invalid/login", "https://web.exemplo.invalid/login?de=%2Fia%2Fagentes", "https://web.exemplo.invalid/login/", "https://web.exemplo.invalid/Login/codigo"] {
+            assert_eq!(decidir(Some(&base), &u(login)), Destino::Nenhum, "{login}");
+        }
+        assert_eq!(decidir(Some(&base), &u("https://web.exemplo.invalid/ia/login-dos-agentes")), Destino::Fica);
     }
 
     #[test]
@@ -177,11 +217,11 @@ mod testes {
     #[test]
     fn comandos_so_com_permissao() {
         let build = include_str!("../build.rs");
-        for c in ["tipo_da_mao", "info", "imprimir_e_sair", "abrir_agentes", "mao_ligar", "mao_pedir", "banco_ler", "banco_gravar", "atualizar_montagem", "atualizar_conferir", "atualizar_baixar", "atualizar_instalar"] {
+        for c in ["tipo_da_mao", "info", "imprimir_e_sair", "abrir_agentes", "mao_ligar", "mao_pedir", "banco_ler", "banco_gravar", "longe_ler", "longe_gravar", "longe_gastar", "atualizar_montagem", "atualizar_conferir", "atualizar_baixar", "atualizar_instalar"] {
             assert!(build.contains(&format!("\"{c}\"")), "comando sem permissão no manifesto: {c}");
         }
         let principal = include_str!("../capabilities/principal.json");
-        for c in ["abrir-agentes", "mao-ligar", "mao-pedir", "banco-ler", "banco-gravar", "atualizar-montagem", "atualizar-conferir", "atualizar-baixar", "atualizar-instalar"] {
+        for c in ["abrir-agentes", "mao-ligar", "mao-pedir", "banco-ler", "banco-gravar", "longe-ler", "longe-gravar", "longe-gastar", "atualizar-montagem", "atualizar-conferir", "atualizar-baixar", "atualizar-instalar"] {
             assert!(principal.contains(&format!("\"allow-{c}\"")), "a principal sem {c}");
         }
         assert!(principal.contains("\"windows\": [\n    \"principal\"\n  ]"));

@@ -15,6 +15,8 @@ A fila do brain, dos espaços e dos outros brains da tabela `_meta/brains.md`. L
 
 O prazo do Cobrar? (1 a 10 dias úteis, 3 de fábrica) fica nas preferências do app, não nas notas.
 
+Com a aprovação de longe ligada, a primeira linha também sai do sim da pessoa no Tenancy: [abrir-de-longe.md](abrir-de-longe.md).
+
 ## As regras
 
 - **O app não manda mensagem.** Copia o texto e o lembrete, e abre a pasta (`abrir-pasta`: `xdg-open` no Linux, Explorer no Windows, sempre com a raiz). Copiar não move nada.

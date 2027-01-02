@@ -258,8 +258,9 @@ describe("autoteste de geometria (E9)", () => {
     const responder = ["Aprovar: Folga", "Desfazer: Folga", "Recusar: Férias", "Desfazer: Férias", "Aceitar: ", "Desfazer: ", "a volta não chega", "o alto não anda", "ler de novo"].map((x) => `agora, responder: ${x}`);
     const doCartao = ["Desfazer, na sessão", "Levar para Fazendo", "Desfazer", "Levar para Feito, na sessão", "Desfazer o Feito, na sessão", "Levar para Feito", "Desfazer o Feito", "Levar para Feito, no fecho", "Desfazer, no fecho", "Ainda não, no fecho"].map((x) => `do cartão: ${x}`);
     const porCerebro = ["a ajudante abre", "a ajudante pergunta", "a que caiu espera", "a do Pessoal volta", "foco"].map((n) => `por cérebro: ${n}`);
+    const deLonge = ["ligar", "o pedido vai", "o pedido vai, o último cartão", "recusado", "recusado, o último cartão", "desligar"].map((n) => `abrir de longe: ${n}`);
     expect(soNaNova.filter((n) => n.startsWith("por cérebro: "))).toEqual(porCerebro);
-    expect(soNaNova.filter((n) => !daFatia.includes(n) && !porCerebro.includes(n))).toEqual([...DA_AJUDA_E_DAS_ABAS, ...DE_QUEM_RESPONDE, ...DENTRO_DA_SESSAO, "agora: uma sessão termina", "agora: a lista inteira", "agora: uma sessão trabalha", "agora: uma sessão volta a perguntar", ...responder, ...doCartao, "mensagens: a aba Envios", "mensagens: de volta às Conversas"]);
+    expect(soNaNova.filter((n) => !daFatia.includes(n) && !porCerebro.includes(n))).toEqual([...DA_AJUDA_E_DAS_ABAS, ...DE_QUEM_RESPONDE, ...DENTRO_DA_SESSAO, "agora: uma sessão termina", "agora: a lista inteira", "agora: uma sessão trabalha", "agora: uma sessão volta a perguntar", ...responder, ...doCartao, "mensagens: a aba Envios", "mensagens: de volta às Conversas", ...deLonge]);
     expect(passos(saida).filter((n) => !passos(nova).includes(n))).toEqual([]);
   }, 30_000);
 });

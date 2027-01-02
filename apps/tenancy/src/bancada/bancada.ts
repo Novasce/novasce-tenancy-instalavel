@@ -6,7 +6,7 @@ import type { MaoDoHost, PedidoDeTerminal, TerminalAberto } from "../mao/tipos";
 import { bancoNaMemoria, type BancoDeSessoes } from "./banco";
 import { antesDaSessao, type AntesDaSessao } from "./deixou";
 import { falhaDoPreparo, prepararConta, type ContaDoClaude } from "./contas";
-import { ehMotor, opcoesDoModelo, type EscolhaDoModelo } from "./modelo";
+import { ehMotor, opcoesDePerguntar, opcoesDoModelo, type EscolhaDoModelo } from "./modelo";
 import { fraseDaPassagem, paraContinuarDe, passagemDe } from "./passagem";
 import { maoDeProcessosDe, protegidosDoHost } from "./processos";
 import { principalDe, retratoAoFechar } from "./repos";
@@ -104,6 +104,8 @@ export interface SessaoDaBancada {
   aberta?: true;
   /** A pessoa mandou encerrar. Fica também quando o processo não saiu: quem mandou não a quer de volta. */
   mandouEncerrar?: true;
+  /** Aprovada de longe: sobe perguntando antes de agir, também ao reabrir, diga o que disser a configuração da CLI. */
+  perguntaAntes?: true;
   /** Processos da sessão que não saíram nem à força: ela não os larga, e encerrar tenta de novo. */
   restos?: { pid: number; inicio: string }[];
 }
@@ -135,6 +137,7 @@ export interface PedidoDeSessao {
   conta?: ContaDoClaude;
   escolha?: EscolhaDoModelo;
   grupo?: string;
+  perguntaAntes?: true;
 }
 
 /** O que sai do ambiente antes da CLI subir: uma sessão do Claude dentro de outra se confunde. */
@@ -477,6 +480,7 @@ export class Bancada {
       conta: p.programa === "claude" ? p.conta : undefined,
       escolha: p.escolha,
       grupo: p.grupo,
+      ...(p.perguntaAntes ? { perguntaAntes: true } : {}),
     };
     this.lista.push(sessao);
     // Enquanto sobe, a tela a mostra sem terminal: "Abrir de novo" espera a vez e acha a sessão aberta.
@@ -533,6 +537,7 @@ export class Bancada {
 
   private async subir(sessao: SessaoDaBancada, p: PedidoDeSessao): Promise<void> {
     const opcoes = [...(p.opcoes ?? [])];
+    if (sessao.perguntaAntes && sessao.programa === "claude") opcoes.unshift(...(await opcoesDePerguntar(this.mao)));
     if (ehMotor(sessao.programa)) {
       const m = await opcoesDoModelo(this.mao, sessao.programa, sessao.escolha);
       if (m.aviso) this.recado(m.aviso, true);

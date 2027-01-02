@@ -22,6 +22,7 @@ export interface LinhaDoBanco {
   antes?: SessaoDaBancada["antes"];
   grupo?: string;
   aberta?: true;
+  perguntaAntes?: true;
 }
 
 export interface BancoDeSessoes {
@@ -37,7 +38,7 @@ export interface BancoDeSessoes {
  */
 export function linhaDe(s: SessaoDaBancada): LinhaDoBanco {
   const { id, nome, nomeManual, pasta, programa, criadaEm, ultimaVez, ordem, worktree, conta, escolha, origem, paraContinuarAntes, antes, grupo } = s;
-  return { id, nome, nomeManual, pasta, programa, criadaEm, ultimaVez, ordem, worktree, conta, escolha, origem, paraContinuarAntes, antes, grupo };
+  return { id, nome, nomeManual, pasta, programa, criadaEm, ultimaVez, ordem, worktree, conta, escolha, origem, paraContinuarAntes, antes, grupo, ...(s.perguntaAntes ? { perguntaAntes: true } : {}) };
 }
 
 /** A linha com a marca de quem está aberta; sem a marca, a linha é a de sempre. */

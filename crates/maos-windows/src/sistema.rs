@@ -12,7 +12,7 @@ use std::process::Command;
 use maos_comum::comandos;
 use maos_comum::arquivos::{self, do_sistema, para_a_tela};
 use maos_comum::protocolo::{Alvo, DoApp, Lugar, PedidoDeTerminal, Processo, Recusa, Sinal, PROTOCOLO};
-use maos_comum::servidor::Sistema;
+use maos_comum::servidor::{Guardado, Sistema};
 use windows_sys::Win32::Storage::FileSystem::GetShortPathNameW;
 
 use crate::cofre;
@@ -31,6 +31,13 @@ pub struct Windows {
 impl Default for Windows {
     fn default() -> Self {
         Self { home: env::var_os("USERPROFILE").map(PathBuf::from).unwrap_or_else(|| PathBuf::from(r"C:\")) }
+    }
+}
+
+fn conta_de(qual: Guardado) -> &'static str {
+    match qual {
+        Guardado::Sessao => cofre::SESSAO,
+        Guardado::Maquina => cofre::MAQUINA,
     }
 }
 
@@ -199,16 +206,16 @@ impl Sistema for Windows {
         Some(c)
     }
 
-    fn cofre_ler(&self) -> Result<Option<String>, String> {
-        Ok(cofre::ler(cofre::SERVICO, cofre::SESSAO)?.map(|s| s.expor().to_string()))
+    fn cofre_ler(&self, qual: Guardado) -> Result<Option<String>, String> {
+        Ok(cofre::ler(cofre::SERVICO, conta_de(qual))?.map(|s| s.expor().to_string()))
     }
 
-    fn cofre_gravar(&self, valor: &str) -> Result<(), String> {
-        cofre::gravar(cofre::SERVICO, cofre::SESSAO, valor)
+    fn cofre_gravar(&self, qual: Guardado, valor: &str) -> Result<(), String> {
+        cofre::gravar(cofre::SERVICO, conta_de(qual), valor)
     }
 
-    fn cofre_apagar(&self) -> Result<(), String> {
-        cofre::apagar(cofre::SERVICO, cofre::SESSAO).map(|_| ())
+    fn cofre_apagar(&self, qual: Guardado) -> Result<(), String> {
+        cofre::apagar(cofre::SERVICO, conta_de(qual)).map(|_| ())
     }
 
     fn abrir_pasta(&self, pasta: &Path) -> Result<(), String> {

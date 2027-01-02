@@ -10,7 +10,7 @@ if (args[0] === "--version") {
   process.exit();
 }
 if (args[0] === "--help") {
-  console.log("--model --effort --continue");
+  console.log(`--model --effort --continue\n  --permission-mode <mode>  (choices: "acceptEdits", "auto", "manual", "plan")`);
   process.exit();
 }
 const casa = process.env.HOME;

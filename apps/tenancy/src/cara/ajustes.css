@@ -216,3 +216,14 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* A frase da chave pede duas linhas na coluna: a altura é a do texto, igual ligada e desligada. */
+.ajustes.cara [data-regiao="abrir-de-longe"] .interruptor {
+  height: auto;
+  min-height: 28px;
+  text-align: left;
+}
+
+.ajustes.cara [data-regiao="abrir-de-longe"] .interruptor-trilho {
+  flex: none;
+}

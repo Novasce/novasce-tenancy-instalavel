@@ -261,8 +261,14 @@ fn a_chave_de_acesso_pelo_ajudante() {
     assert_eq!(c.pedir(json!({ "op": "cofre-ler" })).unwrap(), json!("chave-de-exemplo"));
     let argumentos = std::fs::read(format!("/proc/{}/cmdline", c.pid())).unwrap();
     assert!(!String::from_utf8_lossy(&argumentos).contains("chave-de-exemplo"));
+    c.pedir(json!({ "op": "cofre-da-maquina-gravar", "valor": "token-de-exemplo" })).unwrap();
+    assert_eq!(c.pedir(json!({ "op": "cofre-da-maquina-ler" })).unwrap(), json!("token-de-exemplo"));
+    assert_eq!(std::fs::metadata(casa.path().join(".local/state/novasce/tenancy-maquina")).unwrap().permissions().mode() & 0o777, 0o600);
     c.pedir(json!({ "op": "cofre-apagar" })).unwrap();
     assert!(!reserva.exists());
+    assert_eq!(c.pedir(json!({ "op": "cofre-da-maquina-ler" })).unwrap(), json!("token-de-exemplo"), "sair da conta não leva o token do computador");
+    c.pedir(json!({ "op": "cofre-da-maquina-apagar" })).unwrap();
+    assert_eq!(c.pedir(json!({ "op": "cofre-da-maquina-ler" })).unwrap(), Value::Null);
     // Não há pedido que leia outra conta do cofre: o nome a mais não muda nada.
     std::fs::write(casa.path().join(".local/state/novasce/tenancy-pessoa"), "login-do-os").unwrap();
     assert_eq!(c.pedir(json!({ "op": "cofre-ler", "conta": "tenancy-pessoa" })).unwrap(), Value::Null);

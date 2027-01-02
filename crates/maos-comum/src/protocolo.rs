@@ -11,7 +11,7 @@ use crate::registros::ParaLer;
 /// Sobe quando um pedido ou um evento muda de forma, ou quando nasce um pedido.
 /// O app só usa um ajudante que responda o mesmo número (o da imagem do sistema
 /// pode estar atrás).
-pub const PROTOCOLO: u32 = 7;
+pub const PROTOCOLO: u32 = 8;
 
 /// A marca que o app põe em toda sessão. Do ambiente só ela é lida.
 pub const MARCA: &str = "TENANCY_SESSAO";
@@ -111,6 +111,11 @@ pub enum Pedido {
     CofreLer,
     CofreGravar { valor: Segredo },
     CofreApagar,
+    // O token deste computador no Tenancy, que só existe com a aprovação de longe ligada. Outra
+    // conta do cofre, com pedidos próprios: nenhum deles lê nem troca a chave de acesso.
+    CofreDaMaquinaLer,
+    CofreDaMaquinaGravar { valor: Segredo },
+    CofreDaMaquinaApagar,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -195,6 +200,9 @@ mod testes {
         let p: Pedido = serde_json::from_value(serde_json::json!({ "op": "cofre-gravar", "valor": "chave-de-exemplo" })).unwrap();
         assert_eq!(p, Pedido::CofreGravar { valor: Segredo("chave-de-exemplo".into()) });
         assert!(!format!("{p:?}").contains("chave-de-exemplo"));
+        let m: Pedido = serde_json::from_value(serde_json::json!({ "op": "cofre-da-maquina-gravar", "valor": "chave-de-exemplo" })).unwrap();
+        assert_eq!(m, Pedido::CofreDaMaquinaGravar { valor: Segredo("chave-de-exemplo".into()) });
+        assert!(!format!("{m:?}").contains("chave-de-exemplo"));
         for torto in [serde_json::json!({ "op": "cofre-gravar", "valor": ["chave-de-exemplo"] }), serde_json::json!({ "op": "cofre", "valor": "chave-de-exemplo" })] {
             let e = serde_json::from_value::<Pedido>(torto).unwrap_err().to_string();
             assert!(!e.contains("chave-de-exemplo"), "{e}");

@@ -20,6 +20,15 @@ use crate::terminal::{tamanho, Credito, Pseudoterminal};
 use crate::texto::Decodificador;
 use crate::{arquivos, comandos, conta, dentro, notas, registros};
 
+/// Os dois valores que o app guarda no cofre, cada um na sua conta.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Guardado {
+    /// A chave de acesso da pessoa.
+    Sessao,
+    /// O token deste computador no Tenancy.
+    Maquina,
+}
+
 /// O que muda de um sistema para o outro.
 pub trait Sistema: Send + Sync + 'static {
     /// O que segura a árvore da sessão: o Job Object no Windows, nada no Linux.
@@ -41,10 +50,10 @@ pub trait Sistema: Send + Sync + 'static {
     fn soltar(&self, raiz: &Alvo, arvore: &Self::Arvore);
     /// `<cli> <args>` com o PATH da pessoa; None quando ela não existe.
     fn comando_da_cli(&self, cli: &str, args: &[String]) -> Option<Command>;
-    /// A chave de acesso da conta, no cofre do sistema. O erro nunca leva o valor.
-    fn cofre_ler(&self) -> Result<Option<String>, String>;
-    fn cofre_gravar(&self, valor: &str) -> Result<(), String>;
-    fn cofre_apagar(&self) -> Result<(), String>;
+    /// O que o app guarda no cofre do sistema. O erro nunca leva o valor.
+    fn cofre_ler(&self, qual: Guardado) -> Result<Option<String>, String>;
+    fn cofre_gravar(&self, qual: Guardado, valor: &str) -> Result<(), String>;
+    fn cofre_apagar(&self, qual: Guardado) -> Result<(), String>;
     /// O gerenciador de arquivos do sistema com esta pasta, já conferida.
     fn abrir_pasta(&self, pasta: &Path) -> Result<(), String>;
 }
@@ -154,9 +163,12 @@ impl<S: Sistema> Servidor<S> {
             Pedido::RegistrosListar { contas, desde } => ok(registros::listar(&self.sistema.lugar().home, &contas, desde)),
             Pedido::RegistrosLer { contas, arquivos } => ok(registros::ler(&self.sistema.lugar().home, &contas, arquivos)?),
             Pedido::UsoDasContas { contas } => ok(registros::uso(&self.sistema.lugar().home, &contas)),
-            Pedido::CofreLer => ok(self.sistema.cofre_ler()?),
-            Pedido::CofreGravar { valor } => ok(self.sistema.cofre_gravar(&valor.0)?),
-            Pedido::CofreApagar => ok(self.sistema.cofre_apagar()?),
+            Pedido::CofreLer => ok(self.sistema.cofre_ler(Guardado::Sessao)?),
+            Pedido::CofreGravar { valor } => ok(self.sistema.cofre_gravar(Guardado::Sessao, &valor.0)?),
+            Pedido::CofreApagar => ok(self.sistema.cofre_apagar(Guardado::Sessao)?),
+            Pedido::CofreDaMaquinaLer => ok(self.sistema.cofre_ler(Guardado::Maquina)?),
+            Pedido::CofreDaMaquinaGravar { valor } => ok(self.sistema.cofre_gravar(Guardado::Maquina, &valor.0)?),
+            Pedido::CofreDaMaquinaApagar => ok(self.sistema.cofre_apagar(Guardado::Maquina)?),
         }
     }
 

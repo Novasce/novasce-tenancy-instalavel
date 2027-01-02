@@ -1,8 +1,8 @@
 # Tenancy instalável: para quem trabalha neste repositório
 
-**O que é.** O Tenancy para Windows e Linux, do mesmo código: o mesmo produto do Tenancy para Mac (as sessões da IA da pessoa, o Agora, as Mensagens, as Máquinas, as notas), com a pele de cada sistema. A referência de comportamento é o app do Mac; a meta da 0.1 é a paridade com ele, área por área. Negócio, decisões e a ordem dos passos ficam no brain da Novasce, que é privado; aqui fica o que é preciso para mexer no código.
+**O que é.** O Tenancy para Windows e Linux, do mesmo código: o mesmo produto do Tenancy para Mac (as sessões da IA da pessoa, o Agora, as Mensagens, as Máquinas, as notas), com a pele de cada sistema. A referência de comportamento é o app do Mac; a meta da 0.1 é a paridade com ele, área por área. Negócio, decisões e a ordem dos passos ficam no brain da Novasce, que é privado.
 
-**Repositório público.** Qualquer pessoa lê. Nenhum segredo, token, chave, endereço interno, nome real do time ou de cliente, nem caminho de máquina. Ver [README.md](README.md) e [SEGURANCA.md](SEGURANCA.md).
+**Repositório público.** Qualquer pessoa lê. Nenhum segredo, token, chave, endereço interno, nome real do time ou de cliente, nem caminho de máquina. Ver [SEGURANCA.md](SEGURANCA.md).
 
 ## Stack
 
@@ -15,12 +15,12 @@
 |---|---|
 | `apps/tenancy/` | O app. `src/` é a tela; `src-tauri/` é o Rust do app; `test/` os testes da tela (jsdom) |
 | `apps/sonda/` | App de teste das permissões do Flatpak. Nunca vira produto |
-| `pacotes/` | Os núcleos: `tenancy` (API e papel), `agora` (o que espera a pessoa e a resposta, a agenda, a semana, Uma por vez e o plano de Fechar o dia), `relatorio` (as horas, os trechos, o preço e o limite das contas), `quadro` (recorte, vistas, lista, Review, o cartão e as duas escritas dele), `mensagens` (as Conversas da empresa), `atualizar` (a versão nova e as Novidades), `pastas` (Para continuar e Envios), `sessoes` (tela da CLI, git, processos), `vault`, `notas` (a árvore, a busca, renomear com os links e o caderno, que é quem grava), `editor` (o CodeMirror do app do Mac, em JS), `registro`, `rotinas`, `listas`, `comecar` (estrutura das notas, persona e pedido de boas-vindas do Começar), `casos` (o conferidor dos casos) e `dia` (caducou). Os testes do `dia` e os do lote no `tenancy` leem os casos de `arquivados/` |
+| `pacotes/` | Os núcleos: `tenancy` (API e papel), `agora` (o que espera a pessoa e a resposta, a agenda, a semana, Uma por vez e o plano de Fechar o dia), `relatorio` (as horas, os trechos, o preço e o limite das contas), `quadro` (recorte, vistas, lista, Review, o cartão e as duas escritas dele), `mensagens` (as Conversas da empresa), `atualizar` (a versão nova e as Novidades), `pastas` (Para continuar e Envios), `sessoes` (tela da CLI, git, processos), `vault`, `notas` (a árvore, a busca, renomear com os links e o caderno, que é quem grava), `editor` (o CodeMirror do app do Mac, em JS), `registro`, `rotinas`, `listas`, `comecar` (as notas, a persona e o pedido do Começar), `longe`, `casos` (o conferidor dos casos) e `dia` (caducou). Os testes do `dia` e os do lote no `tenancy` leem os casos de `arquivados/` |
 | `casos-de-prova/` | Os casos em JSON que este app e o do Mac passam igual. Formato e famílias no [README da pasta](casos-de-prova/README.md) |
 | `crates/maos-comum/` | O protocolo entre a tela e as mãos, o servidor das sessões e o cliente do ajudante |
 | `crates/maos-host/` | As mãos do host Linux e o ajudante (`maos-host servir`) |
 | `crates/maos-windows/` | As mãos do Windows; os testes em `tests/` são os portões W2, W3, W4 e W7 e as sessões do P3 |
-| `scripts/linux/` | As provas no app de verdade, dirigido pelo WebKitWebDriver (as sessões do P3, a conta, o Agora, as Notas, as Mensagens, a cara nova, as Rotinas) e a CLI de mentira que as provas usam (também no Windows) |
+| `scripts/linux/` | As provas no app de verdade, dirigido pelo WebKitWebDriver (as sessões do P3, a conta, o Agora, as Notas, as Mensagens, a cara nova, as Rotinas) e a CLI de mentira delas (também no Windows) |
 | `scripts/windows/` | O W1 (instalar, desinstalar e reinstalar) e a atualização, rodados no CI |
 | `scripts/publicar/` | A versão que só sobe e o `latest.json` do Windows |
 | `flatpak/` | Manifestos, canal de teste e a chave pública do canal |
@@ -61,7 +61,8 @@ A tela fala um protocolo só (`crates/maos-comum/src/protocolo.rs`, `apps/tenanc
 - **As Notas** (`pacotes/notas`, `pacotes/editor`, `apps/tenancy/src/notas/`): [docs/notas.md](docs/notas.md), com cada escrita e como volta. Só o `Caderno` grava nota. O que ainda não foi ao disco tem cópia na pasta de dados do app, para o texto voltar se ele cair. O texto de uma nota é de qualquer origem: entra na tela só por `textContent`, e o clique num link só avisa o app.
 - **A cara nova:** [docs/cara-nova.md](docs/cara-nova.md), [a sessão](docs/dentro-da-sessao.md) e [O que a IA fez e as Rotinas](docs/o-que-a-ia-fez.md). Nasce desligada; confira nas duas.
 - **A atualização e as Novidades:** [docs/atualizacao.md](docs/atualizacao.md). O app nunca instala sozinho, diz o que fecha antes de fechar, não desce de versão e recusa pacote sem origem conferida. Permissão nova no manifesto do Flatpak impede quem já tem o app de atualizar por ele.
-- **Duas contas no mesmo cofre** (`novasce`): `tenancy-pessoa` é o login do Novasce OS, que o app só lê; `tenancy-sessao` é a chave da conta do app, a única que os pedidos `cofre-*` alcançam. Uma nunca grava por cima da outra.
+- **Abrir uma sessão de longe** (`pacotes/longe`): [docs/abrir-de-longe.md](docs/abrir-de-longe.md): o que sai e a conferência antes de abrir.
+- **Três contas no mesmo cofre** (`novasce`), e uma nunca grava por cima da outra: `tenancy-pessoa`, o login do Novasce OS, que o app só lê; `tenancy-sessao`, a chave da conta (`cofre-*`); `tenancy-maquina`, o token deste computador (`cofre-da-maquina-*`).
 
 ## O portão local (o PR se prova com ele)
 
@@ -92,7 +93,7 @@ O CI deste repositório (público, sem custo) roda em todo PR: `segredos`, `web`
 - **O SDK do Flatpak não traz a `libm` estática:** o ajudante (`crt-static`) liga contra uma vazia, feita no manifesto. O `cargo build` fora do Flatpak não acusa isso; mexeu nas mãos ou no manifesto, rode o `pacote-linux-teste`.
 - **Flatpak no contêiner do CI:** `--disable-rofiles-fuse`; o `xdg-state` não existe lá (use `~/.local/state/...`).
 - **WebKitGTK sem tela (xvfb):** `WEBKIT_DISABLE_DMABUF_RENDERER=1` e `LIBGL_ALWAYS_SOFTWARE=1`, senão a janela sai preta.
-- **Nome na tela é o do Mac de hoje:** Agora, Sessões, Mensagens, Máquinas, Ferramentas, Começar. No código, `bancada` continua o nome interno das sessões (como no Mac).
+- **Nome na tela é o do Mac de hoje:** Agora, Sessões, Mensagens, Máquinas, Ferramentas, Começar. No código, `bancada` são as sessões.
 - **Fim de linha:** o `.gitattributes` força LF em todo checkout, também no Windows; sem ele, o git do Windows troca para `\r\n` e os testes que leem arquivo do repositório (`include_str!`, as telas `.txt` dos casos) quebram.
 - **Texto e caminho:** fim de linha `\r\n` conta como uma quebra; nomes em NFC antes de comparar; caminho com espaço e acento em todo teste de arquivo.
 - **Arquivo se lê e se muda sempre com a raiz** (`crates/maos-comum/src/dentro.rs`; `lerDentro`, `trocarDentro`, `moverDentro` e `apagarDentro` em `pacotes/pastas`): a mão abre, confere pelo que está aberto e faz, num pedido só. Resolver o caminho num pedido e usar em outro deixa trocar o atalho no meio. Mudar um arquivo que outro também muda (as regras, o exclude, o dia do envio) é `alterarDentro`, que recomeça se alguém gravou antes. Não criar pedido de arquivo sem raiz.

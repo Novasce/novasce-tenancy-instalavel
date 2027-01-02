@@ -77,7 +77,7 @@ export const CLIS_DE_ENSAIO: ClisDeEnsaio = {
   bash: { versao: "GNU bash, version 5.2.0 (exemplo)", ajuda: "Usage: bash [option] ..." },
   claude: {
     versao: "9.9.9 (Claude Code, exemplo)",
-    ajuda: "Usage: claude [options]\n  --model <model>\n  --effort <level>\n  --settings <file-or-json>\n  --resume <id>\n  --continue\n",
+    ajuda: "Usage: claude [options]\n  --model <model>\n  --effort <level>\n  --settings <file-or-json>\n  --resume <id>\n  --continue\n  --permission-mode <mode>  (choices: \"acceptEdits\", \"manual\", \"plan\")\n",
   },
   codex: {
     versao: "codex-cli 9.9.9 (exemplo)",
@@ -336,6 +336,8 @@ export interface Ensaio {
   login: { tem: boolean; troca: TrocaDoLogin };
   /** A conta do Tenancy: a chave guardada, o servidor de mentira e os pedidos que ele recebeu. */
   conta: { guardada: string | null; responder: (p: Pedido) => Resposta | Promise<Resposta>; pedidos: Pedido[] };
+  /** O que aprovar de longe guardou: os pedidos no disco e o token no cofre. `semDisco`: gravar falha. */
+  longe: { pedidos: unknown; gastos: string[]; guardado: string | null; semDisco?: boolean };
   /** Os comandos de git rodados, para os testes. */
   gits: { pasta: string; args: string[] }[];
   /** A atualização de mentira: a montagem, o que o canal diz e o que cada passo devolve. */
@@ -420,6 +422,7 @@ export function maoDeEnsaio(o: OpcoesDoEnsaio = {}): MaoDeEnsaio {
     clis: { ...CLIS_DE_ENSAIO, ...o.clis },
     telaInicial: { claude: telaDeEnsaio("CP-TEL-01.txt") },
     conta: { guardada: o.semConta ? null : chaveDeEnsaio(), responder: (p) => servidorDeEnsaio(p, undefined, (quadro ??= quadroComOTime())), pedidos: [] },
+    longe: { pedidos: null, gastos: [], guardado: null },
     login: { tem: true, troca: { codigo: "codigo-de-ensaio", validoAte: "2026-10-28T12:01:00Z" } },
     gits: [],
     atualizacao: { modo: null, instalada: VERSAO_DE_ENSAIO, conferir: () => ({ nada: true }), baixar: async () => ({ ok: true }), instalar: async () => {}, instalou: 0 },
@@ -597,6 +600,22 @@ export function maoDeEnsaio(o: OpcoesDoEnsaio = {}): MaoDeEnsaio {
         ler: async () => ensaio.conta.guardada,
         gravar: async (chave) => void (ensaio.conta.guardada = chave),
         apagar: async () => void (ensaio.conta.guardada = null),
+      },
+    },
+    longe: {
+      ler: async () => ensaio.longe.pedidos,
+      async gravar(pedidos) {
+        if (ensaio.longe.semDisco) throw new Error("sem a pasta de dados");
+        ensaio.longe.pedidos = JSON.parse(JSON.stringify(pedidos));
+      },
+      async gastar(chave) {
+        if (ensaio.longe.semDisco) throw new Error("sem a pasta de dados");
+        return !ensaio.longe.gastos.includes(chave) && ensaio.longe.gastos.push(chave) > 0;
+      },
+      cofre: {
+        ler: async () => ensaio.longe.guardado,
+        gravar: async (valor) => void (ensaio.longe.guardado = valor),
+        apagar: async () => void (ensaio.longe.guardado = null),
       },
     },
     arquivos: {

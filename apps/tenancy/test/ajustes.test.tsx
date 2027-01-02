@@ -64,6 +64,7 @@ const LINHAS: { ajuste: RegExp; antes: string[]; agora: string[]; ler: () => str
   { ajuste: /^Quem responde/, antes: [], agora: ["Ajustes", "A sua IA"], ler: interruptor("A IA escolhe quem responde"), vale: "false", soNaNova: true },
   { ajuste: /^A sessão ajudante/, antes: [], agora: ["Ajustes", "A sua IA"], ler: texto("[data-regiao=ajudante-0] .explica"), vale: "No seu espaço, ela sempre pergunta.", soNaNova: true },
   { ajuste: /^A sessão que caiu/, antes: [], agora: ["Ajustes", "A sua IA"], ler: campo("A sessão que caiu: Pessoal"), vale: "espera", soNaNova: true },
+  { ajuste: /^Abrir de longe/, antes: [], agora: ["Ajustes", "A sua IA"], ler: interruptor("Deixar aprovar pelo Tenancy a abertura de sessões neste computador"), vale: "false", soNaNova: true },
   { ajuste: /^Tema: claro/, antes: ["Ajustes"], agora: ["Ajustes", "Geral"], ler: texto("[aria-label=Tema] [aria-pressed=true]"), vale: "Sistema" },
   { ajuste: /^Cara nova/, antes: ["Ajustes"], agora: ["Ajustes", "Geral"], ler: interruptor("Cara nova"), vale: /true|false/ },
   { ajuste: /^Tema da Novasce no Claude/, antes: ["Ajustes"], agora: ["Ajustes", "Geral"], ler: interruptor("Tema da Novasce no Claude e no ChatGPT"), vale: "true" },
@@ -107,8 +108,8 @@ describe("a tabela de-para", () => {
     const [antes, partes] = [controles(), secoes()];
     expect(antes.length).toBeGreaterThan(20);
     await clicarAVista("Cara nova");
-    expect(controles()).toEqual([...antes, "Abrir a página da Conta", "A sessão que caiu: Pessoal", "A IA escolhe quem responde", "Contratos", "Dinheiro", "Mensagem para cliente", "O que vai ao ar"].sort());
-    expect(secoes()).toEqual([...partes, "Sua conta", "A sessão ajudante", "A sessão que caiu", "Quem responde"].sort());
+    expect(controles()).toEqual([...antes, "Abrir a página da Conta", "A sessão que caiu: Pessoal", "A IA escolhe quem responde", "Deixar aprovar pelo Tenancy a abertura de sessões neste computador", "Contratos", "Dinheiro", "Mensagem para cliente", "O que vai ao ar"].sort());
+    expect(secoes()).toEqual([...partes, "Sua conta", "A sessão ajudante", "A sessão que caiu", "Abrir de longe", "Quem responde"].sort());
   });
 
   it("trocar de cara e andar pelas abas não muda escolha nenhuma, nem grava arquivo", async () => {

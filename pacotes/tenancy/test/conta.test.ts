@@ -350,3 +350,31 @@ describe("as linhas", () => {
     expect([rotuloDoPapel(CASA), rotuloDoPapel({ ...CASA, papel: "NOVO" }), rotuloDoPapel(eu.linhas[2])]).toEqual(["Administrador", "Papel a conferir", "Acesso por produto"]);
   });
 });
+
+describe("o pedido cru, com a prova deste computador", () => {
+  const ROTA = "GET /os/esta-maquina/sessoes";
+  const pedir = (b: ReturnType<typeof bancada>) => b.conta.pedirCru("GET", "/os/esta-maquina/sessoes", { tokenDaMaquina: "da-maquina" });
+  const dentro = async (rota: Rota) => {
+    const b = bancada({ rotas: { [ROTA]: rota } });
+    await b.conta.entrar("lia@exemplo.invalid", "inventada");
+    return b;
+  };
+
+  it("leva as duas provas, e devolve o corpo do erro", async () => {
+    const b = await dentro(() => erro(409, "já resolvido"));
+    expect(await pedir(b)).toEqual({ tipo: "veio", status: 409, corpo: JSON.stringify({ message: "já resolvido" }) });
+    const p = b.pedidos.at(-1)!;
+    expect([p.cabecalhos.Authorization?.startsWith("Bearer "), p.cabecalhos["X-Maquina-Token"]]).toEqual([true, "da-maquina"]);
+    expect(b.pedidos.slice(0, -1).some((x) => "X-Maquina-Token" in x.cabecalhos)).toBe(false);
+  });
+
+  it("o 403 não desloga, o 401 vence a sessão, e sem ninguém dentro nada sai", async () => {
+    const b = await dentro(() => erro(403));
+    expect(await pedir(b)).toMatchObject({ tipo: "veio", status: 403 });
+    b.rotas[ROTA] = () => erro(401);
+    expect(await pedir(b)).toEqual({ tipo: "sem-sessao" });
+    const quantos = b.pedidos.length;
+    expect(await pedir(b)).toEqual({ tipo: "sem-sessao" });
+    expect(b.pedidos.length).toBe(quantos);
+  });
+});

@@ -47,6 +47,22 @@ fn no_chaveiro_o_valor_vai_pela_entrada_e_nunca_nos_argumentos() {
 }
 
 #[test]
+fn o_token_do_computador_mora_noutra_conta_e_nenhum_toca_o_outro() {
+    let d = tempfile::tempdir().unwrap();
+    // Um chaveiro que guarda por conta, como o de verdade.
+    let por_conta = r#"for a in "$@"; do c="$a"; done; G="$G-$c"; case "$1" in store) cat > "$G";; lookup) [ -f "$G" ] && cat "$G";; clear) rm -f "$G";; esac"#;
+    let p = programa(d.path(), por_conta);
+    let (sessao, _) = cofre(d.path(), p.clone());
+    let maquina = CofreDaSessao::com(p, d.path().join("com espaço/novasce/tenancy-maquina"), Duration::from_secs(5)).na_conta(maos_host::cofre::MAQUINA);
+    sessao.gravar(VALOR).unwrap();
+    assert_eq!(maquina.ler(), Ok(None));
+    maquina.gravar("token-de-exemplo").unwrap();
+    assert_eq!(sessao.ler().unwrap().as_deref(), Some(VALOR));
+    maquina.apagar().unwrap();
+    assert_eq!((sessao.ler().unwrap().as_deref(), maquina.ler()), (Some(VALOR), Ok(None)));
+}
+
+#[test]
 fn sem_chaveiro_a_reserva_nasce_0600() {
     let d = tempfile::tempdir().unwrap();
     for programa in [PathBuf::from("/nao/existe/secret-tool"), programa(d.path(), "exit 1")] {

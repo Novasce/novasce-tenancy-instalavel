@@ -6,7 +6,7 @@ use std::process::Command;
 
 use maos_comum::{arquivos, comandos};
 use maos_comum::protocolo::{Alvo, DoApp, Lugar, PedidoDeTerminal, Processo, Recusa, Sinal, PROTOCOLO};
-use maos_comum::servidor::Sistema;
+use maos_comum::servidor::{Guardado, Sistema};
 
 use crate::cofre::CofreDaSessao;
 use crate::processos;
@@ -49,8 +49,11 @@ impl Default for Linux {
 }
 
 impl Linux {
-    fn cofre(&self) -> CofreDaSessao {
-        CofreDaSessao::novo(&self.home)
+    fn cofre(&self, qual: Guardado) -> CofreDaSessao {
+        match qual {
+            Guardado::Sessao => CofreDaSessao::novo(&self.home),
+            Guardado::Maquina => CofreDaSessao::da_maquina(&self.home),
+        }
     }
 }
 
@@ -133,16 +136,16 @@ impl Sistema for Linux {
         Some(c)
     }
 
-    fn cofre_ler(&self) -> Result<Option<String>, String> {
-        self.cofre().ler()
+    fn cofre_ler(&self, qual: Guardado) -> Result<Option<String>, String> {
+        self.cofre(qual).ler()
     }
 
-    fn cofre_gravar(&self, valor: &str) -> Result<(), String> {
-        self.cofre().gravar(valor)
+    fn cofre_gravar(&self, qual: Guardado, valor: &str) -> Result<(), String> {
+        self.cofre(qual).gravar(valor)
     }
 
-    fn cofre_apagar(&self) -> Result<(), String> {
-        self.cofre().apagar()
+    fn cofre_apagar(&self, qual: Guardado) -> Result<(), String> {
+        self.cofre(qual).apagar()
     }
 
     fn abrir_pasta(&self, pasta: &Path) -> Result<(), String> {

@@ -21,6 +21,7 @@ O desenho novo da janela, do Agora, da sessão da frente, das Notas, das Mensage
 | A IA escolhe quem responde | `bancada/quem-responde.tsx` e `cara/escolha.css`, com a regra em [quem-responde.md](quem-responde.md) |
 | A frequência | `cara/Frequencia.tsx` |
 | As escolhas por cérebro, nos Ajustes | `casca/PorCerebro.tsx`; a regra em [por-cerebro.md](por-cerebro.md) |
+| Aprovar pelo Tenancy a abertura de uma sessão | `longe/Ajustes.tsx` e `longe/estado.ts`, com a regra em [abrir-de-longe.md](abrir-de-longe.md) |
 | As letras livres e as licenças | `apps/tenancy/public/letras/` (Inter Tight e Instrument Serif, OFL) |
 
 ## As regras
