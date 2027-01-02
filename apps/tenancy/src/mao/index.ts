@@ -74,6 +74,7 @@ const rascunhos: MaoDosRascunhos = {
 const longe: Omit<MaoDeLonge, "cofre"> = {
   ler: () => chamar<unknown>("longe_ler"),
   gravar: (valor) => chamar<void>("longe_gravar", { valor }),
+  gastar: (chave) => chamar<boolean>("longe_gastar", { chave }),
 };
 
 async function abrirMao(): Promise<MaoAberta> {

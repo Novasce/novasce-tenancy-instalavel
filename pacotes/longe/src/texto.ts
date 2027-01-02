@@ -36,15 +36,10 @@ function semCaminho(texto: string, c: DoComputador): string {
   return t;
 }
 
-/** Até `teto`, com reticências. Conta como a API (UTF-16) e não parte uma letra no meio. */
+/** Até `teto`, com reticências. Conta como a API: pontos de código, com o texto em NFC. */
 function cortar(texto: string, teto: number): string {
-  if (texto.length <= teto) return texto;
-  let saida = "";
-  for (const letra of texto) {
-    if (saida.length + letra.length > teto - 1) break;
-    saida += letra;
-  }
-  return `${saida.trimEnd()}…`;
+  const letras = [...texto];
+  return letras.length <= teto ? texto : `${letras.slice(0, teto - 1).join("").trimEnd()}…`;
 }
 
 export function textoParaFora(cru: string, teto: number, c: DoComputador): string {

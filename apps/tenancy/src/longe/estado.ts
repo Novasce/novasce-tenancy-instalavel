@@ -116,9 +116,10 @@ export class Longe {
           quem: this.quem,
           pedir: (metodo, rota, corpo) => this.pedir(metodo, rota, corpo),
           guardar: (registros) => mao.gravar(registros),
+          gastar: (chave) => mao.gastar(chave),
           fila: () => this.fila(),
           ler: (l) => this.ler(l),
-          abrir: (r) => this.abrir(r),
+          abrir: (r, lido) => this.abrir(r, lido),
           novaChave: () => crypto.randomUUID(),
           agora: () => this.bancada.agora(),
           esperar: (ms) => new Promise((f) => setTimeout(f, ms)),
@@ -199,8 +200,10 @@ export class Longe {
     // O nome da pasta não sai: o título é o assunto que a IA escreveu, ou a primeira frase de onde parou.
     const assunto = semOPedido(secao(leia, ["ASSUNTO"])?.linhas ?? [], prompt)[0] ?? parou[0]?.split(/(?<=[.!?])\s/)[0] ?? "";
     const grande = new TextEncoder().encode(prompt).length > LIMITE_DO_PROMPT;
+    const inteiro = juntarResposta(prompt, resposta);
     return {
-      impressao: await impressaoDe(juntarResposta(prompt, resposta), cru),
+      impressao: await impressaoDe(l.raiz, l.item, inteiro, cru),
+      texto: inteiro,
       // O que pede a resposta da pessoa, ou a casa vazia, precisa dela aqui.
       pode: !grande && resposta === null && !pedeResposta(prompt) && sozinha(leia) === null && (await this.claudePergunta()),
       corpo: {
@@ -213,16 +216,17 @@ export class Longe {
     };
   }
 
-  /** O sim de longe: a mesma abertura do clique, sempre no modo que o pedido dizia, sem tirar a pessoa da página em que está. */
-  private abrir(r: Registro<EscolhaDoModelo>): Promise<boolean> {
+  /** O sim de longe: a mesma abertura do clique, com a leitura que foi conferida, sempre perguntando antes, sem tirar a pessoa da página em que está. */
+  private abrir(r: Registro<EscolhaDoModelo>, lido: Lido<EscolhaDoModelo>): Promise<boolean> {
     return abrirDaFila(this.bancada, {
       brain: r.raiz,
       pasta: r.item,
       motor: "claude",
-      escolha: r.abrir,
+      escolha: lido.abrir,
       entregar: this.entregar,
       perguntaAntes: true,
-      confere: async () => (await this.ler(r))?.impressao === r.impressao,
+      // O texto que vai à IA é, letra por letra, o que foi conferido antes de pedir para abrir.
+      confere: async (texto) => texto === lido.texto,
     });
   }
 
@@ -246,18 +250,21 @@ export class Longe {
     const fica = "Ele segue na fila, e o seu clique aqui ainda o abre.";
     const diz = {
       recusado: `${nome} foi recusado no Tenancy. ${fica}`,
-      venceu: `${nome} venceu: o sim não chegou a tempo no Tenancy. ${fica}`,
+      venceu: `${nome} venceu no Tenancy. ${fica}`,
       abriu: `${nome} teve o seu sim no Tenancy e abriu a sessão.`,
       "ja-abriu": `${nome} já abriu uma vez, diz o Tenancy. Não abri outra.`,
       mudou: `${nome} mudou depois de ir ao Tenancy: o sim de lá não vale mais. ${fica}`,
       "nao-aceito": `${nome} não foi aceito pelo Tenancy e fica só neste computador.`,
+      "sem-vaga": `${nome} não foi ao Tenancy: já há pedidos demais esperando você lá. Abra por aqui.`,
+      "nao-confere": `${nome} não confere com o que o Tenancy mostra a você. Não abri nada.`,
       "nao-abriu": `${nome} teve o seu sim no Tenancy, mas não abriu. ${fica}`,
+      reiniciou: null,
       saiu: null,
       "aberto-aqui": null,
       desligou: null,
     }[r.fim!];
     // Quem abre já disse por que não deu certo, e o recado de erro à vista fica.
-    if (diz && !this.bancada.recadoAtual?.erro) this.bancada.recado(diz, r.fim === "nao-abriu");
+    if (diz && !this.bancada.recadoAtual?.erro) this.bancada.recado(diz, r.fim === "nao-abriu" || r.fim === "nao-confere");
   }
 
   /** A linha do cartão em Para continuar; null com a chave desligada. */
@@ -276,6 +283,9 @@ export class Longe {
         mudou: "Mudou depois de ir ao Tenancy. Agora abre só por aqui.",
         saiu: "Este abre só por aqui.",
         "nao-aceito": "O Tenancy não aceitou este pedido. Abre só por aqui.",
+        "sem-vaga": "O Tenancy já tem pedidos demais esperando você. Este abre só por aqui.",
+        "nao-confere": "Não confere com o que o Tenancy mostra a você. Abra por aqui, se for o caso.",
+        reiniciou: "O aplicativo fechou depois de mandar: o sim de longe não vale mais. Abra por aqui.",
         "nao-abriu": "Teve o seu sim no Tenancy, mas não abriu. Abra por aqui.",
         desligou: "Este abre só por aqui.",
       }[r.fim];
@@ -359,6 +369,7 @@ export class Longe {
       return "O cofre deste computador não guardou a prova de que os pedidos saem daqui. Nada foi ligado.";
     }
     this.desta = desta;
+    await this.pedidos?.trocouOToken();
     return null;
   }
 

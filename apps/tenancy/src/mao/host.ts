@@ -48,6 +48,7 @@ export interface RedeDoApp {
 export const SEM_DISCO: Omit<MaoDeLonge, "cofre"> = {
   ler: async () => null,
   gravar: () => Promise.reject(new Error("sem a pasta de dados")),
+  gastar: () => Promise.reject(new Error("sem a pasta de dados")),
 };
 
 /** Sem a mão da atualização, a montagem não recebe versão nova. */

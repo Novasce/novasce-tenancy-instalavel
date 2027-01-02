@@ -4,7 +4,7 @@
 //! coluna `mais`. Datas em milissegundos desde 1970.
 
 use std::path::Path;
-use std::sync::Mutex;
+use std::sync::{Mutex, MutexGuard};
 
 use rusqlite::{params, Connection, OptionalExtension};
 use serde_json::{Map, Value};
@@ -127,14 +127,28 @@ impl Banco {
         texto.map(|t| serde_json::from_str(&t).map_err(|e| e.to_string())).transpose()
     }
 
-    /// Volta só depois de estar no disco: a marca de gasto é gravada antes de a sessão abrir, e uma
-    /// queda de energia no meio não pode apagá-la. Sem disco, falha.
-    pub fn longe_gravar(&self, valor: &Value) -> Result<(), String> {
+    /// O que é dos pedidos volta só depois de estar no disco: uma queda de energia não pode apagar a
+    /// marca de gasto. Sem disco, falha.
+    fn com_certeza(&self) -> Result<MutexGuard<'_, Connection>, String> {
         if !self.no_disco {
             return Err("a pasta de dados do Tenancy não abriu".into());
         }
-        let mut c = self.conexao.lock().unwrap();
+        let c = self.conexao.lock().unwrap();
         c.execute_batch("PRAGMA synchronous = FULL;").map_err(|e| e.to_string())?;
+        Ok(c)
+    }
+
+    /// A marca de gasto de um pedido, gravada antes de a sessão abrir. Uma operação só: a chave entra
+    /// se ainda não estava, e só quem a pôs ouve verdadeiro. O clique daqui e o sim de longe passam por
+    /// aqui, e um dos dois perde.
+    pub fn longe_gastar(&self, chave: &str) -> Result<bool, String> {
+        let c = self.com_certeza()?;
+        c.execute("CREATE TABLE IF NOT EXISTS longe_gastos (chave TEXT PRIMARY KEY)", []).map_err(|e| e.to_string())?;
+        c.execute("INSERT INTO longe_gastos (chave) VALUES (?1) ON CONFLICT (chave) DO NOTHING", [chave]).map(|n| n == 1).map_err(|e| e.to_string())
+    }
+
+    pub fn longe_gravar(&self, valor: &Value) -> Result<(), String> {
+        let mut c = self.com_certeza()?;
         let t = c.transaction().map_err(|e| e.to_string())?;
         t.execute("CREATE TABLE IF NOT EXISTS longe (id INTEGER PRIMARY KEY CHECK (id = 1), valor TEXT NOT NULL)", []).map_err(|e| e.to_string())?;
         t.execute("INSERT INTO longe (id, valor) VALUES (1, ?1) ON CONFLICT (id) DO UPDATE SET valor = excluded.valor", [valor.to_string()]).map_err(|e| e.to_string())?;
@@ -173,6 +187,11 @@ pub fn longe_ler(banco: State<'_, Banco>) -> Result<Option<Value>, String> {
 #[tauri::command]
 pub fn longe_gravar(banco: State<'_, Banco>, valor: Value) -> Result<(), String> {
     banco.longe_gravar(&valor)
+}
+
+#[tauri::command]
+pub fn longe_gastar(banco: State<'_, Banco>, chave: String) -> Result<bool, String> {
+    banco.longe_gastar(&chave)
 }
 
 #[cfg(test)]
@@ -214,6 +233,32 @@ mod testes {
         let depois = Banco::abrir_ou_guardar(&caminho).unwrap();
         assert_eq!(depois.longe_ler().unwrap(), Some(json!([{ "chave": "a", "gasto": true }])));
         assert!(depois.ler().unwrap().is_empty());
+        drop((b, depois));
+        std::fs::remove_dir_all(&pasta).unwrap();
+    }
+
+    #[test]
+    fn a_marca_de_gasto_so_tem_um_dono() {
+        assert!(Banco::na_memoria().unwrap().longe_gastar("a").is_err(), "sem disco a marca não vale");
+
+        let pasta = std::env::temp_dir().join(format!("tenancy-gasto-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&pasta);
+        let caminho = pasta.join("sessoes.sqlite");
+        let b = Banco::abrir_ou_guardar(&caminho).unwrap();
+        // Oito ao mesmo tempo, pedido por pedido: um só ganha cada um.
+        for n in 0..20 {
+            let chave = format!("pedido-{n}");
+            let ganharam = std::thread::scope(|s| {
+                let todos: Vec<_> = (0..8).map(|_| s.spawn(|| b.longe_gastar(&chave).unwrap())).collect();
+                todos.into_iter().map(|t| t.join().unwrap()).filter(|g| *g).count()
+            });
+            assert_eq!(ganharam, 1, "{chave}");
+        }
+        // Outra conexão, como depois de uma queda, e a lista regravada por cima não devolve a marca.
+        b.longe_gravar(&json!([])).unwrap();
+        let depois = Banco::abrir_ou_guardar(&caminho).unwrap();
+        assert!(!depois.longe_gastar("pedido-0").unwrap());
+        assert!(depois.longe_gastar("outro").unwrap());
         drop((b, depois));
         std::fs::remove_dir_all(&pasta).unwrap();
     }

@@ -115,6 +115,7 @@ pub fn run() {
             banco::banco_gravar,
             banco::longe_ler,
             banco::longe_gravar,
+            banco::longe_gastar,
             rascunhos::rascunhos_ler,
             rascunhos::rascunho_comecar,
             rascunhos::rascunho_somar,

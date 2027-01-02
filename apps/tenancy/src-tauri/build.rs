@@ -17,6 +17,7 @@ fn main() {
             "banco_gravar",
             "longe_ler",
             "longe_gravar",
+            "longe_gastar",
             "rascunhos_ler",
             "rascunho_comecar",
             "rascunho_somar",

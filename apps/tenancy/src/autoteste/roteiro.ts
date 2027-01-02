@@ -779,7 +779,7 @@ async function rodarNumaCara(o: OpcoesDeUmaCara): Promise<MedidaDeUmaCara> {
       if (!q.cabecalhos["X-Maquina-Token"]) return r(403, null);
       if (q.metodo === "GET") return r(200, { pedidos: noTenancy });
       if (q.corpo) noTenancy.push({ id: "00000001-0000-4000-8000-000000000000", chave: (JSON.parse(q.corpo) as { chave: string }).chave, estado: "ESPERANDO", venceEm: new Date(as14 + 1_800_000).toISOString() });
-      return r(200, noTenancy[0]);
+      return r(200, { ...noTenancy[0], modo: "SUPERVISIONADO", impressao: "0f".repeat(32) });
     };
     let agora = as14;
     const deLonge = await montarApp(new Bancada(maoDeLonge, () => agora, undefined, async () => {}), o);

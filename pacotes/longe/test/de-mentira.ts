@@ -13,7 +13,17 @@ const uuid = (n: number, grupo: string) => `${String(n).padStart(8, "0")}-0000-4
 export interface NaApi {
   id: string;
   estado: Estado;
+  /** O que está gravado lá: é o que a pessoa lê. */
   corpo: Record<string, unknown>;
+  /** O token do computador na hora em que nasceu; com outro, o pedido venceu. */
+  token?: string;
+}
+
+/** Uma impressão de mentira: 64 letras que mudam se qualquer um dos quatro campos mudar. */
+export function impressaoDaApi(c: Record<string, unknown>): string {
+  let n = 7;
+  for (const letra of [c.titulo, c.porque, c.modelo, c.modo].join("\n")) n = (n * 31 + letra.codePointAt(0)!) % 0xffffffff;
+  return n.toString(16).padStart(8, "0").repeat(8);
 }
 
 export function mundo() {
@@ -26,6 +36,9 @@ export function mundo() {
     pode: true,
     disco: null as Registro<string>[] | null,
     discoFalha: false,
+    /** As chaves já gastas, no disco. */
+    gastos: new Set<string>(),
+    token: "token-1",
     api: [] as NaApi[],
     chamadas: [] as string[],
     corpos: [] as unknown[],
@@ -33,40 +46,48 @@ export function mundo() {
     troca: [] as { comeco: string; r: Resposta; grava?: boolean }[],
     semRede: false,
     abertas: [] as string[],
+    /** O que a IA de cada sessão aberta de longe recebeu. */
+    textos: [] as string[],
     abre: async (): Promise<boolean> => true,
     fins: [] as string[],
     /** Corre antes de cada resposta da API. */
     antes: async (_: string): Promise<void> => {},
+    /** Mexe no pedido que a API devolve ao mandar e ao abrir. */
+    mente: (_acao: "mandar" | "abrir", visto: Record<string, unknown>): Record<string, unknown> => visto,
+    maiusculas: false,
     esperar: (_: number): Promise<void> => new Promise(() => {}),
   };
   let n = 0;
   const veio = (status: number, corpo: unknown): Resposta => ({ tipo: "veio", status, corpo: JSON.stringify(corpo) });
-  const visto = (p: NaApi) => ({ id: p.id, chave: p.corpo.chave, estado: p.estado, venceEm: new Date(m.agora + 60_000).toISOString(), decididoEm: null, abertoEm: null });
+  const agora = (p: NaApi): Estado => ((p.estado === "ESPERANDO" || p.estado === "APROVADO") && p.token && p.token !== m.token ? "VENCIDO" : p.estado);
+  const comOQueFoiLido = (acao: "mandar" | "abrir", p: NaApi) => m.mente(acao, { ...visto(p), modo: p.corpo.modo, impressao: impressaoDaApi(p.corpo) });
+  const visto = (p: NaApi) => ({ id: p.id, chave: p.corpo.chave, estado: agora(p), venceEm: new Date(m.agora + 60_000).toISOString(), decididoEm: null, abertoEm: null });
   const responder = (metodo: string, rota: string, corpo: unknown): Resposta => {
     if (rota === ROTA_DOS_PEDIDOS && metodo === "GET") return veio(200, { data: { pedidos: m.api.map(visto), lidoEm: new Date(m.agora).toISOString() } });
     if (rota === ROTA_DOS_PEDIDOS) {
       const c = corpo as Record<string, unknown>;
       let p = m.api.find((x) => x.corpo.chave === c.chave);
-      if (!p) m.api.push((p = { id: uuid(m.api.length + 1, "8000"), estado: "ESPERANDO", corpo: c }));
-      return veio(200, { data: visto(p) });
+      if (p && impressaoDaApi(p.corpo) !== impressaoDaApi(c)) return veio(409, { code: "SESSAO_PEDIDA_CHAVE_DE_OUTRO", estado: agora(p) });
+      if (!p) m.api.push((p = { id: uuid(m.api.length + 1, "8000"), estado: "ESPERANDO", corpo: { ...c }, token: m.token }));
+      return veio(200, { data: comOQueFoiLido("mandar", p) });
     }
     const [, , , , id, acao] = rota.split("/");
     const p = m.api.find((x) => x.id === id);
     if (!p) return veio(404, {});
-    const resolvido = () => veio(409, { code: "SESSAO_PEDIDA_JA_RESOLVIDA", estado: p.estado });
+    const resolvido = () => veio(409, { code: "SESSAO_PEDIDA_JA_RESOLVIDA", estado: agora(p) });
     if (acao === "abrir") {
-      if (p.estado !== "APROVADO") return resolvido();
+      if (agora(p) !== "APROVADO") return resolvido();
       p.estado = "ABERTO";
-    } else {
-      if (p.estado !== "APROVADO" && p.estado !== "ESPERANDO") return resolvido();
-      p.estado = "RECUSADO";
+      return veio(200, { data: comOQueFoiLido("abrir", p) });
     }
+    if (agora(p) !== "APROVADO" && agora(p) !== "ESPERANDO") return resolvido();
+    p.estado = "VENCIDO";
     return veio(200, { data: visto(p) });
   };
   const ler = (l: Lugar): Lido<string> | null => {
     const texto = m.fila.get(l.item);
     if (texto === undefined) return null;
-    return { impressao: `i:${texto}`, pode: m.pode, corpo: { titulo: l.item, porque: "porque sim", modelo: "Claude", modo: "SUPERVISIONADO" }, abrir: `como ${l.item}` };
+    return { impressao: `i:${texto}`, texto, pode: m.pode, corpo: { titulo: l.item, porque: "porque sim", modelo: "Claude", modo: "SUPERVISIONADO" }, abrir: `como ${l.item}` };
   };
   const ligar = (guardados: unknown = m.disco) =>
     new PedidosDeLonge<string>(
@@ -89,15 +110,20 @@ export function mundo() {
           if (m.discoFalha) throw new Error("disco cheio");
           m.disco = JSON.parse(JSON.stringify(r));
         },
+        async gastar(chave) {
+          if (m.discoFalha) throw new Error("disco cheio");
+          return !m.gastos.has(chave) && !!m.gastos.add(chave);
+        },
         fila: async () => (m.filaQuebrada ? null : [...m.fila.keys()].map((item) => ({ raiz: "/brain", item }))),
         ler: async (l) => ler(l),
-        async abrir(r) {
+        async abrir(r, lido) {
           m.abertas.push(r.item);
+          m.textos.push(lido.texto);
           const ok = await m.abre();
           if (ok) m.fila.delete(r.item);
           return ok;
         },
-        novaChave: () => uuid(++n, "9000"),
+        novaChave: () => (m.maiusculas ? uuid(++n, "ABCD") : uuid(++n, "9000")),
         agora: () => m.agora,
         esperar: (ms) => m.esperar(ms),
         acabou: (r) => void m.fins.push(`${r.item}: ${r.fim}`),

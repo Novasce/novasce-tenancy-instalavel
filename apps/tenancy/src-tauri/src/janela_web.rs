@@ -177,11 +177,11 @@ mod testes {
     #[test]
     fn comandos_so_com_permissao() {
         let build = include_str!("../build.rs");
-        for c in ["tipo_da_mao", "info", "imprimir_e_sair", "abrir_agentes", "mao_ligar", "mao_pedir", "banco_ler", "banco_gravar", "longe_ler", "longe_gravar", "atualizar_montagem", "atualizar_conferir", "atualizar_baixar", "atualizar_instalar"] {
+        for c in ["tipo_da_mao", "info", "imprimir_e_sair", "abrir_agentes", "mao_ligar", "mao_pedir", "banco_ler", "banco_gravar", "longe_ler", "longe_gravar", "longe_gastar", "atualizar_montagem", "atualizar_conferir", "atualizar_baixar", "atualizar_instalar"] {
             assert!(build.contains(&format!("\"{c}\"")), "comando sem permissão no manifesto: {c}");
         }
         let principal = include_str!("../capabilities/principal.json");
-        for c in ["abrir-agentes", "mao-ligar", "mao-pedir", "banco-ler", "banco-gravar", "longe-ler", "longe-gravar", "atualizar-montagem", "atualizar-conferir", "atualizar-baixar", "atualizar-instalar"] {
+        for c in ["abrir-agentes", "mao-ligar", "mao-pedir", "banco-ler", "banco-gravar", "longe-ler", "longe-gravar", "longe-gastar", "atualizar-montagem", "atualizar-conferir", "atualizar-baixar", "atualizar-instalar"] {
             assert!(principal.contains(&format!("\"allow-{c}\"")), "a principal sem {c}");
         }
         assert!(principal.contains("\"windows\": [\n    \"principal\"\n  ]"));

@@ -85,6 +85,8 @@ export interface MaoDeLonge {
   ler(): Promise<unknown>;
   /** Volta quando está no disco; falha quando não há disco. */
   gravar(pedidos: unknown): Promise<void>;
+  /** A marca de gasto de um pedido, numa operação só: verdadeiro só para quem a pôs. Falha quando não há disco. */
+  gastar(chave: string): Promise<boolean>;
   /** O token deste computador, noutra conta do cofre. */
   cofre: CofreDaSessao;
 }

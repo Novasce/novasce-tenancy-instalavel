@@ -11,7 +11,8 @@ export const CABECALHO_DA_MAQUINA = "X-Maquina-Token";
 
 export const TETO_DO_TITULO = 120;
 export const TETO_DO_PORQUE = 300;
-const FORMA_DO_MODELO = /^[A-Za-z0-9][A-Za-z0-9 ._-]{0,29}$/;
+/** Sem ponto seguido de espaço: o nome sai fora das aspas, e não pode começar outra frase. */
+const FORMA_DO_MODELO = /^(?!.*\. )[A-Za-z0-9][A-Za-z0-9 ._-]{0,29}$/;
 
 /** De quanto em quanto se pergunta, só enquanto há pedido vivo. */
 export const PERGUNTAR_A_CADA_MS = 15_000;
@@ -39,9 +40,16 @@ export interface CorpoDoPedido {
 
 export interface PedidoNaApi {
   id: string;
+  /** Como foi mandada, letra por letra: é por ela que o app acha o pedido dele. */
   chave: string;
   estado: Estado;
   venceEm: string;
+  /**
+   * O modo e a impressão digital do que a pessoa lê. Só vêm ao mandar e ao abrir, e só servem para
+   * comparar: nulos quando a resposta não os traz, e sem eles nada abre de longe.
+   */
+  modo: Modo | null;
+  impressao: string | null;
 }
 
 /** A resposta crua, ou por que não houve uma. */
@@ -58,13 +66,17 @@ export type Entendida<T> =
   | { tipo: "nao-achou" }
   /** Já se resolveu; `estado` diz como, quando a API disse. */
   | { tipo: "resolvido"; estado: Estado | null }
-  | { tipo: "conflito" }
-  /** Pedidos demais: só depois de `ate`. */
+  /** A chave já é de um pedido com outro conteúdo; `estado` é o dele, quando a API disse. */
+  | { tipo: "conflito"; estado: Estado | null }
+  /** Pedidos demais na hora, ou o freio geral: só depois de `ate`. */
   | { tipo: "espere"; ate: number }
+  /** A pessoa já tem pedidos demais esperando: este não vai; outro, quando um sair ou depois de `ate`. */
+  | { tipo: "sem-vaga"; ate: number }
   /** O corpo não serve: mandar igual não adianta. */
   | { tipo: "recusou" };
 
 const objeto = (v: unknown): Record<string, unknown> | null => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null);
+const IMPRESSAO = /^[0-9a-f]{64}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function json(corpo: string): Record<string, unknown> | null {
@@ -75,12 +87,25 @@ function json(corpo: string): Record<string, unknown> | null {
   }
 }
 
-/** Um pedido como a API o devolve; torto conta como nenhum. O id entra em endereço: só vale um UUID. */
+/** O id entra em endereço: venha da rede ou do disco, só vale um UUID. */
+export const idQueVale = (id: unknown): id is string => typeof id === "string" && UUID.test(id);
+
+const estadoDe = (v: unknown): Estado | null => (ESTADOS.includes(v) ? (v as Estado) : null);
+
+/** Um pedido como a API o devolve; torto conta como nenhum. */
 export function lerPedido(bruto: unknown): PedidoNaApi | null {
   const p = objeto(bruto);
-  if (!p || typeof p.id !== "string" || !UUID.test(p.id) || typeof p.chave !== "string" || !ESTADOS.includes(p.estado)) return null;
+  const estado = estadoDe(p?.estado);
+  if (!p || !estado || !idQueVale(p.id) || typeof p.chave !== "string") return null;
   if (typeof p.venceEm !== "string" || Number.isNaN(Date.parse(p.venceEm))) return null;
-  return { id: p.id, chave: p.chave.toLowerCase(), estado: p.estado as Estado, venceEm: p.venceEm };
+  return {
+    id: p.id,
+    chave: p.chave,
+    estado,
+    venceEm: p.venceEm,
+    modo: p.modo === "SUPERVISIONADO" || p.modo === "AUTONOMO" ? p.modo : null,
+    impressao: typeof p.impressao === "string" && IMPRESSAO.test(p.impressao) ? p.impressao : null,
+  };
 }
 
 /** A lista do `GET`; null quando a resposta não é uma lista. */
@@ -102,12 +127,11 @@ export function entender<T>(r: Resposta, ler: (data: unknown) => T | null, agora
   if (r.status === 403) return { tipo: "sem-prova" };
   if (r.status === 404) return { tipo: "nao-achou" };
   if (r.status === 409) {
-    if (corpo?.code !== "SESSAO_PEDIDA_JA_RESOLVIDA") return { tipo: "conflito" };
-    return { tipo: "resolvido", estado: ESTADOS.includes(corpo.estado) ? (corpo.estado as Estado) : null };
+    return { tipo: corpo?.code === "SESSAO_PEDIDA_JA_RESOLVIDA" ? "resolvido" : "conflito", estado: estadoDe(corpo?.estado) };
   }
   if (r.status === 429) {
     const volta = typeof corpo?.voltaEm === "string" ? Date.parse(corpo.voltaEm) : Number.NaN;
-    return { tipo: "espere", ate: volta > agora ? volta : agora + ESPERA_DO_FREIO_MS };
+    return { tipo: corpo?.code === "SESSAO_PEDIDA_ESPERANDO_DEMAIS" ? "sem-vaga" : "espere", ate: volta > agora ? volta : agora + ESPERA_DO_FREIO_MS };
   }
   return r.status >= 400 && r.status < 500 ? { tipo: "recusou" } : { tipo: "duvida" };
 }

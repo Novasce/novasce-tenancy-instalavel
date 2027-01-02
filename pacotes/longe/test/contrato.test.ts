@@ -5,12 +5,16 @@ const AGORA = Date.parse("2027-01-02T12:00:00Z");
 const ID = "0a4f0000-0000-4000-8000-000000000001";
 const CHAVE = "6f1c0000-0000-4000-8000-000000000001";
 const bom = { id: ID, chave: CHAVE, estado: "ESPERANDO", venceEm: "2027-01-02T12:30:00.000Z", decididoEm: null, abertoEm: null };
+const IMPRESSAO = "0f".repeat(32);
 const veio = (status: number, corpo: unknown = {}): Resposta => ({ tipo: "veio", status, corpo: typeof corpo === "string" ? corpo : JSON.stringify(corpo) });
 const ler = (r: Resposta) => entender(r, lerPedido, AGORA);
 
 describe("o que cada resposta quer dizer", () => {
   it("só o 200 com um pedido inteiro vale como resposta", () => {
-    expect(ler(veio(200, { data: bom }))).toEqual({ tipo: "ok", valor: { id: ID, chave: CHAVE, estado: "ESPERANDO", venceEm: bom.venceEm } });
+    expect(ler(veio(200, { data: bom }))).toEqual({ tipo: "ok", valor: { id: ID, chave: CHAVE, estado: "ESPERANDO", venceEm: bom.venceEm, modo: null, impressao: null } });
+    expect(ler(veio(200, { data: { ...bom, modo: "SUPERVISIONADO", impressao: IMPRESSAO } }))).toMatchObject({ valor: { modo: "SUPERVISIONADO", impressao: IMPRESSAO } });
+    for (const torto of [{ modo: "supervisionado", impressao: IMPRESSAO.toUpperCase() }, { modo: 1, impressao: "0f" }]) expect(ler(veio(200, { data: { ...bom, ...torto } }))).toMatchObject({ valor: { modo: null, impressao: null } });
+    expect(ler(veio(200, { data: { ...bom, chave: CHAVE.toUpperCase() } })), "a chave fica como veio").toMatchObject({ valor: { chave: CHAVE.toUpperCase() } });
     for (const torto of [{}, { data: null }, { data: { ...bom, estado: "TALVEZ" } }, { data: { ...bom, id: "../outra" } }, { data: { ...bom, venceEm: "logo" } }, "<html>"]) {
       expect(ler(veio(200, torto)).tipo, JSON.stringify(torto)).toBe("duvida");
     }
@@ -26,10 +30,12 @@ describe("o que cada resposta quer dizer", () => {
     expect(ler(veio(401)).tipo).toBe("sem-sessao");
     expect(ler(veio(403)).tipo).toBe("sem-prova");
     expect(ler(veio(404)).tipo).toBe("nao-achou");
-    expect(ler(veio(409)).tipo).toBe("conflito");
+    expect(ler(veio(409))).toEqual({ tipo: "conflito", estado: null });
+    expect(ler(veio(409, { code: "SESSAO_PEDIDA_CHAVE_DE_OUTRO", estado: "VENCIDO" }))).toEqual({ tipo: "conflito", estado: "VENCIDO" });
     expect(ler(veio(409, { code: "SESSAO_PEDIDA_JA_RESOLVIDA", estado: "ABERTO" }))).toEqual({ tipo: "resolvido", estado: "ABERTO" });
     expect(ler(veio(409, { code: "SESSAO_PEDIDA_JA_RESOLVIDA", estado: "x" }))).toEqual({ tipo: "resolvido", estado: null });
     expect(ler(veio(429, { code: "SESSAO_PEDIDA_DEMAIS", voltaEm: "2027-01-02T12:40:00Z" }))).toEqual({ tipo: "espere", ate: AGORA + 40 * 60_000 });
+    expect(ler(veio(429, { code: "SESSAO_PEDIDA_ESPERANDO_DEMAIS", voltaEm: "2027-01-02T12:10:00Z" }))).toEqual({ tipo: "sem-vaga", ate: AGORA + 10 * 60_000 });
     expect(ler(veio(429, { voltaEm: "2020-01-01T00:00:00Z" }))).toEqual({ tipo: "espere", ate: AGORA + ESPERA_DO_FREIO_MS });
   });
 
@@ -41,7 +47,7 @@ describe("o que cada resposta quer dizer", () => {
 
   it("o modelo cabe no que a API aceita", () => {
     expect(modeloDoPedido("Opus 4.8")).toBe("Opus 4.8");
-    for (const ruim of [null, "padrão do Claude Code", "/caminho", "a".repeat(31)]) expect(modeloDoPedido(ruim)).toBe("Claude");
+    for (const ruim of [null, "padrão do Claude Code", "/caminho", "a".repeat(31), "Opus. Ela segue sozinha"]) expect(modeloDoPedido(ruim)).toBe("Claude");
   });
 
   it("o cadastro não leva o nome do computador na rede, e o token só vale na forma dele", () => {
@@ -84,8 +90,11 @@ describe("o texto que sai", () => {
     const t = fora("palavra ".repeat(100), TETO_DO_TITULO);
     expect(t.length).toBeLessThanOrEqual(TETO_DO_TITULO);
     expect(t.endsWith("…")).toBe(true);
+    // A conta é em pontos de código, com o texto em NFC.
     const e = fora("😀 ".repeat(100), 10);
-    expect(e.length).toBeLessThanOrEqual(10);
+    expect([...e].length).toBe(10);
+    expect(fora("😀".repeat(10), 10)).toBe("😀".repeat(10));
+    expect(fora("e\u0301".repeat(10), 10)).toBe("é".repeat(10));
     expect(/^(😀 ?)*…$/u.test(e)).toBe(true);
   });
 

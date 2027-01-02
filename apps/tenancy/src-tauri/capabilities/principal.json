@@ -21,6 +21,7 @@
     "allow-banco-gravar",
     "allow-longe-ler",
     "allow-longe-gravar",
+    "allow-longe-gastar",
     "allow-rascunhos-ler",
     "allow-rascunho-comecar",
     "allow-rascunho-somar",
