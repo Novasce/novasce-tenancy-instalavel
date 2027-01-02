@@ -232,8 +232,13 @@ try {
   await ate("o app sair", () => doApp().length === 0);
   await espera(4000);
   passa("desligar com a que ignora o pedido: ela fica até o sistema forçar", vivo(pid));
+  await fecharODriver();
+  await abrirApp();
+  passa("se o sistema não a forçasse, a abertura seguinte mostraria a faixa", await ate("a faixa", async () => (await textos()).includes("rodando sem aba")).catch(() => false));
   process.kill(pid, "SIGKILL");
-  passa("e para quando ele força", await saiu(pid));
+  passa("e ela para quando o sistema força", await saiu(pid));
+  fecharNoX();
+  await ate("o app sair", () => doApp().length === 0);
   await fecharODriver();
   rmSync(join(casa, "teimosa"));
 
