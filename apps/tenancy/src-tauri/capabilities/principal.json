@@ -19,6 +19,8 @@
     "allow-api-pedir",
     "allow-banco-ler",
     "allow-banco-gravar",
+    "allow-longe-ler",
+    "allow-longe-gravar",
     "allow-rascunhos-ler",
     "allow-rascunho-comecar",
     "allow-rascunho-somar",

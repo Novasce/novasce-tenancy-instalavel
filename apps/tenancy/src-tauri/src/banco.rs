@@ -6,7 +6,7 @@
 use std::path::Path;
 use std::sync::Mutex;
 
-use rusqlite::{params, Connection};
+use rusqlite::{params, Connection, OptionalExtension};
 use serde_json::{Map, Value};
 use tauri::{Manager, State};
 
@@ -14,6 +14,8 @@ pub struct Banco {
     conexao: Mutex<Connection>,
     /// O que a pessoa precisa saber: o banco de antes não abriu.
     aviso: Option<String>,
+    /// Falso quando o banco só existe enquanto o app está aberto.
+    no_disco: bool,
 }
 
 const COLUNAS: [&str; 8] = ["id", "nome", "pasta", "programa", "criadaEm", "ultimaVez", "ordem", "nomeManual"];
@@ -23,7 +25,7 @@ impl Banco {
         if let Some(pai) = caminho.parent() {
             std::fs::create_dir_all(pai).map_err(|e| e.to_string())?;
         }
-        Self::preparar(Connection::open(caminho).map_err(|e| e.to_string())?)
+        Ok(Self { no_disco: true, ..Self::preparar(Connection::open(caminho).map_err(|e| e.to_string())?)? })
     }
 
     /// Só enquanto o app está aberto: quando a pasta de dados não abre.
@@ -41,7 +43,7 @@ impl Banco {
              );",
         )
         .map_err(|e| e.to_string())?;
-        Ok(Self { conexao: Mutex::new(c), aviso: None })
+        Ok(Self { conexao: Mutex::new(c), aviso: None, no_disco: false })
     }
 
     /// O banco do app. O que não abre ou não se lê inteiro sai do caminho com outro
@@ -113,6 +115,31 @@ impl Banco {
         }
         t.commit().map_err(|e| e.to_string())
     }
+
+    /// Os pedidos de abrir sessão que foram ao Tenancy. A tabela só nasce com a primeira gravação.
+    pub fn longe_ler(&self) -> Result<Option<Value>, String> {
+        let c = self.conexao.lock().unwrap();
+        let tem: bool = c.query_row("SELECT EXISTS (SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'longe')", [], |l| l.get(0)).map_err(|e| e.to_string())?;
+        if !tem {
+            return Ok(None);
+        }
+        let texto: Option<String> = c.query_row("SELECT valor FROM longe WHERE id = 1", [], |l| l.get(0)).optional().map_err(|e| e.to_string())?;
+        texto.map(|t| serde_json::from_str(&t).map_err(|e| e.to_string())).transpose()
+    }
+
+    /// Volta só depois de estar no disco: a marca de gasto é gravada antes de a sessão abrir, e uma
+    /// queda de energia no meio não pode apagá-la. Sem disco, falha.
+    pub fn longe_gravar(&self, valor: &Value) -> Result<(), String> {
+        if !self.no_disco {
+            return Err("a pasta de dados do Tenancy não abriu".into());
+        }
+        let mut c = self.conexao.lock().unwrap();
+        c.execute_batch("PRAGMA synchronous = FULL;").map_err(|e| e.to_string())?;
+        let t = c.transaction().map_err(|e| e.to_string())?;
+        t.execute("CREATE TABLE IF NOT EXISTS longe (id INTEGER PRIMARY KEY CHECK (id = 1), valor TEXT NOT NULL)", []).map_err(|e| e.to_string())?;
+        t.execute("INSERT INTO longe (id, valor) VALUES (1, ?1) ON CONFLICT (id) DO UPDATE SET valor = excluded.valor", [valor.to_string()]).map_err(|e| e.to_string())?;
+        t.commit().map_err(|e| e.to_string())
+    }
 }
 
 /// O banco na pasta de dados do app; sem ela, na memória, e o app abre igual.
@@ -138,6 +165,16 @@ pub fn banco_gravar(banco: State<'_, Banco>, sessoes: Vec<Value>) -> Result<(), 
     banco.gravar(&sessoes)
 }
 
+#[tauri::command]
+pub fn longe_ler(banco: State<'_, Banco>) -> Result<Option<Value>, String> {
+    banco.longe_ler()
+}
+
+#[tauri::command]
+pub fn longe_gravar(banco: State<'_, Banco>, valor: Value) -> Result<(), String> {
+    banco.longe_gravar(&valor)
+}
+
 #[cfg(test)]
 mod testes {
     use super::*;
@@ -155,6 +192,30 @@ mod testes {
         assert_eq!(b.ler().unwrap(), lista);
         assert!(b.gravar(&[json!({ "id": "s3" })]).is_err());
         assert_eq!(b.ler().unwrap(), lista, "a gravação que falhou apagou a lista");
+    }
+
+    #[test]
+    fn os_pedidos_de_longe_so_valem_no_disco() {
+        // Na memória a marca de gasto não sobreviveria a uma queda: gravar falha, e nada abre de longe.
+        let memoria = Banco::na_memoria().unwrap();
+        assert_eq!(memoria.longe_ler().unwrap(), None);
+        assert!(memoria.longe_gravar(&json!([])).is_err());
+
+        let pasta = std::env::temp_dir().join(format!("tenancy-longe-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&pasta);
+        let caminho = pasta.join("sessoes.sqlite");
+        let b = Banco::abrir_ou_guardar(&caminho).unwrap();
+        assert_eq!(b.longe_ler().unwrap(), None);
+        let tabelas = |b: &Banco| b.conexao.lock().unwrap().query_row("SELECT count(*) FROM sqlite_master WHERE name = 'longe'", [], |l| l.get::<_, i64>(0)).unwrap();
+        assert_eq!(tabelas(&b), 0, "ler não cria nada");
+        b.longe_gravar(&json!([{ "chave": "a", "gasto": false }])).unwrap();
+        b.longe_gravar(&json!([{ "chave": "a", "gasto": true }])).unwrap();
+        // Outra conexão, como depois de uma queda: sem fechar a primeira.
+        let depois = Banco::abrir_ou_guardar(&caminho).unwrap();
+        assert_eq!(depois.longe_ler().unwrap(), Some(json!([{ "chave": "a", "gasto": true }])));
+        assert!(depois.ler().unwrap().is_empty());
+        drop((b, depois));
+        std::fs::remove_dir_all(&pasta).unwrap();
     }
 
     #[test]

@@ -79,6 +79,16 @@ export interface MaoDaConta {
   cofre: CofreDaSessao;
 }
 
+/** O que aprovar de longe guarda neste computador. Só se usa com a chave ligada. */
+export interface MaoDeLonge {
+  /** Os pedidos que foram ao Tenancy; null quando nunca houve um. */
+  ler(): Promise<unknown>;
+  /** Volta quando está no disco; falha quando não há disco. */
+  gravar(pedidos: unknown): Promise<void>;
+  /** O token deste computador, noutra conta do cofre. */
+  cofre: CofreDaSessao;
+}
+
 export interface MaoDeArquivos {
   home(): string;
   /** O brain da pessoa (a herança do OS diz onde). */
@@ -124,6 +134,7 @@ export interface MaoDoHost {
   git(pasta: string, args: string[]): Promise<SaidaDoGit>;
   cofre: MaoDoCofre;
   conta: MaoDaConta;
+  longe: MaoDeLonge;
   /** A versão nova do app: saber, baixar, conferir a origem e trocar. */
   atualizacao: MaoDaAtualizacao;
   arquivos: MaoDeArquivos;

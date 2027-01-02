@@ -6,7 +6,7 @@ import { rascunhosNaMemoria, type MaoDasNotas, type MaoDosRascunhos } from "@nov
 import { ForaDaRaiz, type Arquivos, type Entrada, type RespostaDaAjuda } from "@novasce/pastas";
 import type { Processo } from "@novasce/sessoes";
 import type { Http } from "@novasce/tenancy";
-import type { ItemDaConta, MaoDoHost, SaidaDoGit, TerminalAberto } from "./tipos";
+import type { ItemDaConta, MaoDeLonge, MaoDoHost, SaidaDoGit, TerminalAberto } from "./tipos";
 
 export type EventoDaMao =
   | { evento: "dados"; id: string; texto: string; bytes: number }
@@ -44,6 +44,12 @@ export interface RedeDoApp {
   http: Http;
 }
 
+/** Sem o disco do app, nenhum pedido vai ao Tenancy: a marca de gasto não teria onde ficar. */
+export const SEM_DISCO: Omit<MaoDeLonge, "cofre"> = {
+  ler: async () => null,
+  gravar: () => Promise.reject(new Error("sem a pasta de dados")),
+};
+
 /** Sem a mão da atualização, a montagem não recebe versão nova. */
 export const SEM_CANAL: MaoDaAtualizacao = {
   montagem: async () => ({ modo: null, instalada: "" }),
@@ -70,7 +76,7 @@ type ProcessoDoRust = Omit<Processo, "ambiente"> & { marca?: string };
 /** O código de saída de uma sessão que caiu junto com o ajudante. */
 export const CODIGO_DA_QUEDA = 129;
 
-export async function maoDoHost(ponte: PonteDaMao, janela: JanelaDoApp, aoCair: (motivo: string) => void = () => {}, rede: RedeDoApp = SEM_REDE, atualizacao: MaoDaAtualizacao = SEM_CANAL, rascunhos: MaoDosRascunhos = rascunhosNaMemoria()): Promise<MaoDoHost> {
+export async function maoDoHost(ponte: PonteDaMao, janela: JanelaDoApp, aoCair: (motivo: string) => void = () => {}, rede: RedeDoApp = SEM_REDE, atualizacao: MaoDaAtualizacao = SEM_CANAL, rascunhos: MaoDosRascunhos = rascunhosNaMemoria(), longe: Omit<MaoDeLonge, "cofre"> = SEM_DISCO): Promise<MaoDoHost> {
   const fios = new Map<string, Fio>();
   const vivos = new Set<string>();
   const fio = (id: string): Fio => {
@@ -197,6 +203,14 @@ export async function maoDoHost(ponte: PonteDaMao, janela: JanelaDoApp, aoCair: 
         ler: () => ponte.pedir<string | null>({ op: "cofre-ler" }),
         gravar: (valor) => ponte.pedir<void>({ op: "cofre-gravar", valor }),
         apagar: () => ponte.pedir<void>({ op: "cofre-apagar" }),
+      },
+    },
+    longe: {
+      ...longe,
+      cofre: {
+        ler: () => ponte.pedir<string | null>({ op: "cofre-da-maquina-ler" }),
+        gravar: (valor) => ponte.pedir<void>({ op: "cofre-da-maquina-gravar", valor }),
+        apagar: () => ponte.pedir<void>({ op: "cofre-da-maquina-apagar" }),
       },
     },
     arquivos: {

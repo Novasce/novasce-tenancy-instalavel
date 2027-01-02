@@ -113,6 +113,8 @@ pub fn run() {
             atualizar::atualizar_instalar,
             banco::banco_ler,
             banco::banco_gravar,
+            banco::longe_ler,
+            banco::longe_gravar,
             rascunhos::rascunhos_ler,
             rascunhos::rascunho_comecar,
             rascunhos::rascunho_somar,

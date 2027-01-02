@@ -8,7 +8,7 @@ import { maoDeEnsaio } from "./ensaio";
 import { maoDoHost, type EventoDaMao, type JanelaDoApp, type Lugar, type RedeDoApp } from "./host";
 import type { MaoDosRascunhos } from "@novasce/notas";
 import type { Resposta } from "@novasce/tenancy";
-import type { MaoDoHost } from "./tipos";
+import type { MaoDeLonge, MaoDoHost } from "./tipos";
 
 export type { MaoDoHost } from "./tipos";
 
@@ -71,6 +71,11 @@ const rascunhos: MaoDosRascunhos = {
   separar: (id) => chamar("rascunho_separar", { id }),
 };
 
+const longe: Omit<MaoDeLonge, "cofre"> = {
+  ler: () => chamar<unknown>("longe_ler"),
+  gravar: (valor) => chamar<void>("longe_gravar", { valor }),
+};
+
 async function abrirMao(): Promise<MaoAberta> {
   const tipo = await chamar<"ensaio" | "ajudante" | "direta">("tipo_da_mao");
   if (tipo === "ensaio") return { mao: { ...maoDeEnsaio(), ...janela }, banco: bancoNaMemoria() };
@@ -85,6 +90,7 @@ async function abrirMao(): Promise<MaoAberta> {
     await redeDoApp(),
     atualizacao,
     rascunhos,
+    longe,
   );
   try {
     const { sessoes, aviso } = await chamar<{ sessoes: LinhaDoBanco[]; aviso: string | null }>("banco_ler");

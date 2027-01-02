@@ -22,7 +22,10 @@ const MAIOR_CORPO: u64 = 16 * 1024 * 1024;
 
 /// Só o que a tela pode mandar.
 const METODOS: [&str; 5] = ["GET", "POST", "PATCH", "PUT", "DELETE"];
-const CABECALHOS: [&str; 3] = ["authorization", "content-type", "x-linha"];
+const CABECALHOS: [&str; 4] = ["authorization", "content-type", "x-linha", TOKEN_DA_MAQUINA];
+/// A prova de que o pedido sai deste computador: só vai às rotas que a pedem.
+const TOKEN_DA_MAQUINA: &str = "x-maquina-token";
+const ROTAS_DA_MAQUINA: &str = "/os/esta-maquina/";
 
 #[derive(Deserialize)]
 pub struct Pedido {
@@ -117,6 +120,9 @@ impl Api {
         }
         if !p.cabecalhos.keys().all(|c| CABECALHOS.contains(&c.to_ascii_lowercase().as_str())) {
             return Err("cabeçalho que o app não usa".into());
+        }
+        if p.cabecalhos.keys().any(|c| c.eq_ignore_ascii_case(TOKEN_DA_MAQUINA)) && !p.url[base.len()..].starts_with(ROTAS_DA_MAQUINA) {
+            return Err("o token deste computador não vai a esta rota".into());
         }
         Ok(())
     }
@@ -299,6 +305,12 @@ mod testes {
         }
         assert!(vai("https://tenancy.exemplo.invalid/api/v1/x", "TRACE", &[]).is_err());
         assert!(vai("https://tenancy.exemplo.invalid/api/v1/x", "GET", &[("Host", "outro")]).is_err());
+        let token = [("X-Maquina-Token", "token-de-exemplo")];
+        assert!(vai("https://tenancy.exemplo.invalid/api/v1/os/esta-maquina/sessoes", "GET", &token).is_ok());
+        for url in ["https://tenancy.exemplo.invalid/api/v1/auth/me", "https://tenancy.exemplo.invalid/api/v1/os/me/maquinas"] {
+            let e = vai(url, "GET", &token).unwrap_err();
+            assert!(e.contains("token deste computador") && !e.contains("token-de-exemplo"), "{e}");
+        }
         assert!(api("").conferir(&pedido("GET", "/x".into(), &[], None)).is_err());
         // O valor torto não aparece no erro.
         let e = a.pedir(pedido("GET", "https://tenancy.exemplo.invalid/api/v1/x".into(), &[("Authorization", "Bearer chave\nde-exemplo")], None)).unwrap_err();

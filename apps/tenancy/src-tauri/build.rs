@@ -15,6 +15,8 @@ fn main() {
             "api_pedir",
             "banco_ler",
             "banco_gravar",
+            "longe_ler",
+            "longe_gravar",
             "rascunhos_ler",
             "rascunho_comecar",
             "rascunho_somar",

@@ -102,6 +102,15 @@ export class ClienteTenancy {
     return classificar(await this.enviar(metodo, rota, cabecalhos, op.corpo), true);
   }
 
+  /** O pedido com a prova deste computador ao lado da da pessoa. A resposta volta crua: o corpo do erro também diz algo. */
+  async pedirCru(metodo: Metodo, rota: string, op: { corpo?: unknown; tokenDaMaquina?: string | null } = {}): Promise<Resposta | null> {
+    const token = this.tokenAtual();
+    if (!token) return null;
+    const cabecalhos: Record<string, string> = { Authorization: `Bearer ${token}` };
+    if (op.tokenDaMaquina) cabecalhos["X-Maquina-Token"] = op.tokenDaMaquina;
+    return this.enviar(metodo, rota, cabecalhos, op.corpo);
+  }
+
   /** Login: 401 é e-mail ou senha errados. */
   async entrar(email: string, senha: string): Promise<Resultado> {
     const r = classificar(await this.enviar("POST", "/auth/login", {}, { email, password: senha }), false);

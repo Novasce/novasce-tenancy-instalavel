@@ -233,6 +233,28 @@ export class Conta {
     return r;
   }
 
+  /**
+   * Como `pedir`, para quem precisa do corpo do erro e do token deste computador. O 401 vence a
+   * sessão; o 403 não desloga; a falta de resposta não mexe no aviso de sem rede, que é das telas.
+   */
+  async pedirCru(metodo: Metodo, rota: string, op: { corpo?: unknown; tokenDaMaquina?: string | null } = {}): Promise<{ tipo: "veio"; status: number; corpo: string } | { tipo: "rede" } | { tipo: "sem-sessao" }> {
+    await this.conferir();
+    const token = this.token;
+    const r = token && this.cliente ? await this.cliente.pedirCru(metodo, rota, op) : null;
+    if (!r || this.token !== token) return { tipo: "sem-sessao" };
+    if ("falhaDeRede" in r) return { tipo: "rede" };
+    if (r.status === 401) {
+      await this.vencer();
+      return { tipo: "sem-sessao" };
+    }
+    return { tipo: "veio", status: r.status, corpo: r.corpo };
+  }
+
+  /** O endereço da API, para saber se o que está no cofre é deste Tenancy. */
+  get base(): string | null {
+    return this.mao.baseDaApi;
+  }
+
   /** Quem é e o que alcança, pelo `GET /auth/me`. */
   async atualizar(): Promise<void> {
     const r = await this.pedir("GET", "/auth/me");

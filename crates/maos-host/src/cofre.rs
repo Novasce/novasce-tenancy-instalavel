@@ -17,6 +17,8 @@ pub const SERVICO: &str = "novasce";
 pub const CONTA: &str = "tenancy-pessoa";
 /// A chave de acesso da conta do app.
 pub const SESSAO: &str = "tenancy-sessao";
+/// O token deste computador no Tenancy, para aprovar de longe.
+pub const MAQUINA: &str = "tenancy-maquina";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Onde {
@@ -94,8 +96,9 @@ pub fn ler(reserva: &Path, usar_chaveiro: bool) -> (Presenca, Option<Segredo>) {
 /// Quanto o cofre espera a pessoa destrancar o chaveiro.
 const PRAZO: Duration = Duration::from_secs(60);
 
-/// A chave de acesso da conta do app: no chaveiro e, na falta dele, na reserva 0600.
+/// A chave de acesso da conta do app, ou o token deste computador: no chaveiro e, na falta dele, na reserva 0600.
 pub struct CofreDaSessao {
+    conta: &'static str,
     programa: PathBuf,
     reserva: PathBuf,
     prazo: Duration,
@@ -106,16 +109,25 @@ impl CofreDaSessao {
         Self::com("secret-tool".into(), home.join(".local/state/novasce").join(SESSAO), PRAZO)
     }
 
+    /// O token deste computador, na conta dele.
+    pub fn da_maquina(home: &Path) -> Self {
+        Self::com("secret-tool".into(), home.join(".local/state/novasce").join(MAQUINA), PRAZO).na_conta(MAQUINA)
+    }
+
+    pub fn na_conta(self, conta: &'static str) -> Self {
+        Self { conta, ..self }
+    }
+
     /// Para as provas: outro programa no lugar do `secret-tool`.
     pub fn com(programa: PathBuf, reserva: PathBuf, prazo: Duration) -> Self {
-        Self { programa, reserva, prazo }
+        Self { conta: SESSAO, programa, reserva, prazo }
     }
 
     /// O `secret-tool`, com o valor sempre pela entrada, nunca nos argumentos (qualquer
     /// processo da pessoa lê os argumentos dos outros). None: não há chaveiro. Erro: ele não respondeu.
     fn chaveiro(&self, verbo: &[&str], valor: Option<&str>) -> Result<Option<(bool, String)>, String> {
         let mut c = Command::new(&self.programa);
-        c.args(verbo).args(["service", SERVICO, "account", SESSAO]);
+        c.args(verbo).args(["service", SERVICO, "account", self.conta]);
         c.stdin(if valor.is_some() { Stdio::piped() } else { Stdio::null() }).stdout(Stdio::piped()).stderr(Stdio::null());
         let fim = Instant::now() + self.prazo;
         // Só a falta do programa quer dizer que não há chaveiro. Ocupado (acabou de ser trocado), espera;
