@@ -120,5 +120,5 @@ export function mundo() {
     await volta(l, 2);
     return l;
   };
-  return Object.assign(m, { ligar, volta, comUm, veio });
+  return Object.assign(m, { ligar, volta, comUm, veio, clicar: (l: PedidosDeLonge<string>, item = "a") => l.daqui(item, async () => (m.abertas.push(`${item} daqui`), m.fila.delete(item), "abriu")) });
 }

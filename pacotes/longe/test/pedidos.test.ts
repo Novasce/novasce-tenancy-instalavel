@@ -156,6 +156,24 @@ describe("abrir", () => {
     expect(m.chamadas.filter((c) => c.includes("abrir"))).toHaveLength(1);
   });
 
+  it("qualquer resposta que não seja o 200 não abre, e nunca se repete", async () => {
+    const m0 = mundo();
+    const respostas = [{ tipo: "rede" } as const, m0.veio(500, {}), m0.veio(403, {}), m0.veio(409, { code: "SESSAO_PEDIDA_JA_RESOLVIDA", estado: "VENCIDO" }), m0.veio(200, {}), m0.veio(201, {}), m0.veio(429, {})];
+    for (const r of respostas) {
+      const m = mundo();
+      const l = await m.comUm();
+      m.api[0].estado = "APROVADO";
+      m.troca.push({ comeco: "POST /ID/abrir", r });
+      await m.volta(l, 6);
+      l.recomecar();
+      await m.volta(l, 2);
+      expect(m.abertas, JSON.stringify(r)).toEqual([]);
+      expect(m.chamadas.filter((c) => c.includes("abrir"))).toHaveLength(1);
+      // O pedido segue na fila, e o clique daqui ainda o abre.
+      expect((await m.clicar(l)).foi).toBe(true);
+    }
+  });
+
   it("o app que caiu depois da marca não abre de novo ao voltar", async () => {
     const m = mundo();
     const l = await m.comUm();
@@ -190,6 +208,17 @@ describe("abrir", () => {
     expect([m.abertas, m.chamadas.filter((c) => c.includes("abrir"))]).toEqual([[], []]);
   });
 
+  it("o sim vale para o pedido que foi mandado: mudou ou saiu, não abre", async () => {
+    for (const [fazer, fim] of [[(m: ReturnType<typeof mundo>) => m.fila.set("a", "outra coisa"), "mudou"], [(m: ReturnType<typeof mundo>) => m.fila.delete("a"), "saiu"]] as const) {
+      const m = mundo();
+      const l = await m.comUm();
+      m.api[0].estado = "APROVADO";
+      fazer(m);
+      await m.volta(l, 3);
+      expect([m.abertas, m.fins, m.api[0].estado]).toEqual([[], [`a: ${fim}`], "RECUSADO"]);
+    }
+  });
+
   it("desligar enquanto a resposta vem não abre", async () => {
     const m = mundo();
     const l = await m.comUm();
@@ -197,5 +226,84 @@ describe("abrir", () => {
     m.antes = async (c) => void (c.includes("abrir") && (m.quem = null));
     await m.volta(l, 3);
     expect([m.abertas, m.fins]).toEqual([[], ["a: desligou"]]);
+  });
+});
+
+describe("quem chega primeiro vence", () => {
+  it("o clique daqui gasta o pedido, avisa o Tenancy e abre", async () => {
+    const m = mundo();
+    const l = await m.comUm();
+    expect(await m.clicar(l)).toEqual({ foi: true, valor: "abriu" });
+    expect([m.abertas, m.api[0].estado]).toEqual([["a daqui"], "RECUSADO"]);
+    m.api[0].estado = "APROVADO";
+    await m.volta(l, 3);
+    expect(m.abertas).toEqual(["a daqui"]);
+  });
+
+  it("o sim já abrindo segura o clique, e o clique já abrindo segura o sim", async () => {
+    const m = mundo();
+    const l = await m.comUm();
+    m.api[0].estado = "APROVADO";
+    let soltar = (_: boolean) => {};
+    m.abre = () => new Promise((r) => (soltar = r));
+    await m.volta(l);
+    expect(await m.clicar(l)).toEqual({ foi: false, porque: "abrindo" });
+    soltar(true);
+    await m.volta(l);
+    expect(m.abertas).toEqual(["a"]);
+
+    const n = mundo();
+    const x = await n.comUm();
+    let segue = () => {};
+    const clique = x.daqui("a", () => new Promise<void>((r) => (segue = r)).then(() => n.abertas.push("daqui")));
+    await passo();
+    n.api[0].estado = "APROVADO";
+    await n.volta(x, 3);
+    segue();
+    await clique;
+    expect(n.abertas).toEqual(["daqui"]);
+  });
+
+  it("dois cliques juntos abrem uma", async () => {
+    const m = mundo();
+    const l = await m.comUm();
+    const r = await Promise.all([m.clicar(l), m.clicar(l)]);
+    expect(r.map((x) => x.foi)).toEqual([true, false]);
+  });
+
+  it("o Tenancy diz que já abriu: o clique não abre outra", async () => {
+    const m = mundo();
+    const l = await m.comUm();
+    m.api[0].estado = "ABERTO";
+    expect(await m.clicar(l)).toEqual({ foi: false, porque: "ja-abriu" });
+    expect(m.abertas).toEqual([]);
+  });
+
+  it("sem rede ou com o Tenancy calado, o clique abre em até 3 segundos, e o aviso vai depois", async () => {
+    const m = mundo();
+    const l = await m.comUm();
+    m.semRede = true;
+    expect((await m.clicar(l)).foi).toBe(true);
+    expect(m.api[0].estado).toBe("ESPERANDO");
+    m.semRede = false;
+    await m.volta(l, 2);
+    expect(m.api[0].estado).toBe("RECUSADO");
+
+    const n = mundo();
+    const x = await n.comUm();
+    const esperas: number[] = [];
+    n.esperar = async (ms) => void esperas.push(ms);
+    n.antes = () => new Promise(() => {});
+    expect((await n.clicar(x)).foi).toBe(true);
+    expect(esperas).toEqual([3_000]);
+  });
+
+  it("o pedido cuja resposta se perdeu também sai do Tenancy depois do clique", async () => {
+    const m = mundo();
+    m.troca.push({ comeco: "POST /", r: { tipo: "rede" }, grava: true });
+    const l = await m.comUm();
+    await m.clicar(l);
+    await m.volta(l, 4);
+    expect([m.api[0].estado, m.abertas]).toEqual(["RECUSADO", ["a daqui"]]);
   });
 });

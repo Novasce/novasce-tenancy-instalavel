@@ -3,11 +3,14 @@
 // disco antes de qualquer abertura, e pedido gasto nunca abre por aqui, diga a API o que disser.
 import {
   entender,
+  ESPERA_DO_RETIRAR_MS,
   lerLista,
   lerPedido,
+  MOSTRA_POR_MS,
   PERGUNTAR_A_CADA_MS,
   ROTA_DOS_PEDIDOS,
   rotaDeAbrir,
+  rotaDeRetirar,
   type CorpoDoPedido,
   type Estado,
   type Resposta,
@@ -188,6 +191,7 @@ export class PedidosDeLonge<A> {
     await this.olharAFila(quem);
     if (vale()) await this.mandar(quem, vale);
     if (vale()) await this.perguntar(quem, vale);
+    if (vale()) await this.retirarOQueFicou(quem, vale);
   }
 
   private vivos(quem: string) {
@@ -369,5 +373,57 @@ export class PedidosDeLonge<A> {
         this.acabar(r, recebeu ? "abriu" : "nao-abriu");
         return this.anotar();
       });
+  }
+
+  /**
+   * O clique daqui. Quem chega primeiro vence: se o sim de longe já está abrindo, o clique não abre outra;
+   * senão o pedido se gasta aqui, o Tenancy fica sabendo e `abrir` corre. Sem rede, abre igual.
+   */
+  async daqui<T>(item: string, abrir: () => Promise<T>): Promise<Clique<T>> {
+    if (this.abrindo.has(item)) return { foi: false, porque: "abrindo" };
+    this.abrindo.add(item);
+    try {
+      const r = this.registros.find((x) => x.item === item && !x.fim);
+      if (r) {
+        r.gasto = true;
+        r.fim = "aberto-aqui";
+        r.retirar = r.tentado;
+        await this.anotar();
+        if (r.retirar && r.id && this.maos.quem() === r.pessoa && !(await this.avisarQueSaiu(r))) return { foi: false, porque: "ja-abriu" };
+      }
+      return { foi: true, valor: await abrir() };
+    } finally {
+      this.abrindo.delete(item);
+      this.avisar();
+    }
+  }
+
+  /** O `retirar`, com prazo. Falso só quando o Tenancy diz que o pedido já abriu. */
+  private async avisarQueSaiu(r: Registro<A>): Promise<boolean> {
+    const resposta = await Promise.race([this.maos.pedir("POST", rotaDeRetirar(r.id!)), this.maos.esperar(ESPERA_DO_RETIRAR_MS).then(() => null)]);
+    if (!resposta) return true;
+    const e = entender(resposta, lerPedido, this.maos.agora());
+    // Sem resposta que sirva, o aviso fica para depois; qualquer outra encerra o assunto.
+    if (e.tipo !== "duvida" && e.tipo !== "espere" && e.tipo !== "sem-sessao") r.retirar = false;
+    const jaAbriu = e.tipo === "resolvido" && e.estado === "ABERTO";
+    if (jaAbriu) r.fim = "ja-abriu";
+    await this.anotar();
+    return !jaAbriu;
+  }
+
+  private async retirarOQueFicou(quem: string, vale: () => boolean): Promise<void> {
+    for (const r of this.registros.filter((x) => x.pessoa === quem && x.retirar)) {
+      if (!vale()) return;
+      if (this.maos.agora() - r.criadoEm > MOSTRA_POR_MS * 2) r.retirar = false;
+      else if (r.id) {
+        // Só informa: nada que volte daqui abre uma sessão.
+        const e = entender(await this.maos.pedir("POST", rotaDeRetirar(r.id)), lerPedido, this.maos.agora());
+        if (e.tipo === "sem-sessao") return;
+        if (e.tipo === "duvida") return this.falhou();
+        if (e.tipo === "espere") return void (this.redeApos = e.ate);
+        r.retirar = false;
+      }
+    }
+    await this.anotar();
   }
 }
