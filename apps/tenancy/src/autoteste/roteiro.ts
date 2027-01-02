@@ -250,6 +250,10 @@ async function rodarNumaCara(o: OpcoesDeUmaCara): Promise<MedidaDeUmaCara> {
     await naSessao("a CLI abriu", "[data-jeito=auto]", () => {});
     await naSessao("pergunta antes", "[data-jeito=antes]", aTela("CP-TEL-12-a"));
     await naSessao("só planeja", "[data-jeito=so-planeja]", aTela("CP-TEL-12-c"));
+    // Os botões apagados, com o porquê em duas linhas ao lado, e de volta.
+    await naSessao("o jeito que não aparece", "[data-como=nao-le]", aTela("CP-TEL-12-e"));
+    await naSessao("a linha de status que imita a CLI", "[data-como=nao-mostra]", aTela("CP-TEL-12-h"));
+    await naSessao("a CLI que diz todos os modos", "[data-jeito=antes]", aTela("CP-TEL-12-g"));
     await naSessao("segue sozinha", "[data-jeito=segue]", aTela("CP-TEL-11-a"));
     for (const nome of ["Pergunta antes", "Ver só as falas", "Desta sessão"]) await naSessao(`foco: ${nome}`, ".jeito", () => botao(app.raiz, nome)?.focus());
     await naSessao("só as falas", "[data-trecho=etapas]", apertar("Ver só as falas"));

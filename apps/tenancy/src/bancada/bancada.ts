@@ -1,6 +1,6 @@
 // O estado da Bancada: as sessões, quem está aberto e a ordem. A tela lê daqui
 // e assina as mudanças; a mão do host faz o resto.
-import { aoFechar, encerrar, type DestinoAoFechar } from "@novasce/sessoes";
+import { aoFechar, encerrar, escreveTodosOsModos, type DestinoAoFechar } from "@novasce/sessoes";
 import { CODIGO_DA_QUEDA } from "../mao/host";
 import type { MaoDoHost, PedidoDeTerminal, TerminalAberto } from "../mao/tipos";
 import { bancoNaMemoria, type BancoDeSessoes } from "./banco";
@@ -106,6 +106,8 @@ export interface SessaoDaBancada {
   mandouEncerrar?: true;
   /** Processos da sessão que não saíram nem à força: ela não os larga, e encerrar tenta de novo. */
   restos?: { pid: number; inicio: string }[];
+  /** Se a versão com que o Claude abriu escreve o modo no rodapé em todos eles; null enquanto não respondeu. Só com a cara nova, só na memória. */
+  dizTodosOsModos?: boolean | null;
 }
 
 /**
@@ -545,6 +547,9 @@ export class Bancada {
     if (sessao.programa === "claude" && sessao.conta) await this.preparar(sessao.conta);
     const tema = this.comTema && temTema(this.mao.sistema, sessao.programa) ? await prepararTema(this.mao, sessao.programa, !!p.escuro, sessao.conta) : null;
     if (this.saindo) throw new Error("o app está saindo");
+    // Antes de abrir: a CLI pode se atualizar com a sessão de pé, e a versão instalada deixa de ser a dela.
+    const versao = this.anotar && sessao.programa === "claude" ? this.mao.cli.versao("claude").catch(() => null) : null;
+    sessao.dizTodosOsModos = versao ? null : undefined;
     sessao.terminal = await this.mao.terminal.abrir(pedidoDeTerminal({ ...sessao, opcoes, tema }, this.opcoesDoTerminal(!!p.escuro)));
     sessao.ultimaVez = this.relogio();
     const este = sessao.terminal.id;
@@ -556,6 +561,11 @@ export class Bancada {
       sessao.ultimaVez = this.relogio();
       sessao.estado = "encerrada";
       sessao.estadoDesde = this.relogio();
+      this.avisar();
+    });
+    void versao?.then((r) => {
+      if (sessao.terminal?.id !== este) return;
+      sessao.dizTodosOsModos = !!r && "codigo" in r && r.codigo === 0 && escreveTodosOsModos(r.saida);
       this.avisar();
     });
     this.avisar();

@@ -39,14 +39,16 @@ function rodapeDe(texto: string): string[] | null {
 
 /** Só a linha do modo, que começa pela marca dele: a linha de status da pessoa pode citar qualquer coisa. */
 const ehDoModo = (l: string) => /^[⏵⏸▶]/.test(l) || l.startsWith("manual mode on");
+const ehADica = (l: string) => l.startsWith("? for shortcuts");
 
 /** null sem a caixa da CLI à vista: não há rodapé para ler. */
 export function lerJeito(texto: string): LeituraDoJeito | null {
   const rodape = rodapeDe(texto);
   if (!rodape) return null;
-  const l = rodape.find(ehDoModo);
+  // A CLI escreve a dela por último: a linha de status da pessoa fica numa linha própria, acima.
+  const l = rodape.filter(ehDoModo).at(-1);
   if (l !== undefined) return { jeito: MODOS.find(([frase]) => frase.test(l))?.[1] ?? null, comMarca: true };
-  return { jeito: rodape.some((x) => x.startsWith("? for shortcuts")) ? "antes" : null, comMarca: false };
+  return { jeito: rodape.some(ehADica) ? "antes" : null, comMarca: false };
 }
 
 /**
@@ -62,6 +64,26 @@ export function mostraQuandoPergunta(texto: string, antes?: boolean): boolean | 
   if (lido.comMarca) return antes ?? rodapeDe(texto)!.every(ehDoModo);
   // Trabalhando, a dica some também de quem a tem. E o rodapé vazio pode ser só a tela pela metade.
   return lerTela(texto).rodape === "trabalhando" || !rodapeDe(texto)!.length ? antes : false;
+}
+
+/**
+ * A linha de status da pessoa escreve igual à CLI: há mais de uma linha que diria o modo. A última
+ * vale para mostrar, mas a troca não se confirma por ela: calada a CLI, sobraria a da pessoa.
+ */
+export function imitaOModo(texto: string): boolean {
+  const rodape = rodapeDe(texto) ?? [];
+  return rodape.filter((l) => ehDoModo(l) || ehADica(l)).length > 1;
+}
+
+/** Desde a 2.1.203 a CLI escreve "⏸ manual mode on" no modo que pergunta (changelog dela), com ou sem linha de status. */
+const MARCA_DO_MANUAL = [2, 1, 203];
+
+/** Se esta versão da CLI diz o modo no rodapé em todos eles, pela saída de `claude --version`. */
+export function escreveTodosOsModos(saida: string): boolean {
+  const v = /^\s*(\d+)\.(\d+)\.(\d+)\b/.exec(saida)?.slice(1).map(Number);
+  if (!v) return false;
+  const i = v.findIndex((n, k) => n !== MARCA_DO_MANUAL[k]);
+  return i < 0 || v[i] > MARCA_DO_MANUAL[i];
 }
 
 /** Quanto cada jeito faz sem o sim da pessoa: os três primeiros não mudam nada que ela não tenha liberado. */

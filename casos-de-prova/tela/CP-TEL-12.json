@@ -2,7 +2,7 @@
   "id": "CP-TEL-12",
   "contrato": "tela",
   "familia": "cli",
-  "regra": "O jeito da sessão sai só da linha do modo, no rodapé: sem ela, e sem a dica dos atalhos, o app não sabe e não diz que pergunta antes",
+  "regra": "O jeito da sessão sai só da linha do modo, no rodapé: sem ela, e sem a dica dos atalhos, o app não sabe e não diz que pergunta antes. Com mais de uma, vale a última: a linha de status da pessoa fica acima",
   "relogio": "2026-12-31T09:00:00-03:00",
   "fuso": "America/Maceio",
   "entrada": {
@@ -13,6 +13,8 @@
       "CP-TEL-12-d.txt",
       "CP-TEL-12-e.txt",
       "CP-TEL-12-f.txt",
+      "CP-TEL-12-g.txt",
+      "CP-TEL-12-h.txt",
       "CP-TEL-01.txt",
       "CP-TEL-05-a.txt"
     ]
@@ -41,6 +43,14 @@
       },
       {
         "jeito": null,
+        "comMarca": true
+      },
+      {
+        "jeito": "antes",
+        "comMarca": true
+      },
+      {
+        "jeito": "auto",
         "comMarca": true
       },
       {

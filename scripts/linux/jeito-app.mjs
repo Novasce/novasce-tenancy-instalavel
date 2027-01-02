@@ -1,5 +1,6 @@
 // A prova do jeito no app de verdade, no Linux: com ciclos de 3, 4 e 5 modos, o clique em "Pergunta
-// antes" só manda tecla quando dá para confirmar, e para quando a CLI deixa de escrever o modo. E o
+// antes" só manda tecla quando dá para confirmar, e para quando a CLI deixa de escrever o modo; sem
+// como confirmar, os botões nascem apagados; e o que se digita numa troca que falha não é enviado. E o
 // cartão de Quem espera com a cara nova desligada, medido: a altura tem de ser a de sempre.
 // CLI de mentira, casa temporária, nenhuma conta.
 //
@@ -67,7 +68,7 @@ const modo = () => readFileSync(join(casa, "modo.txt"), "utf8");
 const recado = () => js(`return document.querySelector("[data-regiao=recado]")?.textContent ?? "";`);
 let abertas = 0;
 async function abrirClaude(modos) {
-  if (modos) writeFileSync(join(casa, "modos.json"), JSON.stringify(modos));
+  if (modos) writeFileSync(join(casa, "modos.json"), JSON.stringify({ ...modos, ...modos.cli }));
   await clicar("Nova sessão");
   await ate("os repositórios", () => js(`return document.body.innerText.includes("atelie-site");`));
   await js(`[...document.querySelectorAll(".folha-nova button, .folha-nova [role=option], .folha-nova label")].find((b) => b.textContent.includes("atelie-site"))?.click();`);
@@ -82,17 +83,36 @@ async function abrirClaude(modos) {
 const TRES = ["antes", "segue", "so-planeja"];
 const QUATRO = [...TRES, "auto"];
 const CINCO = [...TRES, "nunca-pergunta", "auto"];
-/** `teclas` é o que a CLI recebeu. Com `status`, a linha de status da pessoa esconde o modo que pergunta. */
+const ANTIGA = { versao: "2.1.202 (Claude Code)" };
+/** Desde a 2.1.203, a marca também no modo que pergunta. */
+const NOVA = { versao: "2.1.203 (Claude Code)", diz: true };
+/**
+ * `teclas` é o que a CLI recebeu. Com `status`, a linha de status da pessoa, que na CLI antiga esconde
+ * o modo que pergunta. Com `apagados`, os botões não chegam a valer, e a frase ao lado é a da tela.
+ * `digita` vai logo depois do clique: nunca com o Enter, a não ser que a troca dê certo.
+ */
 const CASOS = [
-  { ciclo: TRES, partida: "antes", status: true, teclas: 0, fim: "antes", diz: /não aparece na tela/ },
-  { ciclo: QUATRO, partida: "segue", status: true, teclas: 0, fim: "segue", diz: /não mostra quando pergunta/ },
-  { ciclo: CINCO, partida: "so-planeja", status: true, teclas: 0, fim: "so-planeja", diz: /não mostra quando pergunta/ },
+  { ciclo: TRES, partida: "antes", status: true, cli: ANTIGA, apagados: /^Ela não diz o jeito\. Use Shift\+Tab no terminal/, foto: "2-sem-ler-o-jeito" },
+  { ciclo: QUATRO, partida: "segue", status: true, cli: ANTIGA, apagados: /Aqui a troca não se confirma/, foto: "3-segue-sem-confirmar" },
+  { ciclo: CINCO, partida: "auto", status: true, cli: ANTIGA, apagados: /^A IA decide\. Aqui a troca não se confirma/, foto: "4-a-ia-decide-sem-confirmar" },
+  // O nome de modo mais comprido é onde a frase teria menos lugar.
+  { ciclo: CINCO, partida: "nunca-pergunta", status: true, cli: ANTIGA, apagados: /^Não pergunta nada\. Aqui a troca não se confirma/, foto: "4-nao-pergunta-nada-sem-confirmar" },
+  { ciclo: CINCO, partida: "auto", status: "⏸ manual mode on", cli: NOVA, apagados: /Aqui a troca não se confirma/ },
+  { ciclo: CINCO, partida: "segue", status: true, cli: NOVA, apagados: /Aqui a troca não se confirma/ },
+  // A CLI que diz todos os modos devolve o botão a quem tem linha de status.
+  { ciclo: TRES, partida: "antes", status: true, cli: NOVA, teclas: 0, fim: "antes", jaEsta: true },
+  { ciclo: QUATRO, partida: "auto", status: true, cli: NOVA, teclas: 1, fim: "antes", diz: /agora pergunta antes/, foto: "5-com-linha-de-status-confirmado" },
+  { ciclo: CINCO, partida: "nunca-pergunta", status: "modo: accept edits on", cli: NOVA, teclas: 2, fim: "antes", diz: /agora pergunta antes/ },
+  { ciclo: CINCO, partida: "auto", status: true, cli: NOVA, calaEm: 1, teclas: 1, fim: "antes", diz: /parou de mostrar/ },
+  // O que se digita no meio: com a troca feita, vai inteiro; com ela falha, não vai, e fica à vista.
+  { ciclo: CINCO, partida: "segue", digita: "apague tudo\n", teclas: 4, fim: "antes", diz: /agora pergunta antes/, enviado: true },
+  { ciclo: CINCO, partida: "segue", calaEm: 2, digita: "apague tudo\n", teclas: 2, fim: "nunca-pergunta", diz: /não foi enviado: está acima do terminal/, enviado: false, foto: "6-o-que-nao-foi-enviado" },
   { ciclo: CINCO, partida: "segue", teclas: 4, fim: "antes", diz: /agora pergunta antes/ },
   { ciclo: CINCO, partida: "segue", calaEm: 1, teclas: 1, fim: "so-planeja", diz: /parou de mostrar/ },
   // Calou num modo solto e voltou a escrever: a volta se completa sozinha.
   { ciclo: CINCO, partida: "segue", calaEm: 2, voltaEm: 9_000, teclas: 4, fim: "antes", diz: /parou de mostrar/ },
   // Calou de vez num modo solto: não há o que ler, nenhuma tecla a mais sai, e o recado avisa.
-  { ciclo: CINCO, partida: "segue", calaEm: 2, teclas: 2, fim: "nunca-pergunta", diz: /Ela pode estar num modo que não pergunta/ },
+  { ciclo: CINCO, partida: "segue", calaEm: 2, teclas: 2, fim: "nunca-pergunta", diz: /Ela pode estar num modo que não pergunta/, foto: "7-a-marca-sumiu" },
 ];
 
 try {
@@ -121,22 +141,59 @@ try {
     const so = process.env.SO_OS_CASOS?.split(",").map(Number);
     for (const [n, c] of CASOS.entries()) {
       if (so && !so.includes(n)) continue;
-      const nome = `${c.ciclo.length} modos, partida ${c.partida}${c.status ? ", com linha de status" : ""}${c.calaEm ? `, calada na tecla ${c.calaEm}${c.voltaEm ? " e de volta" : ""}` : ""}`;
+      const nome = `caso ${n}, ${c.ciclo.length} modos, partida ${c.partida}${c.status ? `, com linha de status${c.status === true ? "" : ` "${c.status}"`}` : ""}${c.cli ? `, CLI ${c.cli.versao.split(" ")[0]}` : ""}${c.digita ? ", digitando" : ""}${c.calaEm ? `, calada na tecla ${c.calaEm}${c.voltaEm ? " e de volta" : ""}` : ""}`;
       await abrirClaude(c);
+      const antes = linhasDe("teclas.txt").length;
+      const botoes = () => js(`return { jeito: document.querySelector(".jeito")?.dataset.jeito ?? null, ao: document.querySelector(".outro-jeito")?.textContent, livres: [...document.querySelectorAll(".jeito button")].filter((b) => !b.disabled).length };`);
+      if (c.apagados) {
+        const b = await ate("o porquê ao lado", async () => ((v) => c.apagados.test(v.ao) && v)(await botoes()));
+        // Com a sessão parada e a caixa vazia, continuam apagados, e o clique não manda nada.
+        await js(`document.querySelectorAll(".jeito button").forEach((x) => x.click());`);
+        await espera(2_500);
+        const depois = await botoes();
+        passa(`${nome}: os botões nascem apagados, e nenhuma tecla sai`, b.livres === 0 && depois.livres === 0 && linhasDe("teclas.txt").length === antes && modo() === c.partida, b.ao);
+        if (c.foto) await foto(c.foto);
+        // Nas duas larguras a frase cabe inteira ao lado dos botões: nada cortado, nem na altura.
+        for (const largura of [1264, 1024]) {
+          await http("POST", `/session/${s}/window/rect`, { width: largura, height: 728 });
+          await espera(400);
+          const o = await js(`const o = document.querySelector(".outro-jeito"), c = o.getBoundingClientRect(), r = document.createRange(); r.selectNodeContents(o); const t = [...r.getClientRects()].filter((x) => x.width); return { largura: innerWidth, alto: Math.min(...t.map((x) => x.top)) - c.top, baixo: c.bottom - Math.max(...t.map((x) => x.bottom)), direita: c.right - Math.max(...t.map((x) => x.right)), linha: document.querySelector(".linha-das-vistas").getBoundingClientRect().height };`);
+          passa(`${nome}: em ${o.largura} px, a frase cabe inteira`, o.largura === largura && o.alto >= -1 && o.baixo >= -1 && o.direita >= -0.5, `linha de ${o.linha} px`);
+        }
+        if (c.foto) await foto(`${c.foto}-1024`);
+        await http("POST", `/session/${s}/window/rect`, { width: 1264, height: 728 });
+        continue;
+      }
       await ate("os botões livres", () => js(`return [...document.querySelectorAll(".jeito button")].some((b) => !b.disabled);`));
       // O recado de falha fica até "Entendi": o da sessão anterior não pode valer por este.
       // O de sucesso não tem botão e some sozinho.
       if ((await recado()).includes("Entendi")) await clicar("Entendi");
       await ate("o recado de antes fechado", async () => !(await recado()));
-      const antes = linhasDe("teclas.txt").length;
+      if (c.jaEsta) {
+        const b = await botoes();
+        passa(`${nome}: diz que pergunta antes, com os botões livres`, b.jeito === "antes" && b.livres === 2 && linhasDe("teclas.txt").length === antes);
+        continue;
+      }
+      const conversa = linhasDe("conversa.txt").length;
       await clicar("Pergunta antes");
+      if (c.digita) await digitar(c.digita);
       const texto = await ate("o recado", async () => /não troca|parou de mostrar|não se confirmou|agora pergunta/.test(await recado()) && (await recado()), 30_000);
       if (c.voltaEm) await ate("a volta se completar", () => modo() === c.fim, 20_000);
       await espera(c.calaEm ? 2_500 : 500);
       const teclas = linhasDe("teclas.txt").length - antes;
       passa(`${nome}: parou em ${modo()}, ${teclas} teclas`, modo() === c.fim && teclas === c.teclas);
       passa(`${nome}: a tela diz o que houve`, c.diz.test(texto), texto);
-      if (n === 0 || n === 1 || n === 6) await foto({ 0: "2-sem-ler-o-jeito", 1: "3-nao-mostra-quando-pergunta", 6: "4-a-marca-sumiu" }[n]);
+      if (c.digita) {
+        const pedido = linhasDe("conversa.txt").slice(conversa).some((l) => l.includes("apague tudo"));
+        const aVista = await js(`return document.querySelector("[data-regiao=nao-enviado] .texto-da-faixa")?.textContent ?? null;`);
+        passa(`${nome}: o que se digitou ${c.enviado ? "foi enviado, já no modo pedido" : "não foi enviado, e está à vista"}`, pedido === c.enviado && aVista === (c.enviado ? null : c.digita.trim()));
+      }
+      if (c.foto) await foto(c.foto);
+      if (c.enviado === false) {
+        await clicar("pôr na caixa");
+        await ate("o texto na caixa", async () => (await tela()).includes("❯ apague tudo"));
+        passa(`${nome}: pôr na caixa não envia`, !linhasDe("conversa.txt").slice(conversa).some((l) => l.includes("apague tudo")) && !(await ha("[data-regiao=nao-enviado]")));
+      }
     }
   }
   await http("DELETE", `/session/${s}`);

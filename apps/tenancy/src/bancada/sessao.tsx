@@ -2,7 +2,7 @@
 // coluna Quem espera. As faixas nascem numa área própria acima do terminal.
 import { useEffect, useRef, useState } from "react";
 import { nomeDaPasta, viva, type Bancada, type SessaoDaBancada } from "./bancada";
-import { CabecaDeDentro, FolhaDaSessao, SoAsFalas, useDeixou, type PaginaDaFila } from "./dentro";
+import { CabecaDeDentro, FaixaDoEscrito, FolhaDaSessao, SoAsFalas, useDeixou, type PaginaDaFila } from "./dentro";
 import { detalheDaSessao } from "./lista/ListaDeSessoes";
 import { Ponto } from "./Ponto";
 import { FaixasDaSessao } from "./faixas";
@@ -133,6 +133,7 @@ export function TelaDaSessao(p: {
               )}
               <div className="faixas-da-sessao">
                 <FaixasDaSessao bancada={p.bancada} s={s} />
+                <FaixaDoEscrito bancada={p.bancada} telas={p.telas} s={s} />
                 {colar ? (
                   <div className="faixa ambar" data-regiao="colar">
                     <span className="rotulo-da-faixa">colar</span>

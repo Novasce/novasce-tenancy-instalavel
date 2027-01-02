@@ -1,0 +1,9 @@
+> Resuma as notas de hoje
+
+● Pronto: três notas resumidas.
+
+────────────────────────────────────────────────
+❯ 
+────────────────────────────────────────────────
+  ⏸ manual mode on
+  ⏵⏵ auto mode on (shift+tab to cycle)
