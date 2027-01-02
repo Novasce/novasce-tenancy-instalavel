@@ -61,6 +61,9 @@ export function mudar(r: Rotina, m: Partial<Pick<Rotina, "nome" | "pedido" | "di
 /** A cópia nasce desligada e sem história. */
 export const duplicar = (r: Rotina, id: string): Rotina => ({ ...desligar(r), id, nome: `${r.nome}, cópia`, atendida: null, ultima: null });
 
+/** A rotina de um agente levado a outro cérebro: do primeiro só vêm o dia e a hora. Nasce desligada e sem história. */
+export const nascida = (r: Pick<Rotina, "id" | "nome" | "pedido" | "dias" | "hora" | "pasta">): Rotina => ({ id: r.id, nome: r.nome, pedido: r.pedido, dias: diasEmOrdem(r.dias), hora: r.hora, ia: "claude", pasta: r.pasta, ligada: false, desde: null, atendida: null, ultima: null });
+
 /** A hora marcada que pede para rodar agora, ou `null`. `agora` é a hora da parede, AAAA-MM-DDTHH:MM. */
 export function horaDeRodar(r: Rotina, agora: string): string | null {
   if (!r.ligada || !r.hora || !r.desde || faltaPara(r).length) return null;

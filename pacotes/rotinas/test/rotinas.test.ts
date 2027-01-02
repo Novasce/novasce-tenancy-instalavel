@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { desligar, diasPorExtenso, duplicar, faltaPara, horaDeRodar, lerFrase, lerRotinas, ligar, mudar, proximaVez, quandoRoda, TODOS, UTEIS, type Rotina } from "../src/index";
+import { desligar, diasPorExtenso, duplicar, faltaPara, horaDeRodar, lerFrase, lerRotinas, ligar, mudar, nascida, proximaVez, quandoRoda, TODOS, UTEIS, type Rotina } from "../src/index";
 
 const base: Rotina = { id: "r1", nome: "Quem espera", pedido: "Diz quem ficou sem resposta", dias: UTEIS, hora: "09:00", ia: "claude", pasta: "/home/lia/Brain", ligada: false, desde: null, atendida: null, ultima: null };
 // 31/12/2026 é uma quinta-feira.
@@ -39,6 +39,11 @@ describe("nenhuma nasce ligada", () => {
     const guardadas = [{ ...base, ligada: "sim" }, { ...base, id: "r2", ligada: 1 }, { ...base, id: "r3" }, { ...base, id: "r4", ligada: true }, { ...ligada, id: "r5", hora: "9h" }];
     expect(lerRotinas(JSON.stringify(guardadas)).map((r) => r.ligada)).toEqual([false, false, false, false, false]);
     expect(lerRotinas(JSON.stringify([ligada]))).toEqual([ligada]);
+  });
+
+  it("a de um agente levado traz só o dia e a hora, mesmo de uma ligada", () => {
+    const r = nascida({ ...ligar(base, as("08:00")), id: "r9", nome: "resumo", pedido: "Use a habilidade resumo.", pasta: "/home/lia/Loja", ultima: "x", ia: "codex" } as Rotina);
+    expect(r).toEqual({ id: "r9", nome: "resumo", pedido: "Use a habilidade resumo.", dias: UTEIS, hora: "09:00", ia: "claude", pasta: "/home/lia/Loja", ligada: false, desde: null, atendida: null, ultima: null });
   });
 
   it("desligada, nenhuma hora do dia a faz rodar", () => {
