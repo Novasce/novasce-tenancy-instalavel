@@ -53,8 +53,6 @@ export class Telas {
   private soFalas = new Set<string>();
   /** As que estão trocando de jeito, uma troca por vez, com o que a pessoa digitou enquanto isso. */
   private trocando = new Map<string, string[]>();
-  /** Os terminais que mudaram de caixa com a borda da lateral na mão; null com ela solta. */
-  private aoSoltar: Set<string> | null = null;
   /** A última tecla do jeito não apareceu: se ela valer atrasada e soltar a sessão, a volta se completa. */
   private atrasadas = new Map<string, { teto: number; ate: number }>();
 
@@ -66,6 +64,9 @@ export class Telas {
     bancada.ouvir(() => this.sincronizar());
     this.sincronizar();
   }
+
+  /** Os terminais que mudaram de caixa com a borda da lateral na mão; null com ela solta. */
+  private aoSoltar: Set<string> | null = null;
 
   ouvir(f: () => void): () => void {
     this.ouvintes.add(f);

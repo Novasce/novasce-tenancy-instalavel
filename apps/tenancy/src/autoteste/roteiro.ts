@@ -2,6 +2,7 @@
 // estados com a mão de ensaio, medindo que nada sai do lugar ao trocar de
 // página, de estado, de sessão e ao receber foco. Roda no CI com `--autoteste`
 // (WebKitGTK sem tela) e imprime o JSON; no jsdom roda para provar o roteiro.
+import { medirALateral, type MedidaDaLateral } from "./lateral";
 import { createElement } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
@@ -19,7 +20,6 @@ import { Conta, type Pedido, type Resposta } from "@novasce/tenancy";
 import { filaDeEnsaio, maoDeEnsaio, novoQuadroDeEnsaio, quadroComRespostas, repoNovo, servidorDeEnsaio, telaDeEnsaio } from "../mao/ensaio";
 import { feitosDeEnsaio } from "../mao/feitos-de-ensaio";
 import { registrosDeEnsaio } from "../mao/registros-de-ensaio";
-import { medirALateral, type MedidaDaLateral } from "./lateral";
 
 /** O desenho da janela: o de hoje ou o novo, que é só claro. O roteiro inteiro corre nos dois. */
 export type Cara = "hoje" | "nova";
