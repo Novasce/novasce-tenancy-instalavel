@@ -91,3 +91,54 @@ describe("mandar", () => {
     expect(m.api).toHaveLength(1);
   });
 });
+
+describe("ouvir", () => {
+  it("pergunta a cada 15 segundos só enquanto há pedido vivo", async () => {
+    const m = mundo();
+    const l = await m.comUm();
+    m.chamadas.length = 0;
+    await l.olhar();
+    expect(m.chamadas, "antes da vez").toEqual([]);
+    await m.volta(l, 3);
+    expect(m.chamadas).toEqual(["GET /", "GET /", "GET /"]);
+    m.api[0].estado = "RECUSADO";
+    await m.volta(l, 4);
+    expect(m.chamadas).toHaveLength(4);
+    expect(m.fins).toEqual(["a: recusado"]);
+    expect(m.abertas).toEqual([]);
+  });
+
+  it("vencido diz que venceu, também quando já saiu da lista", async () => {
+    for (const some of [false, true]) {
+      const m = mundo();
+      const l = await m.comUm();
+      if (some) m.api.length = 0;
+      else m.api[0].estado = "VENCIDO";
+      await m.volta(l, 2);
+      expect([m.fins, m.abertas]).toEqual([["a: venceu"], []]);
+    }
+  });
+
+  it("resposta a pedido que não saiu daqui não abre nada", async () => {
+    const m = mundo();
+    const l = await m.comUm();
+    const dele = m.api[0];
+    m.api = [
+      { id: "00000099-0000-4000-8000-000000000000", estado: "APROVADO", corpo: { chave: "00000099-0000-4000-9000-000000000000" } },
+      { ...dele, id: "00000098-0000-4000-8000-000000000000", estado: "APROVADO" },
+      dele,
+    ];
+    await m.volta(l, 2);
+    expect([m.abertas, m.chamadas.filter((c) => c.includes("abrir"))]).toEqual([[], []]);
+  });
+
+  it("outra conta neste computador não manda, não ouve e não abre o pedido", async () => {
+    const m = mundo();
+    const l = await m.comUm();
+    m.api[0].estado = "APROVADO";
+    m.quem = "pessoa-rui";
+    m.chamadas.length = 0;
+    await m.volta(l, 4);
+    expect([m.chamadas, m.abertas]).toEqual([[], []]);
+  });
+});

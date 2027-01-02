@@ -3,10 +3,12 @@
 // disco antes de qualquer abertura, e pedido gasto nunca abre por aqui, diga a API o que disser.
 import {
   entender,
+  lerLista,
   lerPedido,
   PERGUNTAR_A_CADA_MS,
   ROTA_DOS_PEDIDOS,
   type CorpoDoPedido,
+  type Estado,
   type Resposta,
 } from "./contrato";
 
@@ -184,6 +186,7 @@ export class PedidosDeLonge<A> {
     const vale = () => this.maos.quem() === quem && !this.parada && this.maos.agora() >= this.redeApos - FOLGA_MS;
     await this.olharAFila(quem);
     if (vale()) await this.mandar(quem, vale);
+    if (vale()) await this.perguntar(quem, vale);
   }
 
   private vivos(quem: string) {
@@ -282,10 +285,43 @@ export class PedidosDeLonge<A> {
         r.venceEm = e.valor.venceEm;
         this.perguntarApos = this.maos.agora() + PERGUNTAR_A_CADA_MS;
         await this.anotar();
+        await this.aplicar(r, e.valor.estado);
       } else {
         this.acabar(r, "nao-aceito");
         await this.anotar();
       }
     }
+  }
+
+  private async perguntar(quem: string, vale: () => boolean): Promise<void> {
+    const dele = this.registros.filter((r) => r.pessoa === quem && r.tentado);
+    if (!dele.some((r) => (!r.fim && !r.gasto) || (r.retirar && !r.id)) || this.maos.agora() < this.perguntarApos - FOLGA_MS) return;
+    this.perguntarApos = this.maos.agora() + PERGUNTAR_A_CADA_MS;
+    const e = entender(await this.maos.pedir("GET", ROTA_DOS_PEDIDOS), lerLista, this.maos.agora());
+    if (e.tipo === "sem-sessao") return;
+    if (e.tipo === "sem-prova") return this.parar("sem-prova");
+    if (e.tipo === "nao-achou") return this.parar("sem-rota");
+    if (e.tipo === "espere") return void (this.redeApos = e.ate);
+    if (e.tipo !== "ok") return this.falhou();
+    this.respondeu();
+    for (const r of dele) {
+      if (!vale()) return;
+      // Só vale a resposta a um pedido que saiu daqui: a mesma chave e, sabido o id, o mesmo id.
+      const p = e.valor.find((x) => x.chave === r.corpo.chave && (!r.id || x.id === r.id));
+      if (p) {
+        r.id = p.id;
+        r.venceEm = p.venceEm;
+        if (!r.fim) await this.aplicar(r, p.estado);
+      } else if (r.fim && !r.id) r.retirar = false;
+      // Passou da hora em que a API ainda o mostra.
+      else if (!r.fim && !r.gasto && r.id) this.acabar(r, "venceu");
+    }
+    await this.anotar();
+  }
+
+  private async aplicar(r: Registro<A>, estado: Estado): Promise<void> {
+    if (r.fim || r.gasto || estado === "ESPERANDO" || estado === "APROVADO") return;
+    this.acabar(r, estado === "RECUSADO" ? "recusado" : estado === "VENCIDO" ? "venceu" : "ja-abriu");
+    await this.anotar();
   }
 }
