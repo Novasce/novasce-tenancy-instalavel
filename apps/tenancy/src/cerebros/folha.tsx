@@ -2,7 +2,7 @@
 // volta para onde estava.
 import { useEffect, useRef } from "react";
 
-export function Folha(p: { rotulo: string; titulo: string; fechar: () => void; children: React.ReactNode }) {
+export function Folha(p: { rotulo: string; titulo: string; fechar: () => void; larga?: boolean; children: React.ReactNode }) {
   const folha = useRef<HTMLElement>(null);
   useEffect(() => {
     const antes = document.activeElement as HTMLElement | null;
@@ -20,7 +20,7 @@ export function Folha(p: { rotulo: string; titulo: string; fechar: () => void; c
   };
   return (
     <div className="sobre-a-pagina" data-regiao="folha-da-habilidade" onKeyDown={teclas}>
-      <section ref={folha} tabIndex={-1} className="folha cn-hb-folha" role="dialog" aria-modal="true" aria-label={p.rotulo}>
+      <section ref={folha} tabIndex={-1} className={p.larga ? "folha cn-hb-folha cn-ag-folha" : "folha cn-hb-folha"} role="dialog" aria-modal="true" aria-label={p.rotulo}>
         <h1 className="uma-linha" title={p.titulo}>
           {p.titulo}
         </h1>

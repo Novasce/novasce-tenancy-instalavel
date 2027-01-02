@@ -218,3 +218,73 @@
   gap: 8px;
   margin-top: 6px;
 }
+
+/* Os agentes guardados, e a folha de usar um deles em outro cliente. */
+.cn-ag-linha {
+  grid-template-columns: minmax(0, 1fr) 184px;
+}
+
+.cn-pg .cn-ag-folha {
+  width: 780px;
+}
+
+.cn-ag-colunas,
+.cn-ag-campos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.cn-ag-campos {
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 12px;
+}
+
+.cn-ag-campos label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.cn-ag-colunas ul {
+  height: 66px;
+  overflow: auto;
+  color: var(--cn-preto);
+  font: 400 var(--cn-apoio) var(--cn-letra);
+}
+
+.cn-ag-achados {
+  height: 132px;
+  overflow: auto;
+  border: 1px solid var(--cn-fio);
+  border-radius: var(--cn-raio-item);
+}
+
+.cn-ag-achado {
+  display: grid;
+  grid-template-columns: 124px minmax(0, 1fr) 150px 72px 64px;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 8px 0 12px;
+  color: var(--cn-preto);
+  font: 400 var(--cn-apoio) var(--cn-letra);
+}
+
+.cn-pg .cn-ag-achado .campo,
+.cn-pg .cn-ag-achado button {
+  width: 100%;
+  height: 32px;
+  min-height: 0;
+  padding: 0 8px;
+}
+
+.cn-ag-folha mark {
+  background: var(--cn-aberto);
+  color: var(--cn-preto);
+  box-shadow: inset 0 -2px 0 var(--cn-verde);
+}
+
+.cn-ag-texto {
+  height: 168px;
+}

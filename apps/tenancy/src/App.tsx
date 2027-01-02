@@ -624,7 +624,7 @@ export function App(p: {
         ) : atual === "rotinas" ? (
           <PaginaDasRotinas rotinas={rotinas} bancada={bancada} entregar={(...a) => telas.entregar(...a)} irParaSessao={irPara} />
         ) : atual === "cerebros" ? (
-          <PaginaDosCerebros bancada={bancada} entregar={(...a) => telas.entregar(...a)} irParaSessao={irPara} semRelogio={p.semRelogio} />
+          <PaginaDosCerebros bancada={bancada} rotinas={rotinas} entregar={(...a) => telas.entregar(...a)} irParaSessao={irPara} semRelogio={p.semRelogio} />
         ) : atual === "fora-da-main" ? (
           <TelaForaDaMain bancada={bancada} lista={foraDaMain} atualizar={atualizarForaDaMain} />
         ) : atual === "relatorio" ? (
