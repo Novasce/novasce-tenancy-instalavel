@@ -158,11 +158,11 @@ try {
 
   await abrirApp();
   await ate("a do Ateliê de volta", () => clis().length === 1);
-  await ate("o recado", async () => (await textos()).includes("tinha caído e voltou sozinha"));
+  await ate("o recado", async () => (await textos()).includes("tinha caído e voltou sozinha, na última conversa da pasta dela. Confira se é a mesma."));
   await clicar("Sessões");
   await espera(1500);
   const voltou = clis();
-  passa("só a do Ateliê voltou sozinha, na mesma conversa", voltou.length === 1 && voltou[0] === "~/Espaços/Ateliê --continue", voltou.join(" | "));
+  passa("só a do Ateliê voltou sozinha, na última conversa da pasta", voltou.length === 1 && voltou[0] === "~/Espaços/Ateliê --continue", voltou.join(" | "));
   passa("a do Pessoal espera o clique", await js(`document.querySelectorAll("[data-sessao]")[1].click(); return true;`) && (await ate("a faixa", () => js(`return [...document.querySelectorAll("button")].some((b) => b.textContent.trim() === "retomar onde parou");`))));
   let pedido = null;
   try {

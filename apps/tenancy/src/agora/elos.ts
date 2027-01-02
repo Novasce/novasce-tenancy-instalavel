@@ -1,6 +1,6 @@
 // O elo entre uma sessão e o cartão de onde ela nasceu, só neste computador: qual é o cartão, e se
 // a sessão já terminou sem a pessoa dizer se ele vai para Feito. Guarda identificadores, nunca texto.
-import { viva, type Bancada } from "../bancada/bancada";
+import { parouSozinha, viva, type Bancada } from "../bancada/bancada";
 
 export interface Elo {
   sessao: string;
@@ -9,8 +9,8 @@ export interface Elo {
   cartao: string;
   /** De quem é: outra conta neste computador não vê a pergunta. */
   pessoa: string;
-  /** "acabou": espera a resposta. "respondida": a pessoa disse que ainda não. */
-  fase: "aberta" | "acabou" | "respondida";
+  /** "acabou": espera a resposta. "respondida": a pessoa disse que ainda não. "caiu": parou sem terminar, e nada se pergunta. */
+  fase: "aberta" | "acabou" | "respondida" | "caiu";
 }
 
 export interface GuardaDosElos {
@@ -38,7 +38,7 @@ export const guardaDoNavegador: GuardaDosElos = {
   },
 };
 
-const FASES: readonly unknown[] = ["aberta", "acabou", "respondida"];
+const FASES: readonly unknown[] = ["aberta", "acabou", "respondida", "caiu"];
 function valido(b: unknown): b is Elo {
   const e = (b ?? {}) as Partial<Elo>;
   return typeof e.sessao === "string" && typeof e.criadaEm === "number" && typeof e.cartao === "string" && typeof e.pessoa === "string" && FASES.includes(e.fase);
@@ -107,6 +107,7 @@ export class Elos {
       }
       if (e.fase === "aberta" && this.dePe.has(e.sessao) && (!mesma || mesma.estado === "encerrada")) {
         this.dePe.delete(e.sessao);
+        if (mesma && parouSozinha(mesma)) return [{ ...e, fase: "caiu" }];
         terminou = true;
         return [{ ...e, fase: "acabou" }];
       }

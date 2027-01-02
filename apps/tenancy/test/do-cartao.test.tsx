@@ -8,6 +8,7 @@ import type { Elo } from "../src/agora/elos";
 import { Bancada } from "../src/bancada/bancada";
 import { preferenciasNaMemoria } from "../src/casca/preferencias";
 import { API_DE_ENSAIO, maoDeEnsaio, servidorDeEnsaio, WEB_DE_ENSAIO } from "../src/mao/ensaio";
+import { CODIGO_DA_QUEDA } from "../src/mao/host";
 import { criarHeadless, montar, type Montado } from "./montar";
 
 const AGORA = Date.parse("2026-11-20T14:05:00-03:00");
@@ -189,6 +190,41 @@ describe("o fim da sessão", () => {
     await act(async () => bancada.mudarEstado(bancada.sessoes()[0].id, "terminou"));
     await irAoAgora();
     expect(botoes("a")).toEqual(["Abrir a sessão", "Abrir"]);
+  });
+
+  it("cair não é terminar: a que para com erro não pergunta; reaberta e encerrada, pergunta", async () => {
+    const { mao, bancada, passar, irAoAgora, encerrar, guardados, gravacoes } = await cena();
+    for (const codigo of [1, CODIGO_DA_QUEDA]) {
+      await m!.clicar("Começar: Foto da vitrine");
+      await passar(10_500);
+      const s = bancada.sessoes().at(-1)!;
+      await act(async () => mao.ensaio.sair(s.terminal!.id, codigo));
+      await m!.esperar();
+      expect([guardados().map((e) => e.fase), noPe().includes("Feito?")]).toEqual([["caiu"], false]);
+      await irAoAgora();
+      expect([diz("a"), botoes("a")]).toEqual(["A sessão parou antes de terminar. O cartão segue em Fazendo.", ["Abrir a sessão", "Abrir"]]);
+      await m!.clicar("Fechar o dia");
+      await passar(500);
+      expect(q('[data-cartao="fecho-a"]')!.textContent).toBe("Foto da vitrineA sessão parou antes de terminar. O cartão segue em Fazendo.");
+      await act(async () => bancada.reabrir(s.id));
+      expect([guardados()[0].fase, q('[data-cartao="fecho-a"]')!.textContent]).toEqual(["aberta", "Foto da vitrineSegue em Fazendo, com a sessão aberta."]);
+      await encerrar(s.id);
+      expect(guardados().map((e) => e.fase)).toEqual(["acabou"]);
+      await m!.clicar("Agora não");
+      await m!.clicar("Ainda não: Foto da vitrine");
+      await act(async () => bancada.esquecer(s.id));
+      await irAoAgora();
+    }
+    expect(gravacoes()).toEqual([PARA_FAZENDO]);
+  });
+
+  it("a que a pessoa fecha por dentro da CLI terminou, e pergunta", async () => {
+    const { mao, bancada, passar } = await cena();
+    await m!.clicar("Começar: Foto da vitrine");
+    await passar(10_500);
+    await act(async () => mao.ensaio.sair(bancada.sessoes()[0].terminal!.id, 0));
+    await m!.esperar();
+    expect(noPe()).toContain("O cartão vai para Feito?");
   });
 
   it("quem não fecha em Feito não tem o botão: a entrega é na web", async () => {

@@ -7,7 +7,7 @@
 //   xvfb-run -a -s "-screen 0 1700x1100x24" dbus-run-session -- node scripts/linux/do-cartao-app.mjs <pasta das fotos>
 import { spawn } from "node:child_process";
 import { createServer } from "node:http";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -185,6 +185,27 @@ try {
   passa("o dia inteiro sem abrir o Quadro", !lidas.some((r) => r.startsWith("/task-views")) && gravou.length === 2, gravou.join(" | "));
 
   await clicar("Agora não");
+
+  // A IA do outro cartão morre no meio: cair não é terminar.
+  const daCli = () => readdirSync("/proc").filter((p) => /^\d+$/.test(p)).filter((p) => {
+    try {
+      return readFileSync(`/proc/${p}/cmdline`, "utf8").split("\0").some((a) => a === join(casa, ".local/bin/claude"));
+    } catch {
+      return false;
+    }
+  });
+  const daIa = daCli();
+  if (daIa.length !== 1) throw new Error(`esperava uma CLI de pé, há ${daIa.length}`);
+  process.kill(Number(daIa[0]), "SIGKILL");
+  await ate("a linha da que caiu", async () => ((await diz("meu-b")) ?? "").includes("parou"));
+  const caiu = `${await diz("meu-b")} | ${await botoes("meu-b")}`;
+  passa("a sessão que caiu não pergunta se o cartão vai para Feito", caiu === "A sessão parou antes de terminar. O cartão segue em Fazendo. | Abrir a sessão,Abrir", caiu);
+  await js(`document.querySelector('[data-cartao="meu-b"]').scrollIntoView({ block: "center" });`);
+  await foto("5-a-que-caiu");
+  await clicar("Abrir a sessão: Cartaz da porta");
+  await espera(500);
+  passa("nem na página da sessão, e nada se grava", !(await ha("[data-regiao=cartao-da-sessao]")) && gravou.length === 2);
+
   await trocarDeCara();
   await ate("a cara de hoje", () => ha(".lateral"));
   const antes = dosMeus();

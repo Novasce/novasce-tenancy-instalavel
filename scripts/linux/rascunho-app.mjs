@@ -86,6 +86,28 @@ class Aberto {
   situacao = () => this.js(`return document.querySelector("[data-regiao=situacao]")?.textContent ?? "";`);
   faixa = () => this.js(`return document.querySelector("[data-regiao=faixa-da-nota]")?.innerText ?? "";`);
   recado = () => this.js(`return document.querySelector("[data-regiao=recado]")?.innerText ?? "";`);
+  /**
+   * O que a nota espera da pessoa. A cópia que volta passa por "Por recuperar" e, se a queda foi no
+   * meio da gravação, pode ir dali para "Mudou no disco": só vale a situação parada há meio segundo.
+   */
+  async assentar() {
+    let desta = "";
+    let desde = 0;
+    return ate("a nota assentar", async () => {
+      const agora = await this.situacao();
+      if (agora !== desta) [desta, desde] = [agora, Date.now()];
+      return ["Gravada", "Por recuperar", "Mudou no disco"].includes(desta) && Date.now() - desde >= 500 && desta;
+    });
+  }
+  /** Fica com o texto de quem escrevia, qualquer que seja a pergunta, até a nota estar gravada. */
+  async ficarComOMeu() {
+    for (let i = 0; i < 4; i++) {
+      const s = await this.assentar();
+      if (s === "Gravada") return;
+      await this.clicar(s === "Por recuperar" ? "Recuperar" : "A minha");
+    }
+    throw new Error(`a nota não ficou gravada: ${await this.situacao()}`);
+  }
   /** O texto inteiro do editor, e não só as linhas desenhadas. */
   texto = () => this.js(`return document.querySelector(".cm-content")?.cmTile.root.view.state.doc.toString() ?? "";`);
   /** Espera o editor mostrar as peças que voltaram. */
@@ -149,11 +171,11 @@ async function quedas(nome, quantas) {
   const perdas = [];
   let voltou = 0;
   let sozinho = 0;
+  let mudaram = 0;
   let a = await Aberto.novo();
   for (let n = 0; n < quantas; n++) {
     await a.abrir(nome);
-    if ((await a.situacao()) === "Por recuperar") await a.clicar("Recuperar");
-    await a.ate("gravada", `return document.querySelector("[data-regiao=situacao]")?.textContent === "Gravada"`);
+    await a.ficarComOMeu();
     const comecou = Date.now();
     await a.digitarSemParar();
     // Um instante diferente a cada vez: dentro da pausa, no meio da gravação, logo depois dela.
@@ -167,24 +189,29 @@ async function quedas(nome, quantas) {
     const esperando = await a.js(`return !!document.querySelector("button.notas-aviso");`);
     if (ler(`${nome}.md`) !== noDisco) sozinho++;
     await a.abrir(nome);
+    if ((await a.assentar()) === "Mudou no disco") mudaram++;
     const peca = ultimaPeca(await a.texto());
     if (peca && peca.hora >= comecou) {
       if (esperando) voltou++;
       perdas.push(Math.max(0, digitada - peca.hora));
     } else console.log(`queda ${n}: nada do que se digitou em ${digitada - comecou} ms voltou`);
   }
-  if ((await a.situacao()) === "Por recuperar") await a.clicar("Recuperar");
-  await a.ate("gravada", `return document.querySelector("[data-regiao=situacao]")?.textContent === "Gravada"`);
+  await a.ficarComOMeu();
   await ate("a cópia sumir", () => guardados().length === 0);
   await a.sair();
-  passa(`${quantas} quedas digitando sem parar em ${nome}: o texto volta sem buraco`, perdas.length === quantas && sozinho === 0, `${voltou} voltaram pelo rascunho e ${perdas.length - voltou} já estavam na nota; texto perdido, em tempo de digitação: ${resumo(perdas)}`);
+  passa(`${quantas} quedas digitando sem parar em ${nome}: o texto volta sem buraco`, perdas.length === quantas && sozinho === 0, `${voltou} voltaram pelo rascunho e ${perdas.length - voltou} já estavam na nota, ${mudaram} com a nota mudada no disco; texto perdido, em tempo de digitação: ${resumo(perdas)}`);
   passa(`a perda em ${nome} fica abaixo de meio segundo`, perdas.length > 0 && perdas.at(-1) < 500);
 }
 
-/** Cai com texto que não chegou à nota. */
+/**
+ * Cai com texto que não chegou à nota. A nota também se grava no meio da digitação, e a cópia
+ * recomeça dali: a queda espera quatro trechos novos nela, e não um tempo fixo.
+ */
 async function cairDigitando(a) {
   await a.digitarSemParar();
-  await espera(1_400);
+  await espera(600);
+  const trechos = (p) => (existsSync(p) ? readFileSync(p, "latin1").split("\n").length - 2 : 0);
+  await ate("quatro trechos na cópia", () => guardados().some((p) => trechos(p) >= 4));
   a.matar();
   await ate("morrer", () => doApp().length === 0);
 }
@@ -284,7 +311,7 @@ try {
     passa("com um app vivo, quem abre depois recebe o do que caiu", await c.ate("o aviso", `return !!document.querySelector("button.notas-aviso");`));
     await c.clicar("Ver o texto");
     await ate("abrir", async () => ["Por recuperar", "Mudou no disco"].includes(await c.situacao()));
-    await c.clicar((await c.situacao()) === "Por recuperar" ? "Recuperar" : "A minha");
+    await c.ficarComOMeu();
     await b.sair();
 
     // Brain fora do ar, e de volta.
@@ -305,7 +332,7 @@ try {
     writeFileSync(p, readFileSync(p).subarray(0, -7));
     a = await Aberto.novo();
     await a.clicar("Ver o texto");
-    await ate("o cortado", async () => (await a.situacao()) === "Por recuperar");
+    await ate("o cortado", async () => ["Por recuperar", "Mudou no disco"].includes(await a.situacao()));
     passa("cortado no fim, volta até ali", (await a.pecas()) && !(await a.recado()).includes("não se leu"));
     await a.sair();
     p = guardados()[0];

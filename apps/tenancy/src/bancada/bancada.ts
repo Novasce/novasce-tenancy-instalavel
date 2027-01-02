@@ -102,6 +102,8 @@ export interface SessaoDaBancada {
   extra?: TerminalAberto | null;
   /** Estava aberta na última gravação, ou a mão caiu com ela: sem ninguém a encerrar, ela caiu. Só com a cara nova. */
   aberta?: true;
+  /** A pessoa mandou encerrar. Fica também quando o processo não saiu: quem mandou não a quer de volta. */
+  mandouEncerrar?: true;
   /** Processos da sessão que não saíram nem à força: ela não os larga, e encerrar tenta de novo. */
   restos?: { pid: number; inicio: string }[];
 }
@@ -113,6 +115,11 @@ export interface SessaoDaBancada {
  */
 export function viva(s: SessaoDaBancada): boolean {
   return !!(s.terminal || s.extra || s.restos?.length);
+}
+
+/** Parou com erro, ou com a mão, sem ninguém mandar encerrar. A CLI que a pessoa fecha por dentro sai com zero. */
+export function parouSozinha(s: SessaoDaBancada): boolean {
+  return !s.terminal && !s.mandouEncerrar && !!s.codigoDeSaida;
 }
 
 export interface PedidoDeSessao {
@@ -328,10 +335,10 @@ export class Bancada {
     return () => this.ouvintes.delete(f);
   }
 
-  /** A que a pessoa está encerrando já não conta como aberta; a que caiu com a mão continua contando. */
+  /** A que a pessoa mandou encerrar já não conta como aberta, nem se não saiu; a que caiu com a mão continua contando. */
   private contaComoAberta(s: SessaoDaBancada): boolean {
-    if (!this.lembrarAbertas || !AGENTES.has(s.programa)) return false;
-    return s.terminal ? s.estado !== "encerrando" : !!s.aberta && s.codigoDeSaida === CODIGO_DA_QUEDA;
+    if (!this.lembrarAbertas || !AGENTES.has(s.programa) || s.mandouEncerrar) return false;
+    return !!s.terminal || (!!s.aberta && s.codigoDeSaida === CODIGO_DA_QUEDA);
   }
 
   private gravar(): void {
@@ -493,6 +500,7 @@ export class Bancada {
       s.estado = s.programa === "shell" || s.programa === "comando" ? "terminal" : "abrindo";
       s.estadoDesde = this.relogio();
       s.codigoDeSaida = undefined;
+      s.mandouEncerrar = undefined;
       try {
         await this.subir(s, { programa: s.programa, pasta: s.pasta, comando: s.comando, opcoes, escuro: this.escuro });
       } catch (e) {
@@ -713,6 +721,7 @@ export class Bancada {
     }
     for (const { s } of vao) {
       s.estado = "encerrando";
+      s.mandouEncerrar = true;
       s.estadoDesde = this.relogio();
     }
     this.avisar();

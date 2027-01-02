@@ -131,7 +131,7 @@ export function FolhaNova(p: { bancada: Bancada; grupos: Grupos; escuro: boolean
         ? "O modelo é um nome só, como o que a CLI mostra, sem espaço."
         : avisoDeMemoria(iasAbertas)
       : semQuemResponda
-        ? "O pedido vai para uma IA: use a sugestão ou escolha quem responde."
+        ? "O pedido vai para uma IA: use a sugestão ou escolha quem responde. Para abrir sem IA, apague o pedido."
         : null;
   const podeAbrir = !abrindo && !ausente && !modeloRuim && !semQuemResponda && !(ia === "comando" && !comando.trim());
 

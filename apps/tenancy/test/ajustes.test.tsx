@@ -222,6 +222,11 @@ describe("a ajuda de cada tela", () => {
     expect(q(".cn-folha-da-ajuda p")?.textContent).toBe(AJUDA.novidades);
   });
 
+  it("diz onde se leva a Feito e o que a Nova sessão mostra com Quem responde ligado", () => {
+    expect(AJUDA.quadro).toContain("no Agora ou na página da sessão do cartão que terminou, quando o botão aparece");
+    expect(AJUDA["nova-sessao"]).toContain("Com Quem responde ligado nos Ajustes, você também escreve o pedido aqui e vê a sugestão");
+  });
+
   it("são uma ou duas frases, sem travessão nem ponto do meio", () => {
     for (const t of Object.values(AJUDA)) {
       expect(t.match(/\.( |$)/g)!.length).toBeLessThanOrEqual(2);

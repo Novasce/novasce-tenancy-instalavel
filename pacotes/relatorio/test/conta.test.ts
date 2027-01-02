@@ -22,6 +22,18 @@ it("o preço é o da tabela, com a data e o contexto no nome; outro modelo não 
   for (const m of ["modelo-desconhecido", "claude-opus-5-9", "claude-opus-5-fast", "constructor", ""]) expect(precoDe(m), m).toBeNull();
 });
 
+// O caso conhecido do Haiku: o pedido acima de 100 mil tokens custa mais, e aqui conta com o preço do pequeno.
+// Faltam duas coisas: o preço do pedido grande, com fonte, e o tamanho de cada pedido, que a soma por modelo não guarda.
+it("o Haiku conta igual em pedidos pequenos e grandes: a tabela só tem o preço do pequeno", () => {
+  const pequenos = soma({ respostas: 50, entrada: 1_000_000 });
+  const grandes = soma({ respostas: 5, entrada: 1_000_000 });
+  expect([pequenos, grandes].map((s) => s.entrada / s.respostas > 100_000)).toEqual([false, true]);
+  const custo = (s: typeof grandes) => custoDaSessao(sessao({ modelos: { "claude-haiku-5-5": s } }));
+  expect(custo(grandes)).toEqual(custo(pequenos));
+  // Com o custo gravado pela CLI, o número é o dela, e o caso não acontece.
+  expect(custoDaSessao(sessao({ modelos: { "claude-haiku-5-5": grandes }, custoGravado: 3 })).dolares).toBe(3);
+});
+
 it("o custo gravado vence a soma; modelo sem preço deixa o número parcial", () => {
   const modelos = { "claude-opus-5": soma({ entrada: 1_000_000 }), "modelo-novo": soma({ saida: 9 }) };
   expect(custoDaSessao(sessao({ modelos, custoGravado: 12.5 }))).toEqual({ dolares: 12.5, inteiro: true, semPreco: [] });

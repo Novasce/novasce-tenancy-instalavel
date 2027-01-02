@@ -1,11 +1,12 @@
-// A prova do jeito no app de verdade, no Linux: com linha de status própria e ciclos de 3, 4 e 5
-// modos, o clique em "Pergunta antes" nunca termina num modo mais solto do que o de partida. E o
+// A prova do jeito no app de verdade, no Linux: com ciclos de 3, 4 e 5 modos, o clique em "Pergunta
+// antes" só manda tecla quando dá para confirmar, e para quando a CLI deixa de escrever o modo. E o
 // cartão de Quem espera com a cara nova desligada, medido: a altura tem de ser a de sempre.
 // CLI de mentira, casa temporária, nenhuma conta.
 //
 //   xvfb-run -a -s "-screen 0 1700x1100x24" dbus-run-session -- node scripts/linux/jeito-app.mjs <pasta das fotos>
 //
 // BINARIO troca o app (para medir o cartão noutra versão) e SO_O_CARTAO=1 para na medida dele.
+// SO_OS_CASOS=0,1 corre só esses casos do jeito, para dividir a prova em partes.
 import { execFileSync, spawn } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -78,17 +79,20 @@ async function abrirClaude(modos) {
   await ate("a CLI", async () => linhasDe("argumentos.txt").length === abertas && (await tela()).includes("Claude Code de mentira"));
 }
 
-const FOLGA = { antes: 0, "so-planeja": 0, segue: 1, auto: 2, "nunca-pergunta": 3 };
 const TRES = ["antes", "segue", "so-planeja"];
 const QUATRO = [...TRES, "auto"];
 const CINCO = [...TRES, "nunca-pergunta", "auto"];
-/** As três primeiras são as da conferência. `teclas` é o que a CLI recebeu. */
+/** `teclas` é o que a CLI recebeu. Com `status`, a linha de status da pessoa esconde o modo que pergunta. */
 const CASOS = [
-  { ciclo: TRES, partida: "antes", teclas: 0, fim: "antes" },
-  { ciclo: QUATRO, partida: "segue", teclas: 3, fim: "antes" },
-  { ciclo: CINCO, partida: "antes", teclas: 0, fim: "antes" },
-  { ciclo: CINCO, partida: "segue", teclas: 4, fim: "antes" },
-  { ciclo: CINCO, partida: "so-planeja", teclas: 3, fim: "antes" },
+  { ciclo: TRES, partida: "antes", status: true, teclas: 0, fim: "antes", diz: /não aparece na tela/ },
+  { ciclo: QUATRO, partida: "segue", status: true, teclas: 0, fim: "segue", diz: /não mostra quando pergunta/ },
+  { ciclo: CINCO, partida: "so-planeja", status: true, teclas: 0, fim: "so-planeja", diz: /não mostra quando pergunta/ },
+  { ciclo: CINCO, partida: "segue", teclas: 4, fim: "antes", diz: /agora pergunta antes/ },
+  { ciclo: CINCO, partida: "segue", calaEm: 1, teclas: 1, fim: "so-planeja", diz: /parou de mostrar/ },
+  // Calou num modo solto e voltou a escrever: a volta se completa sozinha.
+  { ciclo: CINCO, partida: "segue", calaEm: 2, voltaEm: 9_000, teclas: 4, fim: "antes", diz: /parou de mostrar/ },
+  // Calou de vez num modo solto: não há o que ler, nenhuma tecla a mais sai, e o recado avisa.
+  { ciclo: CINCO, partida: "segue", calaEm: 2, teclas: 2, fim: "nunca-pergunta", diz: /Ela pode estar num modo que não pergunta/ },
 ];
 
 try {
@@ -114,21 +118,25 @@ try {
     await clicar("Ajustes");
     await clicar("Cara nova");
     await ate("a janela nova", () => ha(".cn-menu"));
+    const so = process.env.SO_OS_CASOS?.split(",").map(Number);
     for (const [n, c] of CASOS.entries()) {
-      const nome = `${c.ciclo.length} modos, partida ${c.partida}`;
-      await abrirClaude({ ciclo: c.ciclo, partida: c.partida, status: true });
+      if (so && !so.includes(n)) continue;
+      const nome = `${c.ciclo.length} modos, partida ${c.partida}${c.status ? ", com linha de status" : ""}${c.calaEm ? `, calada na tecla ${c.calaEm}${c.voltaEm ? " e de volta" : ""}` : ""}`;
+      await abrirClaude(c);
       await ate("os botões livres", () => js(`return [...document.querySelectorAll(".jeito button")].some((b) => !b.disabled);`));
       // O recado de falha fica até "Entendi": o da sessão anterior não pode valer por este.
-      if (await recado()) await clicar("Entendi");
+      // O de sucesso não tem botão e some sozinho.
+      if ((await recado()).includes("Entendi")) await clicar("Entendi");
       await ate("o recado de antes fechado", async () => !(await recado()));
       const antes = linhasDe("teclas.txt").length;
       await clicar("Pergunta antes");
-      const texto = await ate("o recado", async () => /não troca|parou de mostrar|não se confirmou|agora pergunta/.test(await recado()) && (await recado()));
-      await espera(500);
+      const texto = await ate("o recado", async () => /não troca|parou de mostrar|não se confirmou|agora pergunta/.test(await recado()) && (await recado()), 30_000);
+      if (c.voltaEm) await ate("a volta se completar", () => modo() === c.fim, 20_000);
+      await espera(c.calaEm ? 2_500 : 500);
       const teclas = linhasDe("teclas.txt").length - antes;
-      passa(`${nome}: parou em ${modo()}, ${teclas} teclas`, FOLGA[modo()] <= FOLGA[c.partida] && modo() === c.fim && teclas === c.teclas);
-      passa(`${nome}: a tela diz o que houve`, (c.teclas ? /parou de mostrar/ : /não troca/).test(texto), texto);
-      if (n === 0 || n === 3) await foto(n ? "3-a-marca-sumiu" : "2-sem-ler-o-jeito");
+      passa(`${nome}: parou em ${modo()}, ${teclas} teclas`, modo() === c.fim && teclas === c.teclas);
+      passa(`${nome}: a tela diz o que houve`, c.diz.test(texto), texto);
+      if (n === 0 || n === 1 || n === 6) await foto({ 0: "2-sem-ler-o-jeito", 1: "3-nao-mostra-quando-pergunta", 6: "4-a-marca-sumiu" }[n]);
     }
   }
   await http("DELETE", `/session/${s}`);

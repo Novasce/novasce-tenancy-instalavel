@@ -119,6 +119,8 @@ try {
   passa("sem fonte, não há número", !/\d/.test((await regiao("sugestao-preco")).replace("30 dias", "")), await regiao("sugestao-preco"));
   const texto = "Troca a cor do botão\nsegredo-de-exemplo";
   await pedir(texto, "mais leve");
+  const avisoDaFolha = JSON.parse(await js(`const e = document.querySelector("[data-regiao=aviso-da-folha]"); return JSON.stringify({ texto: e.textContent, cabe: e.scrollHeight <= e.clientHeight, abrir: [...document.querySelectorAll(".folha button")].find((b) => b.textContent.trim() === "Abrir").disabled });`));
+  passa("com o pedido escrito e sem IA, o aviso inteiro diz como abrir", avisoDaFolha.abrir && avisoDaFolha.cabe && avisoDaFolha.texto.endsWith("Para abrir sem IA, apague o pedido."), avisoDaFolha.texto);
   await clicar("Usar a sugestão");
   await ate("a folha preenchida", async () => (await folha()) === "Claude|haiku|baixo");
   await foto("3-usada");
