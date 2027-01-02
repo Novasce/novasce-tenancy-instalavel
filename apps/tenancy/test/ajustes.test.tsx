@@ -205,7 +205,7 @@ describe("as cinco abas", () => {
 });
 
 describe("a ajuda de cada tela", () => {
-  const PAGINAS = { Agora: "agora", Quadro: "quadro", Notas: "notas", Mensagens: "mensagens", Agentes: "agentes", Sessões: "bancada", "Para continuar": "para-continuar", Envios: "envios", "Trabalho fora da main": "fora-da-main", Relatório: "relatorio", "O que a IA fez": "o-que-a-ia-fez", Rotinas: "rotinas", Ajustes: "ajustes", "Nova sessão": "nova-sessao", "Lia Pereira": "conta" } as const;
+  const PAGINAS = { Agora: "agora", Quadro: "quadro", Notas: "notas", Mensagens: "mensagens", Agentes: "agentes", Sessões: "bancada", "Para continuar": "para-continuar", Envios: "envios", "Trabalho fora da main": "fora-da-main", Relatório: "relatorio", "O que a IA fez": "o-que-a-ia-fez", Rotinas: "rotinas", "Cérebros e habilidades": "cerebros", Ajustes: "ajustes", "Nova sessão": "nova-sessao", "Lia Pereira": "conta" } as const;
 
   it("o ? de cada tela abre o texto dela, e trocar de tela fecha", async () => {
     await cena();

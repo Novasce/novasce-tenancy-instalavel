@@ -19,6 +19,7 @@ import { Conta, type Pedido, type Resposta } from "@novasce/tenancy";
 import { filaDeEnsaio, maoDeEnsaio, novoQuadroDeEnsaio, quadroComRespostas, repoNovo, servidorDeEnsaio, telaDeEnsaio } from "../mao/ensaio";
 import { feitosDeEnsaio } from "../mao/feitos-de-ensaio";
 import { registrosDeEnsaio } from "../mao/registros-de-ensaio";
+import { medirOsCerebros } from "./cerebros";
 
 /** O desenho da janela: o de hoje ou o novo, que é só claro. O roteiro inteiro corre nos dois. */
 export type Cara = "hoje" | "nova";
@@ -1075,6 +1076,7 @@ async function rodarNumaCara(o: OpcoesDeUmaCara): Promise<MedidaDeUmaCara> {
     await naNova("sem hora, diz o que falta", () => peca(".cn-rt-falta")?.textContent, escreverEm("[aria-label='A que horas']", ""));
     await naNova("a folha fecha", () => !peca("[role=dialog]"), apertar("Cancelar"));
     nova.desmontar();
+    await medirOsCerebros((b) => montarApp(b, o), botao, esperar, acoes, as14);
   }
 
   const area = document.createElement("div");

@@ -1,6 +1,6 @@
 # A cara nova
 
-O desenho novo da janela, do Agora, da sessão da frente, das Notas, das Mensagens, dos Envios, do Para continuar, de O que a IA fez, das Rotinas e dos Ajustes, atrás do interruptor **Cara nova** (Ajustes, Aparência). Nasce desligado, fica guardado neste computador (`caraNova`, nas escolhas da pessoa) e vale na hora, sem fechar sessão.
+O desenho novo da janela, do Agora, da sessão da frente, das Notas, das Mensagens, dos Envios, do Para continuar, de O que a IA fez, das Rotinas, dos Cérebros e habilidades e dos Ajustes, atrás do interruptor **Cara nova** (Ajustes, Aparência). Nasce desligado, fica guardado neste computador (`caraNova`, nas escolhas da pessoa) e vale na hora, sem fechar sessão.
 
 ![O Agora com a cara nova](cara-nova/agora.png)
 
@@ -20,6 +20,7 @@ O desenho novo da janela, do Agora, da sessão da frente, das Notas, das Mensage
 | Os Ajustes em cinco abas e o ? de cada tela | `casca/Ajustes.tsx`, `cara/Ajuda.tsx` e `cara/ajustes.css`, com a tabela em [ajustes.md](ajustes.md) |
 | A IA escolhe quem responde | `bancada/quem-responde.tsx` e `cara/escolha.css`, com a regra em [quem-responde.md](quem-responde.md) |
 | A frequência | `cara/Frequencia.tsx` |
+| Os Cérebros e habilidades | `cerebros/`, com o guia em [cerebros-e-habilidades.md](cerebros-e-habilidades.md) |
 | As escolhas por cérebro, nos Ajustes | `casca/PorCerebro.tsx`; a regra em [por-cerebro.md](por-cerebro.md) |
 | As letras livres e as licenças | `apps/tenancy/public/letras/` (Inter Tight e Instrument Serif, OFL) |
 
@@ -27,7 +28,7 @@ O desenho novo da janela, do Agora, da sessão da frente, das Notas, das Mensage
 
 - **Desligada, nada muda.** Todo estilo novo depende de `data-cara="nova"` na janela, e o `estilo.css` não sabe da cara nova.
 - **Página inteira ou nada.** A página que ainda não mudou abre no cartão novo com as cores e a letra de hoje. Ao trocar uma página, ela recebe a classe `cara` na raiz, e o `<main>` a classe `clara`.
-- **Já mudaram** (a lista `NA_CARA_NOVA`, no `App.tsx`): o Agora, as Sessões, as Notas, as Mensagens com os Envios, o Para continuar, [O que a IA fez](o-que-a-ia-fez.md) (com o Trabalho fora da main e o Relatório), as Rotinas e os [Ajustes](ajustes.md). Página que entra na cara nova sem entrar na lista perde o fundo claro, e o `cara.test.tsx` acusa.
+- **Já mudaram** (a lista `NA_CARA_NOVA`, no `App.tsx`): o Agora, as Sessões, as Notas, as Mensagens com os Envios, o Para continuar, [O que a IA fez](o-que-a-ia-fez.md) (com o Trabalho fora da main e o Relatório), as Rotinas, os [Cérebros e habilidades](cerebros-e-habilidades.md) e os [Ajustes](ajustes.md). Página que entra na cara nova sem entrar na lista perde o fundo claro, e o `cara.test.tsx` acusa.
 - **Só há a versão clara.** Ligada, o tema escolhido espera; desligada, ele volta.
 - **Uma frequência por tela, e nada mais se mexe.** Ela acorda com quem trabalha (ou com a leitura, quando não há sessão à vista) e para de se redesenhar quando descansa. Não responde a tecla nem a ponteiro.
 - **O que muda de conteúdo tem altura guardada;** o que cresce, como os cartões do Quadro, fica no fim da página.

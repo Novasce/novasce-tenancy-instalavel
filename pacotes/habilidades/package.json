@@ -1,0 +1,20 @@
+{
+  "name": "@novasce/habilidades",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "main": "src/index.ts",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@novasce/dia": "*",
+    "@novasce/notas": "*",
+    "@novasce/pastas": "*"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.3",
+    "vitest": "^3.2.4"
+  }
+}

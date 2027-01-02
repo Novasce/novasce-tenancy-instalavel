@@ -1,0 +1,220 @@
+/* Os cérebros e as habilidades, na cara nova. O alto, as abas, o fio e a barra são os de
+   feitos/feitos.css; aqui ficam as linhas e as folhas, com altura fixa no que muda de texto. */
+.cn-cb-numero {
+  width: 26px;
+}
+
+.cn-cb-corpo {
+  margin-top: 14px;
+}
+
+.cn-pg-barra > .cn-pg-fraco {
+  white-space: nowrap;
+}
+
+.cn-hb-barra {
+  grid-template-columns: minmax(0, 1fr) 220px;
+}
+
+.cn-cb-linha,
+.cn-hb-linha {
+  grid-template-columns: minmax(0, 1fr) 108px 142px;
+  height: 86px;
+}
+
+.cn-hb-linha {
+  grid-template-columns: minmax(0, 1fr) 60px 82px 66px;
+  gap: 0 8px;
+}
+
+.cn-cb-linha .cn-pg-textos,
+.cn-hb-linha .cn-pg-textos {
+  grid-template-rows: 23px 20px 20px;
+}
+
+.cn-cb-linha > button,
+.cn-hb-linha > button {
+  width: 100%;
+  padding: 0;
+}
+
+.cn-hb-nada {
+  height: 44px;
+  line-height: 44px !important;
+}
+
+.cn-pg .cn-hb-folha {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  align-self: center;
+  width: 640px;
+  max-height: calc(100vh - 48px);
+  margin: 0;
+  overflow: auto;
+}
+
+.cn-hb-folha:focus {
+  outline: none;
+}
+
+.cn-pg .cn-hb-folha h1 {
+  height: 30px;
+  font: 400 22px/30px var(--cn-letra);
+  letter-spacing: -0.03em;
+}
+
+.cn-hb-folha h2,
+.cn-hb-folha label {
+  color: var(--cn-chumbo);
+  font: 400 var(--cn-apoio) var(--cn-letra);
+}
+
+.cn-hb-folha > h2 {
+  margin-top: 6px !important;
+}
+
+.cn-hb-folha > label {
+  display: grid;
+  gap: 6px;
+}
+
+.cn-hb-frase {
+  max-height: 69px;
+  overflow: auto;
+  font: 400 var(--cn-texto) var(--cn-letra);
+}
+
+.cn-pg .cn-hb-passos {
+  display: grid;
+  gap: 4px;
+  max-height: 168px;
+  margin: 0;
+  padding-left: 24px;
+  overflow: auto;
+  list-style: decimal;
+  font: 400 var(--cn-apoio) var(--cn-letra);
+}
+
+/* O texto do arquivo, com as linhas como estão nele. */
+.cn-hb-texto {
+  height: 200px;
+  margin: 0;
+  padding: 10px 12px;
+  overflow: auto;
+  border: 1px solid var(--cn-fio);
+  border-radius: var(--cn-raio-item);
+  background: var(--cn-chao);
+  color: var(--cn-preto);
+  font: var(--cn-tela);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.cn-hb-texto > span {
+  display: block;
+}
+
+.cn-hb-texto > [data-onde="igual"],
+.cn-hb-texto > [data-onde="pulo"] {
+  color: var(--cn-fraco);
+}
+
+.cn-hb-texto > [data-onde="aqui"] {
+  background: var(--cn-verde-claro);
+  color: var(--cn-verde);
+}
+
+.cn-hb-texto > [data-onde="la"] {
+  background: var(--cn-aberto);
+}
+
+.cn-hb-destino {
+  height: 40px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  color: var(--cn-preto);
+  font: 400 var(--cn-apoio) var(--cn-letra);
+}
+
+.cn-hb-outros {
+  height: 40px;
+  overflow: auto;
+}
+
+.cn-hb-sim {
+  height: 44px;
+  overflow: auto;
+}
+
+.cn-hb-sim label {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 8px;
+  color: var(--cn-preto);
+}
+
+.cn-hb-sim input {
+  width: 16px;
+  height: 16px;
+  margin: 2px 0 0;
+  accent-color: var(--cn-verde);
+}
+
+.cn-hb-ondes {
+  display: grid;
+  align-content: start;
+  height: 150px;
+  overflow: auto;
+  border: 1px solid var(--cn-fio);
+  border-radius: var(--cn-raio-item);
+}
+
+.cn-pg .cn-hb-onde {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  height: 37px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 0;
+  color: var(--cn-preto);
+  font: 400 var(--cn-apoio) var(--cn-letra);
+  text-align: left;
+}
+
+.cn-pg .cn-hb-onde:hover {
+  background: var(--cn-passa);
+}
+
+.cn-pg .cn-hb-onde.ativo {
+  background: var(--cn-verde-claro);
+  color: var(--cn-verde);
+}
+
+.cn-pg .cn-hb-onde.ativo > .cn-pg-fraco {
+  color: var(--cn-chumbo);
+}
+
+.cn-pg .cn-hb-folha textarea.campo {
+  height: 64px;
+  padding: 8px 12px;
+  resize: none;
+}
+
+.cn-hb-pedido {
+  height: 64px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  color: var(--cn-preto);
+  font: 400 var(--cn-apoio) var(--cn-letra);
+}
+
+.cn-hb-pe {
+  display: flex;
+  justify-content: end;
+  gap: 8px;
+  margin-top: 6px;
+}

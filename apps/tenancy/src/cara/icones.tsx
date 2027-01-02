@@ -14,6 +14,7 @@ const TRACOS = {
   ajustes: "M4 7h9M17 7h3M4 17h3M11 17h9M15 5a2 2 0 1 0 0 4 2 2 0 0 0 0-4M9 15a2 2 0 1 0 0 4 2 2 0 0 0 0-4",
   feitos: "M4 12a8 8 0 1 0 3-6.2M4 4v4.5h4.5M12 8v4.5l3 2",
   rotinas: "M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3M18 3v4h-4M6 21v-4h4",
+  cerebros: "M12 5a3 3 0 0 0-5.5 1.5A3.2 3.2 0 0 0 5 12a3.2 3.2 0 0 0 2 5.5A2.8 2.8 0 0 0 12 18zM12 5a3 3 0 0 1 5.5 1.5A3.2 3.2 0 0 1 19 12a3.2 3.2 0 0 1-2 5.5A2.8 2.8 0 0 1 12 18zM12 10H9M12 14h3",
   ajuda: "M9 9a3 3 0 1 1 4.5 2.6c-1 .6-1.5 1.2-1.5 2.4M12 17.5h.01",
 } as const;
 export type NomeDoIcone = keyof typeof TRACOS;
