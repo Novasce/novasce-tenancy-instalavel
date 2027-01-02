@@ -123,6 +123,12 @@ async function digitar(campo, valor) {
 const recado = () => js(`return document.querySelector(".pe-da-janela")?.textContent ?? "";`);
 const avisoDaChave = () => js(`return document.querySelector("[data-regiao=aviso-de-longe]")?.textContent ?? "";`);
 const linha = (nome) => js(`const c = [...document.querySelectorAll("[data-pasta]")].find((x) => x.dataset.pasta.endsWith("/" + arguments[0])); return c?.querySelector("[data-regiao=de-longe]")?.textContent ?? null;`, nome);
+/** A foto com o cartão no meio da janela. */
+const fotoDo = async (nome, arquivo) => {
+  await js(`[...document.querySelectorAll("[data-pasta]")].find((x) => x.dataset.pasta.endsWith("/" + arguments[0]))?.scrollIntoView({ block: "center" });`, nome);
+  await espera(200);
+  await foto(arquivo);
+};
 const noCartao = (nome, rotulo) => ate(`${rotulo} em ${nome}`, () => js(`const c = [...document.querySelectorAll("[data-pasta]")].find((x) => x.dataset.pasta.endsWith("/" + arguments[0])); const b = [...(c?.querySelectorAll("button") ?? [])].find((x) => x.textContent.trim() === arguments[1] && !x.disabled); if (b) b.click(); return !!b;`, nome, rotulo));
 /** A volta do relógio já, com a pergunta: é o que o app faz quando a rede volta. */
 const jaVolta = () => js(`window.dispatchEvent(new Event("online"));`);
@@ -208,7 +214,7 @@ try {
   passa("sai o título e o porquê; não saem o texto, o caminho nem a pasta", ![SEGREDO, casa, "Brain", "2026-12-31"].some((x) => saiu.includes(x)), JSON.stringify({ ...do_("A vitrine").corpo, chave: "…" }));
   await paraContinuar();
   await ate("a linha do cartão", async () => (await linha("2026-12-31 Vitrine"))?.startsWith("Espera o seu sim"));
-  await foto("3-espera-o-sim");
+  await fotoDo("2026-12-31 Vitrine", "3-espera-o-sim");
 
   // 4. Ouvir, no ritmo do contrato.
   const n0 = quantas("perguntar");
@@ -232,12 +238,12 @@ try {
   do_("O cartaz").estado = "RECUSADO";
   await ate("a recusa", async () => (await voltas(1), (await recado()).includes("foi recusado no Tenancy")));
   passa("recusado some com o porquê, e nada abre", (await linha("2026-12-31 Cartaz")).startsWith("Recusado no Tenancy") && clis().length === 1, await recado());
-  await foto("5-recusado");
+  await fotoDo("2026-12-31 Cartaz", "5-recusado");
   await comUm("2026-12-31 Etiqueta", "A etiqueta");
   do_("A etiqueta").estado = "VENCIDO";
   await ate("o prazo", async () => (await voltas(1), (await recado()).includes("venceu")));
   passa("vencido some com o porquê, e nada abre", (await linha("2026-12-31 Etiqueta")).startsWith("Venceu no Tenancy") && clis().length === 1, await recado());
-  await foto("6-venceu");
+  await fotoDo("2026-12-31 Etiqueta", "6-venceu");
 
   // 7. O clique daqui chega primeiro.
   await comUm("2026-12-31 Moldura", "A moldura");
@@ -256,7 +262,7 @@ try {
   await voltas(4);
   await paraContinuar();
   await ate("a linha sem rede", async () => (await linha("2026-12-31 Caderno"))?.startsWith("Ainda não chegou"));
-  await foto("7-sem-rede");
+  await fotoDo("2026-12-31 Caderno", "7-sem-rede");
   await noCartao("2026-12-31 Caderno", "Abrir…");
   await noCartao("2026-12-31 Caderno", "Abrir");
   await ate("a terceira sessão", () => clis().length === 3);
@@ -284,7 +290,7 @@ try {
   await paraContinuar();
   await ate("a linha do que não abriu", async () => (await linha("2026-12-31 Papel"))?.startsWith("Teve o seu sim"));
   passa("o app que morreu no meio não abre ao voltar, e o pedido segue na fila", clis().length === 0 && quantas("abrir", do_("O papel").id) === 1 && existsSync(join(fila, "2026-12-31 Papel")), await linha("2026-12-31 Papel"));
-  await foto("8-depois-da-queda");
+  await fotoDo("2026-12-31 Papel", "8-depois-da-queda");
 
   // 10. Desligar.
   await comUm("2026-12-31 Oficina", "A oficina");

@@ -136,7 +136,7 @@ async function revogarErrado() {
 /** O que cada aba mostra, pelo título de cada parte: a tabela de docs/ajustes.md. */
 const ABAS = {
   "Sessões": ["Sessões", "Grupos de sessões"],
-  "A sua IA": ["Quem responde", `O que faz sem perguntar: ${REGRAS.length}`, "A sessão ajudante", "A sessão que caiu"],
+  "A sua IA": ["Quem responde", `O que faz sem perguntar: ${REGRAS.length}`, "A sessão ajudante", "A sessão que caiu", "Abrir de longe"],
   Geral: ["Aparência", "Cores das ferramentas"],
   "Ligações": ["Contas do Claude"],
   Conta: ["Sua conta", "Versão"],

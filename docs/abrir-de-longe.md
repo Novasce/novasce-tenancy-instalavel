@@ -66,3 +66,7 @@ O sim não muda o modo: a sessão aprovada de longe sobe com `--permission-mode`
 ```bash
 xvfb-run -a -s "-screen 0 1700x1100x24" dbus-run-session -- node scripts/linux/abrir-de-longe-app.mjs <pasta das fotos>
 ```
+
+| A chave ligada | Espera o sim | Recusado |
+|---|---|---|
+| ![A chave nos Ajustes](abrir-de-longe/chave.png) | ![A linha no cartão](abrir-de-longe/espera.png) | ![Recusado, com o porquê](abrir-de-longe/recusado.png) |
