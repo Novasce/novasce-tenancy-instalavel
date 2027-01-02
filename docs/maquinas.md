@@ -44,3 +44,8 @@ Só duas leituras, `GET /os/me/maquinas` e `GET /os/me/esperam-voce`, em `pacote
 - Um item fora do formato derruba a leitura inteira para erro, em vez de sumir calado.
 
 O que a API não conta, e a tela não inventa: qual das máquinas da lista é este computador; as sessões de uma máquina sem lista na última hora; e o que para se ela desligar.
+
+![Este computador e as outras](maquinas/este-computador.png)
+![As outras máquinas](maquinas/as-outras.png)
+![Sem conexão](maquinas/sem-conexao.png)
+![Na janela de 1024x728](maquinas/janela-baixa.png)
