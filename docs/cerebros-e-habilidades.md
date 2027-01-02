@@ -58,6 +58,8 @@ O pedido nomeia o arquivo, no formato das rotinas: `Use a habilidade <nome> (.ag
 
 Chamar a habilidade **pelo nome**, dentro da ferramenta, é outra coisa. A documentação do Claude Code lista as pastas em que ele procura, e `.agents/skills` não está entre elas. As outras duas ferramentas não foram conferidas. A tela diz que isso depende da ferramenta e pode pedir uma sessão nova.
 
+No fim da aba Habilidades ficam os [agentes guardados](agentes-guardados.md): a habilidade com a rotina que a chama, para usar em outro cliente sem levar dado.
+
 ## Onde está
 
 - `pacotes/habilidades`: ler, listar, comparar, instalar, desfazer e montar o pedido, sem tela.

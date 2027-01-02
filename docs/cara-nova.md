@@ -20,7 +20,7 @@ O desenho novo da janela, do Agora, da sessão da frente, das Notas, das Mensage
 | Os Ajustes em cinco abas e o ? de cada tela | `casca/Ajustes.tsx`, `cara/Ajuda.tsx` e `cara/ajustes.css`, com a tabela em [ajustes.md](ajustes.md) |
 | A IA escolhe quem responde | `bancada/quem-responde.tsx` e `cara/escolha.css`, com a regra em [quem-responde.md](quem-responde.md) |
 | A frequência | `cara/Frequencia.tsx` |
-| Os Cérebros e habilidades | `cerebros/`, com o guia em [cerebros-e-habilidades.md](cerebros-e-habilidades.md) |
+| Os Cérebros e habilidades | `cerebros/`, com o guia em [cerebros-e-habilidades.md](cerebros-e-habilidades.md), e os [agentes guardados](agentes-guardados.md) |
 | As escolhas por cérebro, nos Ajustes | `casca/PorCerebro.tsx`; a regra em [por-cerebro.md](por-cerebro.md) |
 | As letras livres e as licenças | `apps/tenancy/public/letras/` (Inter Tight e Instrument Serif, OFL) |
 

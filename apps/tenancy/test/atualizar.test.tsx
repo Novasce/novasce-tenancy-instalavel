@@ -256,7 +256,7 @@ describe("autoteste de geometria (E9)", () => {
     expect(daFatia).toHaveLength(24);
     for (const n of ["o registro chega", "desfazer", "refazer", "juntar pede o segundo clique", "o rascunho nasce", "ligar", "a folha abre"]) expect(daFatia).toContain(`feitos e rotinas: ${n}`);
     const dosCerebros = soNaNova.filter((n) => n.startsWith("cérebros e habilidades: "));
-    expect(dosCerebros).toHaveLength(16);
+    expect(dosCerebros).toHaveLength(24);
     const responder = ["Aprovar: Folga", "Desfazer: Folga", "Recusar: Férias", "Desfazer: Férias", "Aceitar: ", "Desfazer: ", "a volta não chega", "o alto não anda", "ler de novo"].map((x) => `agora, responder: ${x}`);
     const doCartao = ["Desfazer, na sessão", "Levar para Fazendo", "Desfazer", "Levar para Feito, na sessão", "Desfazer o Feito, na sessão", "Levar para Feito", "Desfazer o Feito", "Levar para Feito, no fecho", "Desfazer, no fecho", "Ainda não, no fecho"].map((x) => `do cartão: ${x}`);
     const porCerebro = ["a ajudante abre", "a ajudante pergunta", "a que caiu espera", "a do Pessoal volta", "foco"].map((n) => `por cérebro: ${n}`);
