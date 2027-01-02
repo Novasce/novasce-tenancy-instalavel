@@ -129,10 +129,10 @@ button:disabled {
   opacity: 0.55;
 }
 
-/* Grade fixa: a lateral tem largura fixa e o conteúdo rola dentro de si. */
+/* Grade fixa: a lateral tem a largura de fábrica, ou a que a pessoa arrastou, e o conteúdo rola dentro de si. */
 .janela {
   display: grid;
-  grid-template-columns: 228px minmax(0, 1fr);
+  grid-template-columns: var(--lateral, 228px) minmax(0, 1fr);
   height: 100vh;
   min-width: 1024px;
   min-height: 728px;
@@ -1157,7 +1157,7 @@ button:disabled {
 
 .pe-da-janela {
   position: absolute;
-  left: 228px;
+  left: var(--lateral, 228px);
   right: 0;
   bottom: 0;
   z-index: 20;

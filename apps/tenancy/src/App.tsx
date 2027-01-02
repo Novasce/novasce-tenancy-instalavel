@@ -56,6 +56,8 @@ import { FaixaDaSessaoVencida, PaginaDaConta } from "./conta/pagina";
 import { rotuloDaConta, useConta } from "./conta/usar";
 import { Lateral, type Pagina } from "./casca/Lateral";
 import { PaginaDasNovidades } from "./casca/Novidades";
+import { BordaDaLateral } from "./casca/BordaDaLateral";
+import { estiloDaLargura, larguraQueCabe, useLimites } from "./casca/largura";
 import type { Escolhas, Preferencias } from "./casca/preferencias";
 import { BlocoDaVersao, useAtualizacao } from "./casca/Versao";
 import type { MaoDoHost } from "./mao/tipos";
@@ -509,6 +511,9 @@ export function App(p: {
     setPagina("ajustes");
   };
 
+  const limites = useLimites(nova);
+  const largura = larguraQueCabe(escolhas.larguraDaLateral, limites.maxima);
+
   const daLateral = {
     pagina: atual,
     ir: (para: Pagina) => (para === "ajustes" ? abrirAjustes() : setPagina(para)),
@@ -531,8 +536,9 @@ export function App(p: {
 
   // A página fica no mesmo lugar da árvore nas duas caras: trocar de cara não a desmonta.
   return (
-    <div className="janela" data-cara={nova ? "nova" : undefined}>
-      {nova ? <Menu {...daLateral} leitura={leitura} daConta={daConta} telas={telas} /> : <Lateral {...daLateral} espaco="Brain" />}
+    <div className="janela" data-cara={nova ? "nova" : undefined} style={estiloDaLargura(largura)}>
+      {nova ? <Menu {...daLateral} leitura={leitura} daConta={daConta} telas={telas} /> : <Lateral {...daLateral} espaco="Brain" largura={largura ?? undefined} />}
+      <BordaDaLateral {...limites} largura={largura} escolher={(larguraDaLateral) => mudar({ ...escolhas, larguraDaLateral })} segurar={(sim) => telas.segurarTamanho(sim)} />
       <main className={nova && NA_CARA_NOVA.includes(atual) ? "conteudo clara" : "conteudo"}>
         {atual === "ajustes" ? (
           <Ajustes

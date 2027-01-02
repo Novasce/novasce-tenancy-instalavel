@@ -9,7 +9,7 @@ O desenho novo da janela, do Agora, da sessão da frente, das Notas, das Mensage
 | O quê | Onde |
 |---|---|
 | Letras, cores, medidas e movimentos | `apps/tenancy/src/cara/molde.css`, e só lá. Nenhum outro arquivo escreve cor ou letra solta |
-| A janela e o menu | `cara/janela.css` e `cara/Menu.tsx` |
+| A janela e o menu | `cara/janela.css` e `cara/Menu.tsx`; a borda que se arrasta, nas duas caras, em [lateral.md](lateral.md) |
 | O Agora | `agora/nova.tsx` (a forma), `agora/frase.ts` (as duas frases do alto) e `cara/agora.css` |
 | Dentro da sessão | `bancada/dentro.tsx` (a cabeça, só as falas e a folha) e `cara/sessao.css`, com o porquê em [dentro-da-sessao.md](dentro-da-sessao.md) |
 | O que as duas caras do Agora dividem | `agora/partes.ts`; as leituras e os botões continuam em `agora/pagina.tsx`. Responder com um toque é só da cara nova: `agora/respostas.tsx` ([docs/agora.md](agora.md)) |

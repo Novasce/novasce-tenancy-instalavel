@@ -1,4 +1,4 @@
-// A lateral, igual à do Mac (228 px): espaço, navegação, as sessões (só com o
+// A lateral, igual à do Mac (228 px, até a pessoa arrastar a borda): espaço, navegação, as sessões (só com o
 // modo avançado), a conta e Ajustes. Nenhum item de fatia futura aparece.
 import type { Bancada } from "../bancada/bancada";
 import { useBancada } from "./usar";
@@ -16,6 +16,7 @@ export function Lateral(p: {
   conta: string;
   sessoes?: React.ReactNode;
   foraDaMain?: number;
+  largura?: number;
 }) {
   useBancada(p.bancada);
   // As Novidades abrem de dentro dos Ajustes: o item da lateral é o mesmo.
@@ -37,7 +38,7 @@ export function Lateral(p: {
     </button>
   );
   return (
-    <aside className="lateral" data-regiao="lateral" data-largura={LARGURA_DA_LATERAL}>
+    <aside className="lateral" data-regiao="lateral" data-largura={p.largura ?? LARGURA_DA_LATERAL}>
       <div className="espaco" title="Espaço">
         <span className="espaco-nome">{p.espaco}</span>
       </div>

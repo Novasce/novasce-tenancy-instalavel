@@ -239,7 +239,10 @@ describe("autoteste de geometria (E9)", () => {
   it("roda no jsdom com a mão de ensaio e devolve o JSON com cada ação medida", async () => {
     const saida = await rodarAutoteste({ criarTerminal: criarHeadless, esperar: async () => {}, tema: "claro" });
     expect(saida.mao).toBe("ensaio");
-    expect(saida.acoes.length).toBe(192);
+    expect(saida.acoes.length).toBe(218);
+    // As treze páginas, com a lateral no mínimo e no máximo.
+    expect(saida.acoes.filter((a) => /^lateral de (200|420): /.test(a.nome))).toHaveLength(26);
+    expect([saida, saida.caraNova].map((x) => x.arrastada.map((m) => m.escolhida))).toEqual([[200, 420], [200, 420]]);
     for (const nome of ["pagina: bancada", "entrar: senha errada", "sessão vencida: a faixa", "estado: pediu-permissao", "troca de sessão", "foco: Nova sessão", "lista: 300 sessões", "estado da tela: offline", "agora: sem rede, com o que já leu", "agora sem lista: vazio", "agora: uma por vez: Continuar", "agora: fechar o dia: o plano", "quadro: cartão: não sabe se gravou", "quadro sem lista: vazio", "mensagens: não sabe se gravou", "mensagens: abrir o fio", "mensagens sem lista: vazio", "versão ao-lado: baixando", "versão ao-fechar: origem recusada", "novidades: voltar", "relatório: a leitura acaba", "relatório: Semana", "relatório: arquivos que não abrem", "relatório: erro", "notas: o disco recusa", "notas: mudou dos dois lados"]) {
       expect(saida.acoes.map((a: { nome: string }) => a.nome)).toContain(nome);
     }

@@ -19,6 +19,7 @@ import { Conta, type Pedido, type Resposta } from "@novasce/tenancy";
 import { filaDeEnsaio, maoDeEnsaio, novoQuadroDeEnsaio, quadroComRespostas, repoNovo, servidorDeEnsaio, telaDeEnsaio } from "../mao/ensaio";
 import { feitosDeEnsaio } from "../mao/feitos-de-ensaio";
 import { registrosDeEnsaio } from "../mao/registros-de-ensaio";
+import { medirALateral, type MedidaDaLateral } from "./lateral";
 
 /** O desenho da janela: o de hoje ou o novo, que é só claro. O roteiro inteiro corre nos dois. */
 export type Cara = "hoje" | "nova";
@@ -56,6 +57,8 @@ interface MedidaDeUmaCara {
   rolagemHorizontal: boolean;
   acoes: ResultadoDaAcao[];
   lista300: { linhasDesenhadas: number; larguraDaLateral: number; paginaRolou: boolean };
+  /** A lateral no mínimo e no máximo que a pessoa pode arrastar. */
+  arrastada: MedidaDaLateral[];
   terminal10k: { linhas: number; ms: number };
   hora: string;
 }
@@ -1111,6 +1114,14 @@ async function rodarNumaCara(o: OpcoesDeUmaCara): Promise<MedidaDeUmaCara> {
   };
   cheia.desmontar();
 
+  // A lateral arrastada até o mínimo e até o máximo, com as mesmas páginas.
+  const arrastada = await medirALateral({
+    montar: (larguraDaLateral) => montarApp(bancada, o, undefined, undefined, { larguraDaLateral }),
+    medir,
+    esperar,
+    paginas: r.paginas.map((p) => [p, (raiz) => flushSync(() => botao(raiz, rotulos[p])?.click())]),
+  });
+
   // 6. O terminal desenhando 10.000 linhas.
   const termo = o.criarTerminal({ escuro: o.tema === "escuro" });
   const caixa = document.createElement("div");
@@ -1136,6 +1147,7 @@ async function rodarNumaCara(o: OpcoesDeUmaCara): Promise<MedidaDeUmaCara> {
     rolagemHorizontal: horizontal,
     acoes,
     lista300,
+    arrastada,
     terminal10k,
     hora: new Date().toISOString(),
   };

@@ -38,6 +38,15 @@ function conferir(nome, s, lateral) {
   if (s.rolagemHorizontal) problemas.push("rolagem horizontal");
   if (!(s.lista300?.linhasDesenhadas > 0 && s.lista300.linhasDesenhadas < 60)) problemas.push(`lista de 300 desenhou ${s.lista300?.linhasDesenhadas} linhas`);
   if (s.lista300 && Math.abs(s.lista300.larguraDaLateral - lateral(s.janela?.largura)) > 0.5) problemas.push(`lateral com ${s.lista300.larguraDaLateral} px`);
+  // No mínimo, 200 px em toda janela; no máximo, a lateral cede até a página ter o espaço que o desenho dela pede.
+  const [minima, maxima] = s.arrastada ?? [];
+  if (!maxima) problemas.push("a lateral não foi medida no mínimo e no máximo");
+  else {
+    if (minima.lateral !== 200) problemas.push(`lateral no mínimo com ${minima.lateral} px`);
+    const daPagina = s.janela.largura <= 1100 ? 796 : 1101 - lateral(1101);
+    if (maxima.lateral > 420 || maxima.pagina < daPagina - 0.5 || (maxima.lateral < 420 && Math.abs(maxima.pagina - daPagina) > 0.5)) problemas.push(`lateral no máximo com ${maxima.lateral} px, e a página com ${maxima.pagina}`);
+    for (const m of [minima, maxima]) if (m.passaram.length) problemas.push(`com a lateral de ${m.lateral} px, passaram da largura: ${m.passaram.join(", ")}`);
+  }
   if (s.lista300?.paginaRolou) problemas.push("a página rolou com a lista");
   const [, l, a] = /^(\d+)x(\d+)/.exec(nome) ?? [];
   if (l && (Math.abs(s.janela?.largura - Number(l)) > 1 || Math.abs(s.janela?.altura - Number(a)) > 1)) problemas.push(`área de ${s.janela?.largura}×${s.janela?.altura}, pedida ${l}×${a}`);
