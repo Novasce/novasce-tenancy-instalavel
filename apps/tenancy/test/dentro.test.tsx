@@ -2,7 +2,7 @@
 // jeito que só muda no clique da pessoa e o que a sessão deixou. Desligada, a de hoje.
 import { act } from "react";
 import { folgaDoJeito, lerJeito } from "@novasce/sessoes";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "../src/App";
 import { Bancada } from "../src/bancada/bancada";
 import { linhaDe } from "../src/bancada/banco";
@@ -577,6 +577,19 @@ describe("o clique em Pergunta antes nunca solta a sessão", () => {
     await c.mostrar(s.terminal!.id, tela("auto", true));
     expect([q("[data-jeito]")?.getAttribute("data-jeito"), ...apagados()]).toEqual(["auto", apaga, apaga]);
     expect(q(".outro-jeito")?.textContent).toBe(apaga ? "A IA decide. Aqui a troca não se confirma. Use Shift+Tab no terminal." : "A IA decide");
+  });
+
+  it("com a cara nova desligada, abrir a sessão não pergunta a versão", async () => {
+    for (const [anotar, vezes] of [[false, 0], [true, 1]] as const) {
+      const mao = maoDeEnsaio();
+      const versao = vi.spyOn(mao.cli, "versao");
+      const bancada = new Bancada(mao, () => 0, undefined, (ms) => mao.ensaio.esperar(ms));
+      bancada.anotar = anotar;
+      const s = await bancada.abrir({ programa: "claude", pasta: REPO, nome: "Peça" });
+      await Promise.resolve();
+      expect([versao.mock.calls.length, s.dizTodosOsModos]).toEqual([vezes, anotar || undefined]);
+      expect(JSON.stringify(linhaDe(s))).not.toContain("dizTodosOsModos");
+    }
   });
 
   it("na tela: com a CLI que diz todos os modos, quem tem linha de status tem o botão de volta", async () => {
