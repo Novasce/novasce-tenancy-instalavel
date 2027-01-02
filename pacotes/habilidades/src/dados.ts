@@ -38,7 +38,7 @@ export interface DoPrimeiro {
 /** Palavras que não dizem de quem é, e os nomes das ferramentas. */
 const DE_TODOS = new Set("a o e as os um uma de da do das dos em no na nos nas com por para ao aos sem que the of and ltda mei eireli claude codex chatgpt gemini tenancy".split(" "));
 /** O que o próprio aplicativo e as ferramentas põem em qualquer cérebro. */
-const DO_APLICATIVO = new Set("claude.md agents.md gemini.md skill.md skills continuar a-continuar em-espera continuados envios a-enviar aguardando-resposta enviados ordem.txt".split(" "));
+const DO_APLICATIVO = new Set("claude.md agents.md gemini.md skill.md skills continuar a-continuar em-espera continuados envios a-enviar aguardando-resposta enviados ordem.txt leia.txt prompt.txt mensagem.txt resposta.txt enviado-em.txt".split(" "));
 const DE_ARQUIVO = new Set("md txt pdf csv tsv xls xlsx ods doc docx odt ppt pptx odp png jpg jpeg gif webp svg heic mp3 m4a wav ogg mp4 mov zip rar json yaml yml toml xml html htm css js ts tsx py sh ps1 sql db log eml ics vcf psd ai fig key pages numbers".split(" "));
 
 const NUMERAL = "(?:uma?|dois|duas|tr[eê]s|quatro|cinco|seis|sete|oito|nove|dez|onze|doze|treze|[cq]u?atorze|quinze|dez[ae]\\p{L}+|dezoito|vinte|trinta|quarenta|cinquenta|sessenta|setenta|oitenta|noventa|cem|cento|\\p{L}+entos|mil|milh(?:ão|ões))";

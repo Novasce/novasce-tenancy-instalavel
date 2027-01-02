@@ -43,6 +43,7 @@ const q = (s: string) => m!.raiz.querySelector(s);
 const textos = (s: string) => Array.from(m!.raiz.querySelectorAll(s)).map((x) => x.textContent);
 const recado = () => q("[data-regiao=recado]")?.textContent ?? "";
 const campo = (rotulo: string) => q(`[role=dialog] [aria-label='${rotulo}']`) as HTMLInputElement;
+const marcas = () => textos(".cn-ag-texto mark");
 const campo0 = (rotulo: string) => q(`[aria-label='${rotulo}']`) as HTMLInputElement;
 const marcarSim = () => act(async () => (q(".cn-hb-sim input") as HTMLInputElement).click());
 const LEVAR = "Criar para este cliente";
@@ -72,7 +73,7 @@ async function resolver(por: string) {
   if (por) {
     await m!.digitar(b("input") as HTMLInputElement, por);
     await act(async () => b("button").click());
-  } else await act(async () => b("button:last-child").click());
+  } else await act(async () => b("button:last-of-type").click());
   await m!.esperar();
 }
 async function limpar() {
@@ -110,7 +111,7 @@ describe("levar", () => {
       ["As notas, os arquivos e as conversas", "O que a rotina já fez, e o que ela pedia a mais", "1 outro item da pasta do agente"],
     ]);
     expect(q(".cn-ag-texto")?.textContent).toBe(TEXTO);
-    for (const d of DADOS) expect(textos(".cn-ag-texto mark").join("\n").toLowerCase()).toContain(d);
+    for (const d of DADOS) expect(marcas().join("\n").toLowerCase()).toContain(d);
     await limpar();
     await marcarSim();
     const vai = q(".cn-ag-texto")!.textContent!;
@@ -139,18 +140,18 @@ describe("levar", () => {
     }
     expect([m!.botao(LEVAR).disabled, sim().disabled]).toEqual([true, false]);
     await m!.digitar(campo("Procurar também"), "tom leve, Ana");
-    expect([textos("[data-achado] mark"), sim().disabled]).toEqual([["tom leve"], true]);
+    expect([marcas(), sim().disabled]).toEqual([["tom leve"], true]);
     await resolver("com a Oficina");
-    expect(textos("[data-achado] mark")).toEqual(["Oficina"]);
+    expect(marcas()).toEqual(["Oficina"]);
     expect(disco.todos()).toEqual(antes);
   });
 
   it("um de cada vez: resolver um deixa os outros iguais marcados", async () => {
     await cena({ arquivos: { [skill(NORTE, "resumo-de-segunda")]: "---\nname: resumo-de-segunda\ndescription: y\n---\n1. Avisa o Norte\n2. Volta ao Norte\n" } });
     await abrir();
-    expect(textos("[data-achado] mark")).toEqual(["Norte", "Norte"]);
+    expect(marcas()).toEqual(["Norte", "Norte"]);
     await resolver("cliente");
-    expect([textos("[data-achado] mark"), q(".cn-ag-texto")?.textContent]).toEqual([["Norte"], expect.stringContaining("1. Avisa o cliente\n2. Volta ao Norte")]);
+    expect([marcas(), q(".cn-ag-texto")?.textContent]).toEqual([["Norte"], expect.stringContaining("1. Avisa o cliente\n2. Volta ao Norte")]);
   });
 
   it("o nome da pasta também se confere, e mudar qualquer coisa pede o sim de novo", async () => {
@@ -158,12 +159,17 @@ describe("levar", () => {
     const { disco, rotinas } = await cena({ arquivos: { [skill(NORTE, "resumo do norte")]: limpa }, rotinas: [rotina({ pedido: "Use a habilidade resumo do norte" })] });
     await m!.clicar("Usar em outro cliente: x, Oficina do Norte");
     await m!.ate("os nomes lidos", () => q("[data-olhou]"));
-    expect([q(".cn-hb-destino")?.textContent, m!.botao(LEVAR).disabled]).toEqual(["O nome do agente traz algo do primeiro cliente: norte. Escreva outro.", true]);
+    expect([q(".cn-ag-estado")?.textContent, m!.botao(LEVAR).disabled]).toEqual(["O nome do agente traz algo do primeiro cliente: norte. Escreva outro.", true]);
+    for (const ruim of ["../../fora", "a/b", "com#sinal"]) {
+      await m!.digitar(campo("O nome do agente lá"), ruim);
+      await m!.esperar();
+      expect([(q(".cn-hb-sim input") as HTMLInputElement).disabled, q(".cn-ag-estado")?.textContent]).toEqual([true, expect.stringMatching(ruim.startsWith("..") ? /^O nome do agente traz algo/ : /^O nome da pasta tem sinais/)]);
+    }
     await m!.digitar(campo("O nome do agente lá"), "resumo");
     await m!.ate("o lugar livre", () => q("[data-destino-do-agente=livre]"));
     await marcarSim();
     expect(m!.botao(LEVAR).disabled).toBe(false);
-    await m!.digitar(campo("O nome do agente lá"), "resumo bom");
+    await m!.digitar(campo("O nome do agente lá"), " resumo bom ");
     await m!.ate("o lugar livre", () => q("[data-destino-do-agente=livre]"));
     expect(m!.botao(LEVAR).disabled).toBe(true);
     await marcarSim();
@@ -174,7 +180,7 @@ describe("levar", () => {
   it("nunca por cima: o que já há lá fica, e o que nasce com a folha aberta também", async () => {
     const { disco, rotinas } = await cena({ arquivos: { [skill(LOJA, "resumo-de-segunda")]: "minha\n" } });
     await abrir();
-    expect(q(".cn-hb-destino")?.textContent).toContain("Nada se grava por cima");
+    expect(q(".cn-ag-estado")?.textContent).toContain("Nada se grava por cima");
     await limpar();
     expect(m!.botao(LEVAR).disabled).toBe(true);
     await m!.digitar(campo("O nome do agente lá"), "outro");
@@ -194,7 +200,7 @@ describe("levar", () => {
     await m.clicar("Aba Habilidades");
     await abrir();
     await limpar();
-    expect([q(".cn-hb-destino")?.textContent, m.botao(LEVAR).disabled]).toEqual([expect.stringContaining("o agente não vai"), true]);
+    expect([q(".cn-ag-estado")?.textContent, m.botao(LEVAR).disabled]).toEqual([expect.stringContaining("o agente não vai"), true]);
   });
 });
 

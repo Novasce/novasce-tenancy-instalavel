@@ -247,17 +247,10 @@
 }
 
 .cn-ag-colunas ul {
-  height: 66px;
+  height: 60px;
   overflow: auto;
   color: var(--cn-preto);
   font: 400 var(--cn-apoio) var(--cn-letra);
-}
-
-.cn-ag-achados {
-  height: 132px;
-  overflow: auto;
-  border: 1px solid var(--cn-fio);
-  border-radius: var(--cn-raio-item);
 }
 
 .cn-ag-achado {
@@ -267,6 +260,8 @@
   gap: 8px;
   height: 44px;
   padding: 0 8px 0 12px;
+  border: 1px solid var(--cn-fio);
+  border-radius: var(--cn-raio-item);
   color: var(--cn-preto);
   font: 400 var(--cn-apoio) var(--cn-letra);
 }
@@ -285,6 +280,17 @@
   box-shadow: inset 0 -2px 0 var(--cn-verde);
 }
 
+.cn-ag-folha mark[data-da-vez] {
+  background: var(--cn-verde-claro);
+  color: var(--cn-verde);
+}
+
 .cn-ag-texto {
-  height: 168px;
+  height: clamp(144px, 100vh - 584px, 420px);
+}
+
+.cn-ag-estado {
+  height: 22px;
+  color: var(--cn-preto);
+  font: 400 var(--cn-apoio) var(--cn-letra);
 }

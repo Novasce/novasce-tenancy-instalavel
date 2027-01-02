@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { procurarDados, trocarDado, type DoPrimeiro } from "../src/index";
 
-const DE: DoPrimeiro = { nomes: ["Oficina do Norte"], arquivos: ["Pedidos de março.md", "Marina Prado.md", "moldes", "2026", "Visitas", "CLAUDE.md", "continuar"] };
+const DE: DoPrimeiro = { nomes: ["Oficina do Norte"], arquivos: ["Pedidos de março.md", "Marina Prado.md", "moldes", "2026", "Visitas", "CLAUDE.md", "continuar", "LEIA.txt"] };
 const acha = (t: string, de = DE) => procurarDados(t, de).map((a) => [a.tipo, a.texto]);
 const tipos = (t: string) => [...new Set(procurarDados(t, { nomes: [], arquivos: [] }).map((a) => a.tipo))];
 
@@ -58,7 +58,7 @@ describe("os nomes que se conhecem", () => {
     expect(acha("olha em moldes e em visitas de 2026")).toEqual([["arquivo", "moldes"], ["arquivo", "visitas"], ["arquivo", "2026"]]);
     expect(acha("manda para Marina. Pedidos novos primeiro, e um prado verde.")).toEqual([["arquivo", "Marina"]]);
   });
-  it("o que o aplicativo põe em todo cérebro não é de ninguém", () => expect(acha("Lê o CLAUDE.md e a pasta continuar.")).toEqual([]));
+  it("o que o aplicativo põe em todo cérebro não é de ninguém", () => expect(acha("Leia o CLAUDE.md e a pasta continuar.")).toEqual([]));
   it("o que se encosta é um achado só, e o texto é o do lugar", () => {
     const t = "em /home/lia/Oficina do Norte/Pedidos de março.md hoje";
     for (const a of procurarDados(t, DE)) expect(t.slice(a.inicio, a.fim)).toBe(a.texto);
