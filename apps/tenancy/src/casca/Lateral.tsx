@@ -3,7 +3,7 @@
 import type { Bancada } from "../bancada/bancada";
 import { useBancada } from "./usar";
 
-export type Pagina = "agora" | "quadro" | "mensagens" | "agentes" | "conta" | "bancada" | "notas" | "ajustes" | "novidades" | "para-continuar" | "envios" | "fora-da-main" | "relatorio" | "nova-sessao" | "o-que-a-ia-fez" | "rotinas";
+export type Pagina = "agora" | "quadro" | "mensagens" | "agentes" | "conta" | "bancada" | "notas" | "ajustes" | "novidades" | "para-continuar" | "envios" | "fora-da-main" | "relatorio" | "nova-sessao" | "o-que-a-ia-fez" | "rotinas" | "cerebros";
 
 export const LARGURA_DA_LATERAL = 228;
 

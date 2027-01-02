@@ -15,6 +15,7 @@
     "@novasce/agora": "*",
     "@novasce/atualizar": "*",
     "@novasce/editor": "*",
+    "@novasce/habilidades": "*",
     "@novasce/listas": "*",
     "@novasce/mensagens": "*",
     "@novasce/notas": "*",

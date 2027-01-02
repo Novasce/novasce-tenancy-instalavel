@@ -31,6 +31,7 @@ export const NOME_DA_PAGINA: Record<Pagina, string> = {
   "nova-sessao": "Nova sessão",
   "o-que-a-ia-fez": "O que a IA fez",
   rotinas: "Rotinas",
+  cerebros: "Cérebros e habilidades",
 };
 
 export function Menu(p: { pagina: Pagina; ir: (pagina: Pagina) => void; modoAvancado: boolean; bancada: Bancada; conta: string; foraDaMain: number; sessoes: React.ReactNode; leitura: LeituraDoAgora; daConta: EstadoDaConta; telas: Telas }) {
@@ -76,6 +77,7 @@ export function Menu(p: { pagina: Pagina; ir: (pagina: Pagina) => void; modoAvan
             {item("relatorio", "relatorio")}
             {item("o-que-a-ia-fez", "feitos")}
             {item("rotinas", "rotinas")}
+            {item("cerebros", "cerebros")}
           </div>
           <div className="cn-lista">{p.sessoes}</div>
         </section>

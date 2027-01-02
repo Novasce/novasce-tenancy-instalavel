@@ -21,6 +21,7 @@ import { CONFERIR_A_NOTA_MS, Notas } from "./notas/estado";
 import { OQueAIaFez } from "./feitos/pagina";
 import { OLHAR_AS_ROTINAS_MS, Rotinas, rotinasNaMemoria, type GuardaDasRotinas } from "./rotinas/estado";
 import { PaginaDasRotinas } from "./rotinas/pagina";
+import { PaginaDosCerebros } from "./cerebros/pagina";
 import { ATUALIZAR_FORA_DA_MAIN_MS, TelaForaDaMain } from "./bancada/fora-da-main";
 import { listarForaDaMain, type ForaDaMain } from "./bancada/guardas";
 import { FaixaDeSair, FaixaDoNaoGravou, FaixaDosOrfaos, perguntaDeSair, Recado } from "./bancada/pe";
@@ -62,9 +63,9 @@ import type { MaoDoHost } from "./mao/tipos";
 
 const CONFERIR_A_CONTA_MS = 60_000;
 /** As páginas que já têm a cara nova; as outras abrem no cartão novo com o desenho de hoje. */
-const NA_CARA_NOVA: Pagina[] = ["agora", "bancada", "mensagens", "notas", "para-continuar", "envios", "fora-da-main", "relatorio", "o-que-a-ia-fez", "rotinas", "ajustes"];
+const NA_CARA_NOVA: Pagina[] = ["agora", "bancada", "mensagens", "notas", "para-continuar", "envios", "fora-da-main", "relatorio", "o-que-a-ia-fez", "rotinas", "cerebros", "ajustes"];
 /** O que só existe na cara nova; com ela desligada, estas páginas voltam ao Agora. */
-const SO_NA_CARA_NOVA: Pagina[] = ["o-que-a-ia-fez", "rotinas"];
+const SO_NA_CARA_NOVA: Pagina[] = ["o-que-a-ia-fez", "rotinas", "cerebros"];
 
 function escuroAgora(tema: Escolhas["tema"]): boolean {
   if (tema === "escuro") return true;
@@ -622,6 +623,8 @@ export function App(p: {
           <OQueAIaFez aba={atual} ir={setPagina} bancada={bancada} foraDaMain={foraDaMain} atualizarForaDaMain={atualizarForaDaMain} relatorio={relatorio} contas={escolhas.contasDoClaude} irParaSessao={irPara} semRelogio={p.semRelogio} />
         ) : atual === "rotinas" ? (
           <PaginaDasRotinas rotinas={rotinas} bancada={bancada} entregar={(...a) => telas.entregar(...a)} irParaSessao={irPara} />
+        ) : atual === "cerebros" ? (
+          <PaginaDosCerebros bancada={bancada} entregar={(...a) => telas.entregar(...a)} irParaSessao={irPara} semRelogio={p.semRelogio} />
         ) : atual === "fora-da-main" ? (
           <TelaForaDaMain bancada={bancada} lista={foraDaMain} atualizar={atualizarForaDaMain} />
         ) : atual === "relatorio" ? (

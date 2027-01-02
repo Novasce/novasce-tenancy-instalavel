@@ -111,14 +111,14 @@ describe("a janela nova", () => {
   it("toda página que se desenha com a cara nova tem o fundo claro, também as sessões e as duas que só existem nela", async () => {
     await cena({ sessoes: [["Peça A", "trabalhando"]] });
     const visto: Record<string, [string, boolean]> = {};
-    for (const nome of ["Agora", "Sessões", "Notas", "Mensagens", "Para continuar", "Envios", "Trabalho fora da main", "Relatório", "O que a IA fez", "Rotinas", "Quadro", "Agentes", "Ajustes"]) {
+    for (const nome of ["Agora", "Sessões", "Notas", "Mensagens", "Para continuar", "Envios", "Trabalho fora da main", "Relatório", "O que a IA fez", "Rotinas", "Cérebros e habilidades", "Quadro", "Agentes", "Ajustes"]) {
       await m!.clicar(nome);
       // A classe da página nova e o fundo claro andam juntos: uma sem a outra é meia página.
       visto[q("[data-pagina]")!.getAttribute("data-pagina")!] = [q("main")!.className, q("main > .cara") !== null];
     }
     const nova = ["conteudo clara", true];
     const deHoje = ["conteudo", false];
-    expect(visto).toEqual({ agora: nova, bancada: nova, notas: nova, mensagens: nova, "para-continuar": nova, envios: nova, "fora-da-main": nova, relatorio: nova, "o-que-a-ia-fez": nova, rotinas: nova, quadro: deHoje, agentes: deHoje, ajustes: nova });
+    expect(visto).toEqual({ agora: nova, bancada: nova, notas: nova, mensagens: nova, "para-continuar": nova, envios: nova, "fora-da-main": nova, relatorio: nova, "o-que-a-ia-fez": nova, rotinas: nova, cerebros: nova, quadro: deHoje, agentes: deHoje, ajustes: nova });
   });
 
   it("sem o modo avançado, nem o menu nem o Agora falam de sessão", async () => {
@@ -132,7 +132,7 @@ describe("a janela nova", () => {
   it("não promete o que ainda não existe, e o nome do app é o de hoje", async () => {
     await cena();
     expect(q(".cn-marca")?.textContent).toBe("Tenancy");
-    for (const t of ["Cérebros", "Habilidades", "em breve"]) expect(m!.textos()).not.toContain(t);
+    for (const t of ["Mercado", "em breve"]) expect(m!.textos()).not.toContain(t);
   });
 });
 
