@@ -1,0 +1,112 @@
+/* Máquinas, na cara nova. Usa o alto, as linhas e os textos de feitos/feitos.css; os valores vêm do
+   cara/molde.css. O que cresce são as listas, sempre embaixo do que tem altura fixa. */
+.cn-mq h2 {
+  height: 28px;
+  margin-top: 16px;
+  font: 400 var(--cn-texto) var(--cn-letra);
+  line-height: 28px;
+  color: var(--cn-preto);
+}
+
+.cn-mq dl,
+.cn-mq dd {
+  margin: 0;
+}
+
+.cn-mq-numeros {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 8px !important;
+}
+
+.cn-mq-numeros > div {
+  height: 78px;
+  padding: 10px 14px;
+  border-radius: var(--cn-raio);
+  box-shadow: inset 0 0 0 1px var(--cn-fio);
+}
+
+.cn-mq-numeros dd {
+  height: 36px;
+  font: 400 28px/36px var(--cn-letra);
+  letter-spacing: -0.035em;
+}
+
+.cn-mq-casos {
+  display: grid;
+  gap: 4px;
+  padding: 14px 0 16px;
+}
+
+.cn-mq-casos > div {
+  display: grid;
+  grid-template-columns: 172px minmax(0, 1fr);
+  gap: 14px;
+  font: 400 var(--cn-apoio) var(--cn-letra);
+}
+
+/* A linha inteira leva à sessão. */
+.cn-mq-linha {
+  grid-template-columns: 12px minmax(0, 1fr) 264px;
+  width: 100%;
+  padding: 0 10px;
+  border-width: 0 0 1px;
+  border-radius: 0;
+  text-align: left;
+}
+
+.cn-mq-linha:hover {
+  background: var(--cn-passa);
+}
+
+.cn-mq-cabeca {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  margin-top: 20px;
+}
+
+/* O lugar da lista não muda quando a leitura chega ou falha. */
+.cn-mq-outras {
+  min-height: 220px;
+  margin-top: 8px;
+}
+
+.cn-mq-outras .estado-da-tela {
+  height: 220px;
+}
+
+.cn-mq-maquina > .cn-pg-linha {
+  grid-template-columns: minmax(0, 1fr) 236px;
+  border-bottom: 0;
+}
+
+.cn-mq-maquina {
+  border-bottom: 1px solid var(--cn-fio);
+}
+
+.cn-mq-noticia {
+  color: var(--cn-fraco);
+  text-align: right;
+}
+
+.cn-mq-noticia[data-fresca] {
+  color: var(--cn-verde);
+}
+
+.cn-mq-esperam {
+  padding: 0 0 10px 14px !important;
+}
+
+.cn-mq-esperam > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 14px;
+  height: 28px;
+  align-items: center;
+}
+
+.cn-mq-esperam > li > :last-child {
+  text-align: right;
+}

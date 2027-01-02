@@ -108,17 +108,17 @@ describe("a janela nova", () => {
     expect(q("main")!.className).toBe("conteudo clara");
   });
 
-  it("toda página que se desenha com a cara nova tem o fundo claro, também as sessões e as duas que só existem nela", async () => {
+  it("toda página que se desenha com a cara nova tem o fundo claro, também as sessões e as três que só existem nela", async () => {
     await cena({ sessoes: [["Peça A", "trabalhando"]] });
     const visto: Record<string, [string, boolean]> = {};
-    for (const nome of ["Agora", "Sessões", "Notas", "Mensagens", "Para continuar", "Envios", "Trabalho fora da main", "Relatório", "O que a IA fez", "Rotinas", "Quadro", "Agentes", "Ajustes"]) {
+    for (const nome of ["Agora", "Sessões", "Notas", "Mensagens", "Para continuar", "Envios", "Trabalho fora da main", "Relatório", "O que a IA fez", "Rotinas", "Máquinas", "Quadro", "Agentes", "Ajustes"]) {
       await m!.clicar(nome);
       // A classe da página nova e o fundo claro andam juntos: uma sem a outra é meia página.
       visto[q("[data-pagina]")!.getAttribute("data-pagina")!] = [q("main")!.className, q("main > .cara") !== null];
     }
     const nova = ["conteudo clara", true];
     const deHoje = ["conteudo", false];
-    expect(visto).toEqual({ agora: nova, bancada: nova, notas: nova, mensagens: nova, "para-continuar": nova, envios: nova, "fora-da-main": nova, relatorio: nova, "o-que-a-ia-fez": nova, rotinas: nova, quadro: deHoje, agentes: deHoje, ajustes: nova });
+    expect(visto).toEqual({ agora: nova, bancada: nova, notas: nova, mensagens: nova, "para-continuar": nova, envios: nova, "fora-da-main": nova, relatorio: nova, "o-que-a-ia-fez": nova, rotinas: nova, maquinas: nova, quadro: deHoje, agentes: deHoje, ajustes: nova });
   });
 
   it("sem o modo avançado, nem o menu nem o Agora falam de sessão", async () => {

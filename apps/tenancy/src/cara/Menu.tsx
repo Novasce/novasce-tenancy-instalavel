@@ -31,6 +31,7 @@ export const NOME_DA_PAGINA: Record<Pagina, string> = {
   "nova-sessao": "Nova sessão",
   "o-que-a-ia-fez": "O que a IA fez",
   rotinas: "Rotinas",
+  maquinas: "Máquinas",
 };
 
 export function Menu(p: { pagina: Pagina; ir: (pagina: Pagina) => void; modoAvancado: boolean; bancada: Bancada; conta: string; foraDaMain: number; sessoes: React.ReactNode; leitura: LeituraDoAgora; daConta: EstadoDaConta; telas: Telas }) {
@@ -83,6 +84,7 @@ export function Menu(p: { pagina: Pagina; ir: (pagina: Pagina) => void; modoAvan
         <div />
       )}
       <footer className="cn-pe">
+        {p.modoAvancado ? item("maquinas", "maquinas") : null}
         {item("ajustes", "ajustes")}
         <button type="button" className="cn-conta" aria-current={p.pagina === "conta" ? "page" : undefined} title="Conta" onClick={() => p.ir("conta")}>
           {p.conta}

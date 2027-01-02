@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from "react";
-import { LeituraDoAgora, Respostas } from "@novasce/agora";
+import { LeituraDasMaquinas, LeituraDoAgora, Respostas } from "@novasce/agora";
 import { Atualizacao, CONFERIR_A_CADA_MS, faixaDe } from "@novasce/atualizar";
 import { CartoesAbertos, LeituraDoQuadro } from "@novasce/quadro";
 import { LeituraDoRelatorio } from "@novasce/relatorio";
@@ -21,6 +21,7 @@ import { CONFERIR_A_NOTA_MS, Notas } from "./notas/estado";
 import { OQueAIaFez } from "./feitos/pagina";
 import { OLHAR_AS_ROTINAS_MS, Rotinas, rotinasNaMemoria, type GuardaDasRotinas } from "./rotinas/estado";
 import { PaginaDasRotinas } from "./rotinas/pagina";
+import { PaginaDasMaquinas } from "./maquinas/pagina";
 import { ATUALIZAR_FORA_DA_MAIN_MS, TelaForaDaMain } from "./bancada/fora-da-main";
 import { listarForaDaMain, type ForaDaMain } from "./bancada/guardas";
 import { FaixaDeSair, FaixaDoNaoGravou, FaixaDosOrfaos, perguntaDeSair, Recado } from "./bancada/pe";
@@ -62,9 +63,9 @@ import type { MaoDoHost } from "./mao/tipos";
 
 const CONFERIR_A_CONTA_MS = 60_000;
 /** As páginas que já têm a cara nova; as outras abrem no cartão novo com o desenho de hoje. */
-const NA_CARA_NOVA: Pagina[] = ["agora", "bancada", "mensagens", "notas", "para-continuar", "envios", "fora-da-main", "relatorio", "o-que-a-ia-fez", "rotinas", "ajustes"];
+const NA_CARA_NOVA: Pagina[] = ["agora", "bancada", "mensagens", "notas", "para-continuar", "envios", "fora-da-main", "relatorio", "o-que-a-ia-fez", "rotinas", "maquinas", "ajustes"];
 /** O que só existe na cara nova; com ela desligada, estas páginas voltam ao Agora. */
-const SO_NA_CARA_NOVA: Pagina[] = ["o-que-a-ia-fez", "rotinas"];
+const SO_NA_CARA_NOVA: Pagina[] = ["o-que-a-ia-fez", "rotinas", "maquinas"];
 
 function escuroAgora(tema: Escolhas["tema"]): boolean {
   if (tema === "escuro") return true;
@@ -130,6 +131,7 @@ export function App(p: {
     [conta, bancada, leitura, quadro, elos],
   );
   const mensagens = useMensagens(conta, bancada);
+  const maquinas = useMemo(() => new LeituraDasMaquinas((rota) => conta.pedir("GET", rota), () => bancada.agora()), [conta, bancada]);
   const relatorio = useMemo(() => new LeituraDoRelatorio(p.mao.registros, () => bancada.agora()), [p.mao, bancada]);
   const rotinas = useMemo(() => new Rotinas(bancada, p.guardaDasRotinas ?? rotinasNaMemoria()), [bancada]);
   /** O pedido da Nova sessão, só na memória: sair da página não o perde, e ele volta se a IA não o receber. */
@@ -239,6 +241,9 @@ export function App(p: {
     setPassada(null);
   }, [quem, daConta.escolha, leitura]);
   useEffect(() => respostas.limpar(), [quem, respostas]);
+  useEffect(() => {
+    if (quem === null) maquinas.limpar();
+  }, [quem, maquinas]);
   // O Quadro também: outra pessoa não herda cartão, filtro nem rascunho.
   useEffect(() => {
     quadro.so(quem);
@@ -622,6 +627,8 @@ export function App(p: {
           <OQueAIaFez aba={atual} ir={setPagina} bancada={bancada} foraDaMain={foraDaMain} atualizarForaDaMain={atualizarForaDaMain} relatorio={relatorio} contas={escolhas.contasDoClaude} irParaSessao={irPara} semRelogio={p.semRelogio} />
         ) : atual === "rotinas" ? (
           <PaginaDasRotinas rotinas={rotinas} bancada={bancada} entregar={(...a) => telas.entregar(...a)} irParaSessao={irPara} />
+        ) : atual === "maquinas" ? (
+          <PaginaDasMaquinas bancada={bancada} conta={conta} leitura={maquinas} irParaSessao={irPara} entrar={() => setPagina("conta")} semRelogio={p.semRelogio} />
         ) : atual === "fora-da-main" ? (
           <TelaForaDaMain bancada={bancada} lista={foraDaMain} atualizar={atualizarForaDaMain} />
         ) : atual === "relatorio" ? (

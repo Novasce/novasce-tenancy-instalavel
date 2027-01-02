@@ -1077,6 +1077,53 @@ async function rodarNumaCara(o: OpcoesDeUmaCara): Promise<MedidaDeUmaCara> {
     nova.desmontar();
   }
 
+  // Máquinas, que também só existe na cara nova: os números, a leitura das outras e a queda não movem nada.
+  if (o.cara === "nova") {
+    const mao = maoDeEnsaio();
+    let soltar = () => {};
+    let caiu = false;
+    const presa = new Promise<void>((f) => (soltar = f));
+    mao.ensaio.conta.responder = async (p) => {
+      if (!p.url.includes("/os/me/")) return servidorDeEnsaio(p, as14);
+      await presa;
+      return caiu ? { falhaDeRede: "sem rede" } : servidorDeEnsaio(p, as14);
+    };
+    const daBancada = new Bancada(mao, () => as14, undefined, async () => {});
+    const [primeira] = [await daBancada.abrir({ programa: "claude", pasta: "/home/lia/Brain", nome: "Catálogo" }), await daBancada.abrir({ programa: "shell", pasta: "/home/lia/Brain", nome: "Terminal" })];
+    const nova = await montarApp(daBancada, o, new Conta(mao.conta, () => as14));
+    const peca = (seletor: string) => nova.raiz.querySelector<HTMLElement>(seletor);
+    for (let i = 0; i < 200 && !botao(nova.raiz, "Máquinas"); i++) await new Promise((f) => setTimeout(f, 10));
+    flushSync(() => botao(nova.raiz, "Máquinas")!.click());
+    await esperar();
+    const pecas = () => new Map(Array.from(nova.raiz.querySelectorAll<HTMLElement>("[data-regiao=lateral], .cn-pg-topo h1 > *, .cn-pg-fio, [data-numero], [data-numero] > *, .cn-mq-casos > div, [data-aberta], [data-aberta] > *, .cn-mq-cabeca, .cn-mq-cabeca > *, .cn-mq-outras, .cn-pg-nota, [data-maquina], [data-maquina] > .cn-pg-linha > *")).map((el, i) => [`${el.closest<HTMLElement>("[data-maquina]")?.dataset.maquina ?? i} ${el.className}`, el.getBoundingClientRect()] as const));
+    const emMaquinas = async (nome: string, chegou: () => unknown, fazer: () => void) => {
+      const antes = pecas();
+      fazer();
+      for (let i = 0; i < 200 && !chegou(); i++) await new Promise((f) => setTimeout(f, 10));
+      await esperar();
+      if (!chegou()) throw new Error(`Máquinas não chegou a: ${nome}`);
+      const depois = pecas();
+      // A área das outras cresce quando a lista chega: dela conta o lugar, não a altura.
+      const mexeu = [...antes].flatMap(([k, a]) => {
+        const d = depois.get(k);
+        return d ? [{ k, px: Math.max(Math.abs(a.x - d.x), Math.abs(a.y - d.y), Math.abs(a.width - d.width), k.includes("cn-mq-outras") ? 0 : Math.abs(a.height - d.height)) }] : [];
+      });
+      if (mexeu.length < 20) throw new Error(`Máquinas só mediu ${mexeu.length} peças em: ${nome}`);
+      const borda = peca(".cn-miolo")!.getBoundingClientRect().right;
+      const passou = Array.from(nova.raiz.querySelectorAll<HTMLElement>(".cn-miolo *")).find((el) => el.getBoundingClientRect().right > borda + 0.5);
+      if (passou) throw new Error(`passa da largura em ${nome}: ${passou.className} ${passou.textContent?.slice(0, 30)}`);
+      acoes.push({ nome: `máquinas: ${nome}`, maior: Math.max(...mexeu.map((x) => x.px)), mexeram: mexeu.filter((x) => x.px > 0).map((x) => x.k), rolagemMudou: false });
+    };
+    const lerDeNovo = () => window.dispatchEvent(new Event("online"));
+    await emMaquinas("as outras chegam", () => peca("[data-maquina]"), soltar);
+    await emMaquinas("uma sessão trabalha", () => peca("[data-numero=trabalham] dd")?.textContent === "1", () => flushSync(() => daBancada.mudarEstado(primeira.id, "trabalhando")));
+    await emMaquinas("uma sessão espera", () => peca("[data-numero=esperam] dd")?.textContent === "1", () => flushSync(() => daBancada.mudarEstado(primeira.id, "pediu-permissao")));
+    await emMaquinas("foco: a sessão", () => true, () => peca("[data-aberta]")?.focus({ preventScroll: true }));
+    await emMaquinas("a rede cai", () => peca(".cn-pg-nota")?.textContent?.startsWith("Sem conexão"), () => ((caiu = true), lerDeNovo()));
+    await emMaquinas("a rede volta", () => !peca(".cn-pg-nota")?.textContent?.startsWith("Sem conexão"), () => ((caiu = false), lerDeNovo()));
+    nova.desmontar();
+  }
+
   const area = document.createElement("div");
   area.style.cssText = "position:fixed;left:0;top:0;width:600px;height:300px";
   document.body.appendChild(area);

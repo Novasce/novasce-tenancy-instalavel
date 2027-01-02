@@ -22,6 +22,7 @@ export const AJUDA: Record<Pagina, string> = {
   relatorio: "Quanto a IA trabalhou no período, em que pastas e quando, e quanto do limite de cada conta já foi. Só lê os registros deste computador.",
   "o-que-a-ia-fez": "O que as sessões deixaram no git dos seus repositórios, com o que dá para desfazer, o que falta juntar e as horas.",
   rotinas: "Os pedidos que se repetem na hora marcada, com o aplicativo aberto. Nenhuma rotina nasce ligada: quem liga é você.",
+  maquinas: "Onde cada sessão sua está rodando: as deste computador, com o que para se você sair ou desligar, e o que as suas outras máquinas contaram ao Tenancy. Esta página só lê.",
   "nova-sessao": "Abre uma sessão: você escolhe a pasta e a IA e, se quiser, o grupo e o nome. Com Quem responde ligado nos Ajustes, você também escreve o pedido aqui e vê a sugestão de IA, modelo e esforço, que só vale se você usar.",
 };
 

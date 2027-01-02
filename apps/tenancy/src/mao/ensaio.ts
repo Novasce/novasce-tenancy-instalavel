@@ -7,6 +7,7 @@ import { ArquivosNaMemoria, type RespostaDaAjuda } from "@novasce/pastas";
 import type { MaoDosRegistros } from "@novasce/relatorio";
 import type { Processo, Sinal } from "@novasce/sessoes";
 import type { Pedido, Resposta } from "@novasce/tenancy";
+import { maquinasDeEnsaio } from "./maquinas-de-ensaio";
 import { mensagensDeEnsaio } from "./mensagens-de-ensaio";
 import { quadroDeEnsaio, type QuadroDeEnsaio } from "./quadro-de-ensaio";
 import { timeDeEnsaio } from "./time-de-ensaio";
@@ -284,7 +285,7 @@ export function servidorDeEnsaio(p: Pedido, agora = Date.now(), quadro?: QuadroD
     default: {
       const doQuadro = (quadro ?? novoQuadroDeEnsaio(agora))(p, p.url.slice(API_DE_ENSAIO.length));
       if (doQuadro) return doQuadro;
-      const doAgora = agoraDeEnsaio(agora);
+      const doAgora = { ...agoraDeEnsaio(agora), ...maquinasDeEnsaio(agora) };
       const rota = p.url.slice(API_DE_ENSAIO.length).split("?")[0];
       return p.metodo === "GET" && Object.hasOwn(doAgora, rota) ? ok(doAgora[rota]) : { status: 404, corpo: '{"message":"Not Found"}' };
     }
