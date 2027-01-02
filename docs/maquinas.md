@@ -27,3 +27,20 @@ A prova é `scripts/linux/onde-roda-app.mjs`, no app de verdade, com a CLI de me
 O que não se provou: se a IA retoma a conexão depois de uma suspensão longa, e o que o gerenciador de sessão de cada mesa faz ao desligar (um que peça para fechar a janela faz o aplicativo perguntar).
 
 Depois de fechar, a sessão continua na lista. O terminal reabre sozinho, e é outro processo; o Claude e o ChatGPT oferecem retomar a conversa por 7 dias.
+
+## A conta do que para
+
+`oQuePara` (`apps/tenancy/src/bancada/param.ts`) separa as sessões vivas em duas: as que têm a IA aberta, que fazem o aplicativo perguntar antes de sair, e as outras (terminal, comando, o painel do lado e o que não saiu nem à força), que param sem pergunta. A pergunta de sair (`perguntaDeSair`) e a página usam a mesma função: conta nova do que fecha passa por ela.
+
+"Trabalha" e "espera você" são as contas do Agora (`TRABALHA` e `esperaVoce`). Num terminal, o aplicativo não sabe se algo roda, e a linha diz isso. Uma pasta fora dos cérebros, ou que não deu para ler, aparece pelo nome dela. O nome da sessão é o da lateral; a última fala e o texto da conversa nunca entram aqui.
+
+## As outras máquinas
+
+Só duas leituras, `GET /os/me/maquinas` e `GET /os/me/esperam-voce`, em `pacotes/agora/src/maquinas.ts`, com a página aberta e no ritmo do Agora: ao abrir, ao voltar à janela (folga de 60 s) ou à rede, e a cada 5 minutos. Este computador não manda nada: nem nome, nem lista, nem cadastro. A prova é `scripts/linux/maquinas-app.mjs`, com um servidor de mentira que anota tudo o que chega.
+
+- A base é a lista das máquinas da pessoa. A sede, que a segunda rota também traz a quem tem o acesso de máquinas, só entra se a máquina for dela.
+- Cada rota tem o seu estado. "Nenhuma" só sai com uma lista recente na mão; sem ela, a linha diz o que houve.
+- "Agora" vale até 3 minutos, pela hora do Tenancy (`lidoEm`), e só enquanto a última leitura respondeu. Depois, a hora. A lista de sessões tem a hora dela, que não é a do sinal de vida.
+- Um item fora do formato derruba a leitura inteira para erro, em vez de sumir calado.
+
+O que a API não conta, e a tela não inventa: qual das máquinas da lista é este computador; as sessões de uma máquina sem lista na última hora; e o que para se ela desligar.

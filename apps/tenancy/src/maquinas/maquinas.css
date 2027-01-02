@@ -87,6 +87,7 @@
 }
 
 .cn-mq-noticia {
+  font: 400 var(--cn-apoio) var(--cn-letra);
   color: var(--cn-fraco);
   text-align: right;
 }

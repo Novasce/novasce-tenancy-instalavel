@@ -123,11 +123,12 @@ describe("a linha de cada máquina", () => {
     ]);
   });
 
-  it("com o relógio daqui torto, vale o do Tenancy; sem ele, nunca diz agora", () => {
+  it("com o relógio daqui torto, vale o do Tenancy; sem ele ou sem conexão, nunca diz agora", () => {
     const adiantado = AGORA + 90 * MIN;
     const certo: Fonte<EsperamLa> = { estado: "ok", valor: lerEsperam(esperam(), adiantado), lidoEm: adiantado };
     expect(linha({}, certo, adiantado).noticia).toBe("Deu notícia agora");
     expect(linha({}, fonte(esperam([dela()], null))).noticia).toBe("Última notícia às 14h04");
+    expect(linha({}, fonte(esperam(), "rede")).noticia).toBe("Última notícia às 14h04");
     expect(linha({ lastSignalAt: null }, fonte(null, "rede")).noticia).toBe("Ainda não deu notícia");
   });
 

@@ -242,3 +242,10 @@
     padding: 0 6px;
   }
 }
+
+/* Na janela baixa, os itens do menu cedem 5 px cada um: com Máquinas, a lista das abertas não perde altura. */
+@media (max-height: 859px) {
+  .cn-menu .cn-item:not(.cn-nova) {
+    height: calc(var(--cn-item) - 5px);
+  }
+}

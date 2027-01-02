@@ -168,8 +168,9 @@ export function linhaDaMaquina(m: MaquinaDaPessoa, esperam: Fonte<EsperamLa>, da
   const de = esperam.valor?.porMaquina.get(m.id);
   const relogio = esperam.valor?.relogio ?? null;
   const agora = daqui + (relogio ?? 0);
-  // Sem a hora do Tenancy, o relógio daqui pode estar torto: a hora da notícia, e nunca "agora".
-  const deAgora = (ms: number) => relogio !== null && Math.abs(agora - ms) <= NOTICIA_FRESCA_MS;
+  // "Agora" só sai de uma leitura que respondeu e que trouxe a hora do Tenancy: o relógio daqui pode estar
+  // torto, e sem conexão ninguém sabe do agora. Fora disso, a hora da notícia.
+  const deAgora = (ms: number) => esperam.estado === "ok" && relogio !== null && Math.abs(agora - ms) <= NOTICIA_FRESCA_MS;
   const ultima = Math.max(m.sinalEm ?? 0, de?.vistoEm ?? 0) || null;
   const fresca = ultima !== null && deAgora(ultima);
   const noticia = ultima === null ? "Ainda não deu notícia" : fresca ? "Deu notícia agora" : `Última notícia ${vistoAs(ultima, agora)}`;
