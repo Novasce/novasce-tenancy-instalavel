@@ -325,4 +325,56 @@ describe("desligar e falhar", () => {
     await m.volta(l, 3);
     expect(m.chamadas).toEqual([]);
   });
+
+  it("sem rede a pergunta se espaça até um minuto, e volta quando a rede volta", async () => {
+    const m = mundo();
+    const l = await m.comUm();
+    m.semRede = true;
+    m.chamadas.length = 0;
+    await m.volta(l, 40);
+    expect(m.chamadas.length).toBeGreaterThan(5);
+    expect(m.chamadas.length).toBeLessThan(15);
+    expect(l.ver()).toHaveLength(1);
+    m.semRede = false;
+    m.api[0].estado = "APROVADO";
+    l.acordou();
+    await m.volta(l);
+    expect(m.abertas).toEqual(["a"]);
+  });
+
+  it("a sessão da pessoa que caiu no meio não perde nem duplica", async () => {
+    const m = mundo();
+    m.troca.push({ comeco: "POST /", r: { tipo: "sem-sessao" } });
+    const l = await m.comUm();
+    await m.volta(l, 2);
+    expect([m.api.length, l.ver().length]).toEqual([1, 1]);
+  });
+
+  it("disco com lixo começa do zero; a fila que não se lê não mexe em nada", async () => {
+    const m = mundo();
+    expect(m.ligar([{ chave: "x" }, null, 3]).ver()).toEqual([]);
+    expect(m.ligar("torto").ver()).toEqual([]);
+    const l = await m.comUm();
+    m.filaQuebrada = true;
+    await m.volta(l, 2);
+    expect(l.ver()[0].fim).toBeNull();
+  });
+
+  it("trocou a pessoa, a conta recomeça: o que nasceu com a outra, ou sem ninguém, não sai", async () => {
+    const m = mundo();
+    const l = m.ligar();
+    await m.volta(l, 2);
+    m.quem = null;
+    await m.volta(l);
+    m.fila.set("sem ninguém", "faça");
+    await m.volta(l, 2);
+    m.quem = "pessoa-rui";
+    await m.volta(l, 3);
+    m.quem = "pessoa-lia";
+    await m.volta(l, 3);
+    expect(m.chamadas).toEqual([]);
+    m.fila.set("dela", "faça");
+    await m.volta(l, 2);
+    expect(m.api.map((p) => p.corpo.titulo)).toEqual(["dela"]);
+  });
 });
