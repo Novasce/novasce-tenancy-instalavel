@@ -142,3 +142,60 @@ describe("ouvir", () => {
     expect([m.chamadas, m.abertas]).toEqual([[], []]);
   });
 });
+
+describe("abrir", () => {
+  it("o sim abre uma vez, com a marca no disco antes de chamar", async () => {
+    const m = mundo();
+    const l = await m.comUm();
+    m.api[0].estado = "APROVADO";
+    let marcado: boolean | undefined;
+    m.antes = async (c) => void (c.includes("abrir") && (marcado = m.disco![0].gasto && !m.abertas.length));
+    await m.volta(l, 5);
+    expect(marcado).toBe(true);
+    expect([m.abertas, m.fins]).toEqual([["a"], ["a: abriu"]]);
+    expect(m.chamadas.filter((c) => c.includes("abrir"))).toHaveLength(1);
+  });
+
+  it("o app que caiu depois da marca não abre de novo ao voltar", async () => {
+    const m = mundo();
+    const l = await m.comUm();
+    m.api[0].estado = "APROVADO";
+    m.antes = (c) => (c.includes("abrir") ? new Promise(() => {}) : Promise.resolve());
+    m.agora += 15_000;
+    void l.olhar();
+    await passo();
+    expect(m.disco![0].gasto).toBe(true);
+    m.antes = async () => {};
+    const depois = m.ligar();
+    await m.volta(depois, 4);
+    expect(m.abertas).toEqual([]);
+    expect(m.chamadas.filter((c) => c.includes("abrir"))).toHaveLength(1);
+  });
+
+  it("o pedido vivo atravessa o fechar do app e abre uma vez", async () => {
+    const m = mundo();
+    await m.comUm();
+    m.api[0].estado = "APROVADO";
+    const depois = m.ligar();
+    await m.volta(depois, 3);
+    expect(m.abertas).toEqual(["a"]);
+  });
+
+  it("sem a marca no disco nada abre de longe", async () => {
+    const m = mundo();
+    const l = await m.comUm();
+    m.api[0].estado = "APROVADO";
+    m.discoFalha = true;
+    await m.volta(l, 4);
+    expect([m.abertas, m.chamadas.filter((c) => c.includes("abrir"))]).toEqual([[], []]);
+  });
+
+  it("desligar enquanto a resposta vem não abre", async () => {
+    const m = mundo();
+    const l = await m.comUm();
+    m.api[0].estado = "APROVADO";
+    m.antes = async (c) => void (c.includes("abrir") && (m.quem = null));
+    await m.volta(l, 3);
+    expect([m.abertas, m.fins]).toEqual([[], ["a: desligou"]]);
+  });
+});

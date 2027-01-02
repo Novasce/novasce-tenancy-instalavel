@@ -270,7 +270,7 @@ function bytesUtf8(texto: string): number {
   return n;
 }
 
-export type MotivoDeNaoAbrir = "sem-prompt" | "prompt-fora" | "prompt-grande" | "cli-ausente" | "nao-moveu" | "sessao-falhou";
+export type MotivoDeNaoAbrir = "sem-prompt" | "prompt-fora" | "prompt-grande" | "cli-ausente" | "mudou" | "nao-moveu" | "sessao-falhou";
 
 export interface ResultadoDeAbrir {
   abriu: boolean;
@@ -292,6 +292,8 @@ export async function abrirPasta(
     pasta: string;
     app: string;
     cliExiste: () => Promise<boolean>;
+    /** Confere o texto que vai ser entregue, o mesmo que foi lido aqui. Falso: nada se move nem abre. */
+    confere?: (prompt: string) => Promise<boolean>;
     iniciar: (prompt: string) => Promise<boolean>;
   },
 ): Promise<ResultadoDeAbrir> {
@@ -306,6 +308,7 @@ export async function abrirPasta(
   prompt = juntarResposta(prompt, await textoOuNada(arquivos, p.brain, `${p.pasta}/${ARQUIVO_DA_RESPOSTA}`));
   if (bytesUtf8(prompt) > LIMITE_DO_PROMPT) return { abriu: false, motivo: "prompt-grande", pasta: p.pasta };
   if (!(await p.cliExiste().catch(() => false))) return { abriu: false, motivo: "cli-ausente", pasta: p.pasta, ficha: true };
+  if (p.confere && !(await p.confere(prompt).catch(() => false))) return { abriu: false, motivo: "mudou", pasta: p.pasta };
   let destino: string;
   try {
     destino = await moverSemSobrescrever(arquivos, p.brain, p.pasta, `${p.brain}/continuar/continuados`);

@@ -22,6 +22,23 @@ export function modeloVale(texto: string): boolean {
   return /^[A-Za-z0-9][\w.:/[\]-]*$/.test(texto);
 }
 
+/**
+ * O modo em que o Claude pergunta antes de agir, como a CLI deste computador o chama: `manual`, ou
+ * `default` nas de antes. Null quando o --help não diz: sem certeza, não se promete que pergunta.
+ */
+export function modoQuePergunta(ajuda: string): string | null {
+  const opcao = /--permission-mode\b[\s\S]*?(?=\n\s*-|$)/.exec(ajuda)?.[0] ?? "";
+  return ["manual", "default"].find((m) => new RegExp(`(?<![\\w-])${m}(?![\\w-])`).test(opcao.replace(/\(default[^)]*\)/g, ""))) ?? null;
+}
+
+/** As opções que fazem a sessão perguntar antes; falha quando a CLI não as tem. */
+export async function opcoesDePerguntar(mao: MaoDoHost): Promise<string[]> {
+  const r = await mao.cli.ajuda("claude");
+  const modo = "codigo" in r && r.codigo === 0 ? modoQuePergunta(r.saida) : null;
+  if (!modo) throw new Error("o Claude deste computador não diz como perguntar antes de agir");
+  return ["--permission-mode", modo];
+}
+
 export async function opcoesDoModelo(mao: MaoDoHost, motor: Motor, escolha: EscolhaDoModelo | undefined): Promise<{ opcoes: string[]; aviso: string | null }> {
   if (!escolha?.modelo && !escolha?.esforco) return { opcoes: [], aviso: null };
   const aceita = await conferirAjuda(motor, motor, () => mao.cli.ajuda(motor));

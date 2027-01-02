@@ -410,4 +410,18 @@ describe("Envios", () => {
     expect(texto).toBe(c.esperado.lembrete);
     expect(texto).not.toMatch(/[—–]/);
   });
+
+  it("quem confere vê o texto que vai ser entregue, e o não deixa tudo onde está", async () => {
+    const brain = "/home/lia/Brain";
+    const pasta = `${brain}/continuar/a-continuar/2026-10-28 Produto A - passo 1`;
+    const arquivos = new ArquivosNaMemoria({ [`${pasta}/prompt.txt`]: "Siga.\n" });
+    const vistos: string[] = [];
+    let iniciou = 0;
+    const abrir = (confere: (t: string) => Promise<boolean>) => abrirPasta(arquivos, { brain, pasta, app: "Tenancy", cliExiste: async () => true, confere, iniciar: async () => (iniciou++, true) });
+    expect(await abrir(async (t) => (vistos.push(t), false))).toEqual({ abriu: false, motivo: "mudou", pasta });
+    expect(await abrir(async () => Promise.reject(new Error("sem disco")))).toMatchObject({ motivo: "mudou" });
+    expect([vistos, iniciou, arquivos.existe(`${pasta}/prompt.txt`)]).toEqual([["Siga.\n"], 0, true]);
+    expect(await abrir(async () => true)).toMatchObject({ abriu: true });
+    expect(iniciou).toBe(1);
+  });
 });

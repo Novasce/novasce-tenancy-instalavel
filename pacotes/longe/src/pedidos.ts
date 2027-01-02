@@ -7,6 +7,7 @@ import {
   lerPedido,
   PERGUNTAR_A_CADA_MS,
   ROTA_DOS_PEDIDOS,
+  rotaDeAbrir,
   type CorpoDoPedido,
   type Estado,
   type Resposta,
@@ -285,7 +286,7 @@ export class PedidosDeLonge<A> {
         r.venceEm = e.valor.venceEm;
         this.perguntarApos = this.maos.agora() + PERGUNTAR_A_CADA_MS;
         await this.anotar();
-        await this.aplicar(r, e.valor.estado);
+        await this.aplicar(r, e.valor.estado, quem);
       } else {
         this.acabar(r, "nao-aceito");
         await this.anotar();
@@ -311,7 +312,7 @@ export class PedidosDeLonge<A> {
       if (p) {
         r.id = p.id;
         r.venceEm = p.venceEm;
-        if (!r.fim) await this.aplicar(r, p.estado);
+        if (!r.fim) await this.aplicar(r, p.estado, quem);
       } else if (r.fim && !r.id) r.retirar = false;
       // Passou da hora em que a API ainda o mostra.
       else if (!r.fim && !r.gasto && r.id) this.acabar(r, "venceu");
@@ -319,9 +320,54 @@ export class PedidosDeLonge<A> {
     await this.anotar();
   }
 
-  private async aplicar(r: Registro<A>, estado: Estado): Promise<void> {
-    if (r.fim || r.gasto || estado === "ESPERANDO" || estado === "APROVADO") return;
+  private async aplicar(r: Registro<A>, estado: Estado, quem: string): Promise<void> {
+    if (r.fim || r.gasto || estado === "ESPERANDO") return;
+    if (estado === "APROVADO") return this.aprovado(r, quem);
     this.acabar(r, estado === "RECUSADO" ? "recusado" : estado === "VENCIDO" ? "venceu" : "ja-abriu");
     await this.anotar();
+  }
+
+  /** O sim chegou. Confere o pedido, marca gasto no disco, pede para abrir, e só com o 200 abre. */
+  private async aprovado(r: Registro<A>, quem: string): Promise<void> {
+    const lido = await this.maos.ler(r);
+    if (r.fim || r.gasto || this.maos.quem() !== quem) return;
+    if (!lido?.pode || lido.impressao !== r.impressao) {
+      this.acabar(r, lido ? "mudou" : "saiu", true);
+      return this.anotar();
+    }
+    r.gasto = true;
+    this.abrindo.add(r.item);
+    let abriu = false;
+    try {
+      try {
+        await this.guardar();
+      } catch {
+        // Sem a marca no disco nada abre de longe. O clique daqui continua.
+        return this.acabar(r, "nao-abriu", true);
+      }
+      if (this.maos.quem() !== quem) return this.acabar(r, "desligou", true);
+      const e = entender(await this.maos.pedir("POST", rotaDeAbrir(r.id!)), lerPedido, this.maos.agora());
+      const autorizou = e.tipo === "ok" && e.valor.id === r.id && e.valor.chave === r.corpo.chave && e.valor.estado === "ABERTO";
+      if (!autorizou) {
+        if (e.tipo === "sem-prova") this.parar("sem-prova");
+        const estado = e.tipo === "resolvido" ? e.estado : null;
+        return this.acabar(r, estado === "VENCIDO" ? "venceu" : estado === "RECUSADO" ? "recusado" : "nao-abriu");
+      }
+      // Desligou ou saiu da conta enquanto a resposta vinha: gastou, e nada abre.
+      if (this.maos.quem() !== quem) return this.acabar(r, "desligou");
+      abriu = true;
+    } finally {
+      if (!abriu) this.abrindo.delete(r.item);
+      await this.anotar();
+    }
+    // A IA pode demorar a receber: a volta não espera por ela.
+    void this.maos
+      .abrir({ ...r })
+      .catch(() => false)
+      .then((recebeu) => {
+        this.abrindo.delete(r.item);
+        this.acabar(r, recebeu ? "abriu" : "nao-abriu");
+        return this.anotar();
+      });
   }
 }
