@@ -1,10 +1,12 @@
 // A prova de abrir uma sessão de longe no app de verdade, no Linux, com um Tenancy de mentira que fala o contrato:
 // desligada, nada sai; ligada, o pedido novo vai sem o texto, o sim abre uma vez e perguntando antes, a recusa e o
-// prazo somem com o porquê, o clique daqui vale, a rede cai e volta, e o app que morre no meio não abre duas vezes.
+// prazo somem com o porquê, o que não confere com o que a pessoa leu não abre, o clique daqui vale, a rede cai e volta,
+// e o app que fechou não abre mais o que foi antes. E a janela que mostra o Tenancy web dentro do app não passa pelo navegador.
 // Casa temporária e a CLI de mentira. Precisa do mesmo que o `p3-app.mjs`.
 //
 //   xvfb-run -a -s "-screen 0 1700x1100x24" dbus-run-session -- node scripts/linux/abrir-de-longe-app.mjs <pasta das fotos>
 import { spawn } from "node:child_process";
+import { createHash } from "node:crypto";
 import { createServer } from "node:http";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -38,10 +40,12 @@ const TOKEN = ["nvos", "m", "inventado-na-prova"].join("_");
 const linhas = [{ id: "l-1", slug: "ATELIE", kind: "CASA", nome: "Ateliê", markKey: "atelie", papel: "ADMIN" }];
 
 /** O Tenancy de mentira: os pedidos, e tudo o que chegou às rotas deles. */
-const t = { pedidos: [], chamadas: [], cadastro: null, fora: false, segurar: false };
+const t = { pedidos: [], chamadas: [], cadastro: null, fora: false, segurar: false, mente: null, cabecalhos: [], janela: [] };
 const do_ = (titulo) => t.pedidos.find((p) => p.corpo.titulo === titulo);
 const quantas = (oque, id = "") => t.chamadas.filter((c) => c.oque === oque && c.rota.includes(id)).length;
 const visto = (p) => ({ id: p.id, chave: p.corpo.chave, estado: p.estado, venceEm: new Date(Date.now() + 1_800_000).toISOString(), decididoEm: null, abertoEm: null });
+/** Ao mandar e ao abrir, também o que a pessoa lê. */
+const lido = (p) => ({ ...visto(p), modo: p.corpo.modo, impressao: createHash("sha256").update([p.corpo.titulo, p.corpo.porque, p.corpo.modelo, p.corpo.modo].join("\n")).digest("hex") });
 function responder(metodo, rota, corpo, cabecalhos) {
   const ok = (data, status = 200) => [status, { data, message: "ok" }];
   if (rota === "/auth/login") return ok({ token: chave });
@@ -62,18 +66,25 @@ function responder(metodo, rota, corpo, cabecalhos) {
     if (campos !== "chave,modelo,modo,porque,titulo" || corpo.titulo.length > 120 || corpo.porque.length > 300) return [400, { message: "campo fora do contrato" }];
     let p = t.pedidos.find((x) => x.corpo.chave === corpo.chave);
     if (!p) t.pedidos.push((p = { id: crypto.randomUUID(), estado: "ESPERANDO", corpo }));
-    return ok(visto(p));
+    return ok(lido(p));
   }
   const p = t.pedidos.find((x) => x.id === id);
   if (!p) return [404, {}];
   if (acao === "abrir" ? p.estado !== "APROVADO" : p.estado !== "APROVADO" && p.estado !== "ESPERANDO") return [409, { statusCode: 409, code: "SESSAO_PEDIDA_JA_RESOLVIDA", estado: p.estado }];
-  p.estado = acao === "abrir" ? "ABERTO" : "RECUSADO";
-  return ok(visto(p));
+  p.estado = acao === "abrir" ? "ABERTO" : "VENCIDO";
+  return ok(acao === "abrir" ? { ...lido(p), ...t.mente } : visto(p));
 }
 const servidor = createServer((q, r) => {
   let texto = "";
   q.on("data", (p) => (texto += p)).on("end", () => {
     const rota = q.url.replace("/api/v1", "");
+    // O Tenancy web de mentira, para a janela de dentro do app: a entrada, e uma página que cai no login.
+    if (q.url.startsWith("/web/") || q.url.startsWith("/login")) {
+      t.janela.push({ rota: q.url, nome: q.headers["user-agent"] ?? "" });
+      if (q.url === "/web/cai") return r.writeHead(302, { location: "/login?de=web" }).end();
+      return r.writeHead(200, { "content-type": "text/html" }).end("<!doctype html><title>x</title><p>web</p>");
+    }
+    t.cabecalhos.push(q.headers);
     if (t.fora) return q.socket.destroy();
     const [status, corpo] = responder(q.method, rota, texto ? JSON.parse(texto) : null, q.headers);
     // O pedido de abrir chegou, e a resposta nunca volta.
@@ -233,6 +244,18 @@ try {
   await ate("o recado", async () => (await recado()).includes("teve o seu sim"));
   await foto("4-abriu-pelo-sim");
 
+  // 5b. O Tenancy diz que a pessoa leu outro modo.
+  await comUm("2026-12-31 Verniz", "O verniz");
+  t.mente = { modo: "AUTONOMO" };
+  do_("O verniz").estado = "APROVADO";
+  await ate("o que não confere", async () => (await voltas(1), (await recado()).includes("não confere")));
+  await voltas(3);
+  t.mente = null;
+  passa("o modo que voltou não é o que foi: gasta, não abre, e diz", clis().length === 1 && quantas("abrir", do_("O verniz").id) === 1 && (await linha("2026-12-31 Verniz")).startsWith("Não confere"), await recado());
+  await fotoDo("2026-12-31 Verniz", "9-nao-confere");
+  // O recado de erro fica à vista até a pessoa fechar.
+  await clicar("Entendi");
+
   // 6. Recusado e vencido.
   await comUm("2026-12-31 Cartaz", "O cartaz");
   do_("O cartaz").estado = "RECUSADO";
@@ -250,7 +273,7 @@ try {
   await noCartao("2026-12-31 Moldura", "Abrir…");
   await noCartao("2026-12-31 Moldura", "Abrir");
   await ate("a segunda sessão", () => clis().length === 2);
-  await ate("o Tenancy saber", () => do_("A moldura").estado === "RECUSADO");
+  await ate("o Tenancy saber", () => do_("A moldura").estado === "VENCIDO");
   do_("A moldura").estado = "APROVADO";
   await voltas(5);
   passa("o clique daqui abre, o Tenancy fica sabendo, e o sim atrasado não abre outra", clis().length === 2 && quantas("abrir", do_("A moldura").id) === 0);
@@ -273,7 +296,8 @@ try {
   const papeis = t.pedidos.filter((p) => p.corpo.titulo === "O papel").length;
   passa("sem rede o clique abre; quando ela volta, o outro pedido vai uma vez e o que já abriu não vai", papeis === 1 && !do_("O caderno") && clis().length === 3);
 
-  // 9. O app morre entre gastar o pedido e abrir.
+  // 9. O app morre entre gastar o pedido e abrir, com outro pedido ainda esperando o sim.
+  await comUm("2026-12-31 Tinta", "A tinta");
   t.segurar = true;
   do_("O papel").estado = "APROVADO";
   await ate("o pedido de abrir", async () => (await js(`window.dispatchEvent(new Event("online"));`), quantas("abrir", do_("O papel").id)));
@@ -283,6 +307,7 @@ try {
   t.segurar = false;
   await espera(500);
   do_("O papel").estado = "APROVADO";
+  do_("A tinta").estado = "APROVADO";
   await abrirApp();
   await ate("o app de novo", () => ha('[data-regiao=faixa]'));
   await espera(800);
@@ -291,18 +316,34 @@ try {
   await ate("a linha do que não abriu", async () => (await linha("2026-12-31 Papel"))?.startsWith("Teve o seu sim"));
   passa("o app que morreu no meio não abre ao voltar, e o pedido segue na fila", clis().length === 0 && quantas("abrir", do_("O papel").id) === 1 && existsSync(join(fila, "2026-12-31 Papel")), await linha("2026-12-31 Papel"));
   await fotoDo("2026-12-31 Papel", "8-depois-da-queda");
+  passa("o que esperava o sim quando o app fechou não abre mais de longe, e sai do Tenancy", quantas("abrir", do_("A tinta").id) === 0 && do_("A tinta").estado === "VENCIDO" && (await linha("2026-12-31 Tinta")).startsWith("O aplicativo fechou") && existsSync(join(fila, "2026-12-31 Tinta")), await linha("2026-12-31 Tinta"));
+  await fotoDo("2026-12-31 Tinta", "10-o-app-fechou");
 
   // 10. Desligar.
   await comUm("2026-12-31 Oficina", "A oficina");
   await clicar("Ajustes");
   await clicar("A sua IA");
   await clicar(INTERRUPTOR);
-  await ate("o retirar", () => do_("A oficina").estado === "RECUSADO");
+  await ate("o retirar", () => do_("A oficina").estado === "VENCIDO");
   const depois = t.chamadas.length;
   do_("A oficina").estado = "APROVADO";
   nasce("2026-12-31 Tarde", "O tarde");
   await voltas(6);
   passa("desligar tira o pedido do Tenancy; depois nada sai e nada abre", (await marcada()) === "false" && t.chamadas.length === depois && clis().length === 0, `${t.chamadas.length - depois} chamadas depois`);
+
+  // 11. Quem o app diz que é, e a janela do Tenancy web dentro dele.
+  const nomes = [...new Set(t.cabecalhos.map((c) => c["user-agent"]))];
+  passa("todo pedido à API diz que é o aplicativo, com o sistema e a versão, e nenhum imita o login do web", nomes.length === 1 && /^novasce-tenancy-linux\/\d+\.\d+\.\d+$/.test(nomes[0]) && !t.cabecalhos.some((c) => "x-tenancy-client-ip" in c || "x-tenancy-client-ua" in c), `${t.cabecalhos.length} pedidos, ${nomes.join()}`);
+  const naJanela = (caminho) => js(`window.__TAURI_INTERNALS__.invoke("abrir_agentes", { endereco: arguments[0] });`, `http://127.0.0.1:${portaDoServidor}${caminho}`);
+  await naJanela("/web/entrar");
+  await ate("a janela do web", () => t.janela.some((j) => j.rota === "/web/entrar"));
+  const daJanela = t.janela[0].nome;
+  passa("a janela do web dentro do app se apresenta como o aplicativo, não como um navegador", /^novasce-tenancy-linux\/\S+ /.test(daJanela) && !daJanela.startsWith("Mozilla/"), daJanela);
+  await naJanela("/login?de=direto");
+  await naJanela("/web/cai");
+  await ate("a página que cai no login", () => t.janela.some((j) => j.rota === "/web/cai"));
+  await espera(800);
+  passa("o login do web não abre dentro do app, nem por desvio", !t.janela.some((j) => j.rota.startsWith("/login")), t.janela.map((j) => j.rota).join());
   const comTexto = ondeEsta(SEGREDO).filter((a) => !a.startsWith("Brain/") && a !== "pedido.txt");
   passa("o texto do pedido não ficou guardado fora da pasta dele", comTexto.length === 0, comTexto.join());
   await http("DELETE", `/session/${s}`);

@@ -23,8 +23,8 @@ export function SecaoDeLonge(p: { longe: Longe; eu: string | null; escolhas: () 
         {ROTULO_DE_LONGE}
       </button>
       <p className="explica">
-        Quando a IA deixa um pedido novo em Para continuar, ele também aparece para você no Tenancy, onde você estiver. O seu sim lá abre a sessão aqui, com este aplicativo aberto e você na sua conta. O clique aqui continua valendo, e quem chega primeiro vence. A
-        sessão aberta assim sempre pergunta antes de agir.
+        Quando a IA deixa um pedido novo em Para continuar, ele também aparece para você no Tenancy, onde você estiver. O seu sim lá, no navegador, abre a sessão aqui, com este aplicativo aberto desde o pedido e você na sua conta. O clique aqui continua valendo, e quem
+        chega primeiro vence. A sessão aberta assim sempre pergunta antes de agir.
       </p>
       <p className="explica">
         <strong>Sai deste computador:</strong> o título e o porquê que a IA escreveu, o nome do modelo, o aviso de que a sessão pergunta antes, e o cadastro deste computador na sua conta, com um nome inventado.

@@ -7,6 +7,7 @@ Com a chave ligada, o pedido que a IA deixa em Para continuar também aparece no
 Neste app a IA não tem por onde pedir uma sessão ao app (ver [por-cerebro.md](por-cerebro.md)). O que ela faz é deixar uma pasta em `continuar/a-continuar/`, e essa pasta só abre com o clique da pessoa. **Esse é o pedido.** O dia em que houver outro caminho, ele entra por `fila` e `ler`, em `longe/estado.ts`.
 
 - **Só vai o que nasce com a chave ligada e o app aberto.** O que já estava na fila, ou chegou com o app fechado, abre só por aqui.
+- **Fechou o app, o sim de longe não abre mais o que foi antes.** O pedido sai do Tenancy na volta, e a pasta espera o clique.
 - **A pasta precisa estar igual em duas voltas seguidas** (15 s cada): a IA pode estar no meio de escrevê-la.
 - **Fica só aqui** o pedido que espera a resposta da pessoa, o que tem a seção SOZINHA, o que passa de 256 KB, e todos, se o Claude deste computador não diz como perguntar antes.
 
@@ -27,11 +28,40 @@ Não saem o texto do pedido, o caminho, o nome da pasta nem o nome do computador
 
 ## Uma vez só
 
-Cada pedido tem uma **marca de gasto**, no disco, gravada antes de qualquer abertura. Gasto, ele nunca mais abre pelo sim de longe.
+Cada pedido tem uma **marca de gasto**, no disco, posta antes de qualquer abertura. Ela entra numa operação só (`longe_gastar`), e só quem a pôs segue: entre o clique daqui e o sim de longe, um dos dois perde. Gasto, o pedido nunca mais abre pelo sim de longe.
 
-1. **O sim chegou:** confere a chave, o id e a impressão (SHA-256 do pedido e do LEIA), grava gasto, chama `abrir` e só com o 200 abre. Qualquer outra resposta, ou nenhuma, não abre e não se repete.
-2. **O clique daqui:** grava gasto, chama `retirar` e espera até 3 s. Só um "já abriu" do Tenancy o segura; sem rede, abre.
-3. **O app morreu no meio:** ao voltar, o que estava gasto e sem fim conta como "não abriu". A pasta segue na fila para o clique.
+1. **O clique daqui:** gasta, chama `retirar` e espera até 3 s. Só um "já abriu" do Tenancy o segura; sem rede, abre.
+2. **O app morreu no meio:** ao voltar, nada do que estava no disco abre de longe. A pasta segue na fila para o clique.
+
+## Só o que a pessoa leu
+
+O Tenancy limpa o título e o porquê antes de mostrar, e devolve o modo e uma impressão digital do que mostrou. O app só compara, nunca troca o pedido dele pelo que veio. Quando o sim chega, nesta ordem, e **qualquer passo que falhe termina sem abrir**:
+
+1. Lê a pasta uma vez e confere que é, letra por letra, a que foi: o texto, o LEIA, o lugar dela e os quatro campos que saíram.
+2. Manda o pedido de novo, com a mesma chave. Não nasce outro; a resposta diz o que a pessoa leu e o estado de verdade. Se a lista dizia aprovado e o pedido não está, não gasta nada.
+3. Gasta. Quem clicou aqui enquanto o passo 2 ia e voltava já ganhou.
+4. Chama `abrir`. Só serve o 200 com a mesma chave, o mesmo id, o modo que foi daqui e a impressão do passo 2. Resposta sem esses campos (uma API de antes) não abre.
+5. Abre com a leitura do passo 1. O texto que vai à IA se compara com ela antes de a pasta sair do lugar.
+
+**A impressão do texto e da pasta mora só na memória do app** (`impressoes`, em `pedidos.ts`). O Tenancy não conhece nenhum dos dois, e no disco, quem trocasse o texto trocaria a impressão junto. Por isso o sim de longe não atravessa o fechar do app, e o que está na tabela `longe` nunca faz nada abrir.
+
+O que isto não cobre: um Tenancy que minta por inteiro, com o estado, o modo e a impressão combinando. Mesmo assim, o que abre é o pedido que saiu daqui, e a sessão pergunta antes de agir.
+
+## O sim só vem do navegador
+
+O computador em que a IA roda não aprova o pedido dela. O app não tem caminho para aprovar (`api.rs` recusa a rota), e diz quem é:
+
+- **Em todo pedido à API,** o `User-Agent` é `novasce-tenancy-<sistema>/<versão>` (`apresentacao`, em `api.rs`). Os cabeçalhos que só o login do web usa não estão na lista fechada do que pode sair.
+- **Na janela que mostra o Tenancy web dentro do app** (`janela_web.rs`), o nome do app vem antes do nome do motor. A sessão que nascer ali fica marcada como a de um aplicativo, e o sim dado nela não vale. O login do web também não abre nessa janela: a navegação para `/login` é barrada, também por desvio. Uma troca de página feita por dentro do web não passa por essa barreira; aí vale o nome.
+
+## Quando o Tenancy diz que não
+
+| O quê | O que acontece com o pedido |
+|---|---|
+| O token do computador mudou | O que foi com o de antes venceu. A IA pede de novo, com outra chave |
+| Já há pedidos demais esperando a pessoa | Este fica só aqui. Outro vai quando um dos que esperam sair, ou na hora que a API disse |
+| Pedidos demais numa hora | Espera a hora que a API disse, e vai |
+| A chave já é de outro conteúdo | Acaba, sem abrir |
 
 Recusado, vencido ou mudado, o pedido de longe acaba, com uma frase no pé e outra no cartão. **A pasta não se apaga:** continua em Para continuar.
 
@@ -43,11 +73,11 @@ O sim não muda o modo: a sessão aprovada de longe sobe com `--permission-mode`
 |---|---|
 | **O contrato com a API**, inteiro: rotas, campos, tetos, ritmos e o que cada resposta quer dizer | `pacotes/longe/src/contrato.ts`. Mudou lá, muda só aqui |
 | O que se limpa do título e do porquê | `pacotes/longe/src/texto.ts` |
-| A ordem: mandar, ouvir, abrir, quem chega primeiro, desligar | `pacotes/longe/src/pedidos.ts`, sem tela, disco nem rede próprios |
+| A ordem: mandar, ouvir, conferir, abrir, quem chega primeiro, desligar | `pacotes/longe/src/pedidos.ts`, sem tela, disco nem rede próprios |
 | A pasta que vira pedido, as frases e o cadastro | `apps/tenancy/src/longe/estado.ts` |
 | A chave e o que ela diz | `apps/tenancy/src/longe/Ajustes.tsx` |
 | Abrir a sessão, igual para o clique e para o sim | `apps/tenancy/src/pastas/abrir.ts` |
-| Os pedidos no disco | tabela `longe` do banco das sessões (`banco.rs`), que só nasce ao ligar |
+| Os pedidos e a marca de gasto no disco | tabelas `longe` e `longe_gastos` do banco das sessões (`banco.rs`), que só nascem ao ligar |
 | O token do computador | conta `tenancy-maquina` do cofre, pelos pedidos `cofre-da-maquina-*` |
 
 ## As armadilhas
