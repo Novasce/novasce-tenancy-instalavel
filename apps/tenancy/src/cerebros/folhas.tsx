@@ -9,7 +9,7 @@ import { NOME_DA_IA } from "../bancada/modelo";
 import { useBancada } from "../casca/usar";
 import { contar, motivoDe, useUmaPorVez } from "../pastas/comum";
 import { Folha } from "./folha";
-import { comTil } from "./ler";
+import { comTil, doCerebro, noCerebro } from "./ler";
 import { pedidoPara, sessoesDoCerebro, usar, type Entregar, type Onde } from "./usar";
 
 export const MOTORES: Motor[] = ["claude", "codex", "agy"];
@@ -98,12 +98,12 @@ export function FolhaDeInstalar(p: Escolhida & { bancada: Bancada; cerebros: Cer
       if (!r.instalou) return setHa(r.ha);
       p.fechar();
       p.mudou();
-      bancada.recado(`${nome} está em ${destino.nome}. Para pedir à IA, toque em Usar.`, false, async () => {
+      bancada.recado(`${nome} está ${noCerebro(destino)}. Para pedir à IA, toque em Usar.`, false, async () => {
         const saiu = await desinstalar(arquivos, destino.raiz, r.caminho, h.texto!).catch((e: unknown) => {
           throw new Error(`o arquivo continua lá (${motivoDe(e)})`);
         });
         p.mudou();
-        return saiu === "saiu" ? `${nome} saiu de ${destino.nome}.` : saiu === "mudou" ? `${nome} mudou depois de instalada, e ficou em ${destino.nome} como está.` : `${nome} já não estava em ${destino.nome}.`;
+        return saiu === "saiu" ? `${nome} saiu ${doCerebro(destino)}.` : saiu === "mudou" ? `${nome} mudou depois de instalada, e ficou ${noCerebro(destino)} como está.` : `${nome} já não estava ${noCerebro(destino)}.`;
       });
     });
 
@@ -139,7 +139,7 @@ export function FolhaDeInstalar(p: Escolhida & { bancada: Bancada; cerebros: Cer
         )}
       </div>
       <p className="cn-pg-fraco cn-hb-outros">
-        {diferenca ? `Com o sinal -, o que está em ${destino.nome}. Com +, o que está nesta.${diferenca.cortou ? " Há mais diferença do que cabe aqui." : ""}` : h.outros ? `Vai só o SKILL.md. ${h.outros === 1 ? "Outro item da pasta dela fica" : `Outros ${h.outros} itens da pasta dela ficam`} onde ${h.outros === 1 ? "está" : "estão"}.` : ""}
+        {diferenca ? `Com o sinal -, o que está ${noCerebro(destino)}. Com +, o que está nesta.${diferenca.cortou ? " Há mais diferença do que cabe aqui." : ""}` : h.outros ? `Vai só o SKILL.md. ${h.outros === 1 ? "Outro item da pasta dela fica" : `Outros ${h.outros} itens da pasta dela ficam`} onde ${h.outros === 1 ? "está" : "estão"}.` : ""}
       </p>
       <div className="cn-hb-sim">
         {pedeSim ? (
@@ -210,7 +210,7 @@ export function FolhaDeUsar(p: { h: Habilidade; de: Cerebro; bancada: Bancada; e
       <h2>Em qual sessão</h2>
       <div className="cn-hb-ondes" role="radiogroup" aria-label="Em qual sessão">
         {(sessoes ?? []).map((s) => opcao({ sessao: s.id }, s.nome, `${NOME_DA_IA[s.programa as Motor]}, ${ROTULO_DO_ESTADO[s.estado]}`))}
-        {MOTORES.map((m) => opcao({ nova: m }, `Uma sessão nova com o ${NOME_DA_IA[m]}`, `em ${de.nome}`))}
+        {MOTORES.map((m) => opcao({ nova: m }, `Uma sessão nova com o ${NOME_DA_IA[m]}`, noCerebro(de)))}
       </div>
       <label>
         O que mais dizer, se quiser

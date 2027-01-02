@@ -13,7 +13,7 @@ import { contar, useLeitura, useUmaPorVez } from "../pastas/comum";
 import "../feitos/feitos.css";
 import "./cerebros.css";
 import { FolhaDeInstalar, FolhaDeUsar, FolhaDeVer, MOTORES, nomeDe, quantasNotas, quantosPassos, type Escolhida } from "./folhas";
-import { comTil, emLista, lerCerebros, type CerebroLido } from "./ler";
+import { comTil, emLista, lerCerebros, noCerebro, type CerebroLido } from "./ler";
 import { abrirNoCerebro, type Entregar } from "./usar";
 
 type Aba = "cerebros" | "habilidades";
@@ -170,7 +170,7 @@ function AbaDasHabilidades(p: { bancada: Bancada; lidos: CerebroLido[]; de: stri
     .map((g) => ({ ...g, lista: g.lista.filter((h) => !procura || semAcento([h.pasta, nomeDe(h), h.lida.frase].join(" ")).includes(procura)) }))
     .filter((g) => !procura || g.lista.length);
   /** Em que cérebros ela já está, igual. */
-  const jaEsta = (pasta: string, texto: string | null) => p.lidos.filter((l) => "habilidades" in l.habilidades && l.habilidades.habilidades.some((h) => h.pasta === pasta && h.texto === texto)).map((l) => l.c.nome);
+  const jaEsta = (pasta: string, texto: string | null) => p.lidos.filter((l) => "habilidades" in l.habilidades && l.habilidades.habilidades.some((h) => h.pasta === pasta && h.texto === texto)).map((l) => noCerebro(l.c));
   return (
     <>
       <div className="cn-pg-barra cn-hb-barra" data-regiao="cerebros-barra">
@@ -194,7 +194,7 @@ function AbaDasHabilidades(p: { bancada: Bancada; lidos: CerebroLido[]; de: stri
                 {g.lista.map((h) => {
                   const nome = nomeDe(h);
                   const ja = g.de ? [] : jaEsta(h.pasta, h.texto);
-                  const estado = h.lida.aviso ?? `${quantosPassos(h.lida.passos.length)}.${ja.length ? ` Já está em ${emLista(ja)}.` : ""}`;
+                  const estado = h.lida.aviso ?? `${quantosPassos(h.lida.passos.length)}.${ja.length ? ` Já está ${emLista(ja)}.` : ""}`;
                   const semDestino = p.lidos.filter((l) => l.c.raiz !== g.de?.raiz).length === 0;
                   const naoInstala = h.naoInstala ?? (semDestino ? "Não há outro cérebro para receber." : null);
                   const escolhida = { h, de: g.de };

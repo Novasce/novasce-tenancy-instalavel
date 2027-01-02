@@ -112,7 +112,7 @@ describe("as habilidades", () => {
     const vai = q("[role=dialog] .cn-hb-texto")!.textContent;
     await m!.clicar("Instalar");
     expect([disco.ler(skill(BRAIN, "briefing-do-dia")), q("[role=dialog]")]).toEqual([vai, null]);
-    expect(q("[data-grupo='Com o aplicativo'] [data-regiao=estado-da-habilidade]")?.textContent).toBe("5 passos. Já está em Pessoal.");
+    expect(q("[data-grupo='Com o aplicativo'] [data-regiao=estado-da-habilidade]")?.textContent).toBe("5 passos. Já está no Pessoal.");
     expect(mao.ensaio.pedidos(terminal)).toEqual([]);
     await m!.clicar("Usar: briefing-do-dia");
     expect(q("[role=radio][aria-checked=true][aria-label='Peça A']")).toBeTruthy();

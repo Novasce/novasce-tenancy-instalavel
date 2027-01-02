@@ -43,3 +43,7 @@ export function comTil(caminho: string, home: string): string {
 
 /** "a, b e c". */
 export const emLista = (l: string[]): string => (l.length > 1 ? `${l.slice(0, -1).join(", ")} e ${l.at(-1)}` : (l[0] ?? ""));
+
+/** "no Pessoal", "em Ateliê"; "do Pessoal", "de Ateliê". */
+export const noCerebro = (c: Cerebro): string => (c.pessoal ? "no Pessoal" : `em ${c.nome}`);
+export const doCerebro = (c: Cerebro): string => (c.pessoal ? "do Pessoal" : `de ${c.nome}`);

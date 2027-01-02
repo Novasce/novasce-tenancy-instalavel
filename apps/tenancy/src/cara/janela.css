@@ -242,3 +242,10 @@
     padding: 0 6px;
   }
 }
+
+/* Na janela baixa, os sete itens das Sessões cedem 5 px cada um: a lista das abertas não perde altura com o sétimo. */
+@media (max-height: 859px) {
+  .cn-sessoes .cn-item {
+    height: calc(var(--cn-item) - 5px);
+  }
+}

@@ -89,6 +89,7 @@
   display: grid;
   gap: 4px;
   max-height: 168px;
+  margin: 0;
   padding-left: 24px;
   overflow: auto;
   list-style: decimal;
