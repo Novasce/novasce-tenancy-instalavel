@@ -27,9 +27,11 @@ export interface Escolhas {
   iaEscolhe: boolean;
   /** Os assuntos em que a sugestão é sempre a mais forte. */
   sempreNoForte: AssuntoForte[];
+  /** O id de quem deixou aprovar pelo Tenancy a abertura de sessões daqui. De fábrica ninguém, e só vale com a cara nova e com essa pessoa dentro. */
+  abrirDeLonge: string | null;
 }
 
-export const DE_FABRICA: Escolhas = { modoAvancado: false, tema: "claro", caraNova: false, contasDoClaude: [], gruposRecolhidos: [], temaDasFerramentas: "desligado", diasParaCobrar: 3, porCerebro: {}, iaEscolhe: false, sempreNoForte: ["contratos", "dinheiro", "no-ar"] };
+export const DE_FABRICA: Escolhas = { modoAvancado: false, tema: "claro", caraNova: false, contasDoClaude: [], gruposRecolhidos: [], temaDasFerramentas: "desligado", diasParaCobrar: 3, porCerebro: {}, iaEscolhe: false, sempreNoForte: ["contratos", "dinheiro", "no-ar"], abrirDeLonge: null };
 
 export interface Preferencias {
   ler(): Escolhas;
@@ -51,6 +53,7 @@ function validas(bruto: unknown): Escolhas {
     porCerebro: porCerebroValido(e.porCerebro),
     iaEscolhe: e.iaEscolhe === true,
     sempreNoForte: Array.isArray(e.sempreNoForte) ? ASSUNTOS.map((a) => a.id).filter((id) => e.sempreNoForte!.includes(id)) : DE_FABRICA.sempreNoForte,
+    abrirDeLonge: typeof e.abrirDeLonge === "string" && e.abrirDeLonge ? e.abrirDeLonge : null,
   };
 }
 

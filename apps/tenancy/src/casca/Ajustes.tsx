@@ -128,6 +128,8 @@ export function Ajustes(p: {
   irParaAba?: (aba: Aba) => void;
   /** Quem entrou, na aba Conta. */
   conta?: React.ReactNode;
+  /** Aprovar de longe, na aba A sua IA. */
+  longe?: React.ReactNode;
 }) {
   useBancada(p.bancada);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -234,6 +236,7 @@ export function Ajustes(p: {
         <SecaoDeQuemResponde escolhas={p.escolhas} mudar={p.mudar} />
         {p.regras}
         <SecaoPorCerebro escolhas={p.escolhas} mudar={p.mudar} mao={p.bancada.mao} />
+        {p.longe}
       </>
     ) : semAvancado("O que faz sem perguntar", "Aparece aqui com o modo avançado ligado."),
     geral: (

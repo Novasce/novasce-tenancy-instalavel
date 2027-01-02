@@ -46,6 +46,8 @@ import { Elos, type GuardaDosElos } from "./agora/elos";
 import { PaginaDoAgora } from "./agora/pagina";
 import { useRespostas } from "./agora/respostas";
 import type { Passada } from "./agora/uma";
+import { SecaoDeLonge } from "./longe/Ajustes";
+import { Longe, OLHAR_OS_PEDIDOS_MS } from "./longe/estado";
 import { abrirAgentes } from "./ponte";
 import { PaginaDoQuadro, type LugarNoQuadro } from "./quadro/pagina";
 import { PaginaDoRelatorio } from "./relatorio/pagina";
@@ -151,6 +153,7 @@ export function App(p: {
   // A escolha de agora, e não a de quando o app abriu: a leitura das sessões demora.
   const deAgora = useRef(escolhas);
   deAgora.current = escolhas;
+  const longe = useMemo(() => new Longe(bancada, conta, () => deAgora.current), [bancada, conta]);
   const telas = useMemo(() => new Telas(bancada, p.criarTerminal ?? criarTerminalXterm, () => bancada.escuro), [bancada, p.criarTerminal]);
   const comecos = useMemo(
     () =>
@@ -353,14 +356,19 @@ export function App(p: {
 
   // Shell e comando também têm filhos: a árvore sai antes da janela, senão quem
   // ignora o HUP ficaria rodando. Fechar de novo no meio não atropela o prazo.
+  const ficou = () => {
+    saindo.current = false;
+    longe.saindo = false;
+  };
   const sairDoApp = async (instalar?: () => Promise<boolean>, semAsNotas = false) => {
     if (saindo.current) return;
     saindo.current = true;
+    longe.saindo = true;
     setSair(null);
     setNaoGravou(null);
     // A resposta que esperava o Desfazer sai agora; se o Tenancy não confirmar, a janela fica e diz.
     if (!(await respostas.despejar())) {
-      saindo.current = false;
+      ficou();
       return;
     }
     // As notas vêm antes: se alguma não gravou, nenhuma sessão fecha até a pessoa escolher.
@@ -368,13 +376,13 @@ export function App(p: {
       try {
         await notas.caderno.despejar();
       } catch (e) {
-        saindo.current = false;
+        ficou();
         return setNaoGravou({ motivo: e instanceof Error ? e.message : String(e), nota: true, comCopia: e instanceof NaoGravou && e.comCopia });
       }
       try {
         await mensagens.despejar();
       } catch (e) {
-        saindo.current = false;
+        ficou();
         return setNaoGravou({ motivo: e instanceof Error ? e.message : String(e), nota: true, mensagem: true });
       }
     }
@@ -391,7 +399,7 @@ export function App(p: {
       setNaoGravou({ motivo: e instanceof Error ? e.message : String(e), nota: false });
       return;
     } finally {
-      saindo.current = false;
+      ficou();
     }
     if (!instalar) return p.mao.sair();
     if (await instalar()) return;
@@ -460,11 +468,35 @@ export function App(p: {
     };
   }, [comRotinas, rotinas, telas, p.semRelogio]);
 
+  // Os pedidos que foram ao Tenancy. Sem a chave, a cara nova ou o modo avançado, ninguém pergunta nada.
+  const comLonge = nova && escolhas.modoAvancado && escolhas.abrirDeLonge !== null;
+  useEffect(() => {
+    if (!comLonge) return;
+    const olhar = () => void (saindo.current || longe.olhar((...a) => telas.entregar(...a)));
+    const voltou = () => {
+      longe.acordou();
+      olhar();
+    };
+    window.addEventListener("tenancy:longe", olhar);
+    window.addEventListener("online", voltou);
+    const relogio = p.semRelogio ? null : setInterval(olhar, OLHAR_OS_PEDIDOS_MS);
+    if (relogio) olhar();
+    return () => {
+      window.removeEventListener("tenancy:longe", olhar);
+      window.removeEventListener("online", voltou);
+      if (relogio) clearInterval(relogio);
+    };
+  }, [comLonge, longe, telas, p.semRelogio]);
+
   const mudar = (e: Escolhas) => {
+    const valia = longe.quem();
     if (e.caraNova && !nova) void prepararLetras();
     // Cada cara olha as suas pastas: a lista se refaz depois da troca.
     if (e.caraNova !== nova) setTimeout(() => void atualizarForaDaMain());
     p.preferencias.gravar(e);
+    // Já vale para quem pergunta antes do próximo desenho: desligou, nada mais sai nem abre.
+    deAgora.current = e;
+    if (valia && longe.quem() !== valia) void longe.desligar();
     if (e.caraNova !== nova) {
       leitura.comRespostas(e.caraNova);
       const { eu } = conta.ver();
@@ -549,6 +581,7 @@ export function App(p: {
             aba={nova ? aba : undefined}
             irParaAba={setAba}
             conta={<ContaNosAjustes e={daConta} abrir={() => setPagina("conta")} />}
+            longe={<SecaoDeLonge longe={longe} eu={daConta.eu?.id ?? null} escolhas={() => deAgora.current} mudar={mudar} />}
           />
         ) : atual === "novidades" ? (
           <PaginaDasNovidades conta={conta} sistema={p.mao.sistema} instalada={versao.instalada ?? ""} agora={bancada.agora()} entrar={() => setPagina("conta")} voltar={() => setPagina("ajustes")} />
@@ -615,7 +648,7 @@ export function App(p: {
             }
           />
         ) : atual === "para-continuar" ? (
-          <ParaContinuar bancada={bancada} aberta={irPara} entregar={(...a) => telas.entregar(...a)} semRelogio={p.semRelogio} nova={nova} />
+          <ParaContinuar bancada={bancada} aberta={irPara} entregar={(...a) => telas.entregar(...a)} semRelogio={p.semRelogio} nova={nova} longe={nova ? longe : undefined} />
         ) : atual === "envios" ? (
           <Envios bancada={bancada} prazo={escolhas.diasParaCobrar} mudarPrazo={(diasParaCobrar) => mudar({ ...escolhas, diasParaCobrar })} semRelogio={p.semRelogio} />
         ) : nova && (atual === "o-que-a-ia-fez" || atual === "fora-da-main" || atual === "relatorio") ? (

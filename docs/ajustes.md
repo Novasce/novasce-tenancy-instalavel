@@ -14,6 +14,7 @@ Todo ajuste que o app tem, onde estava e onde fica. Nenhum muda de nome, de valo
 | Quem responde: ligar a sugestão e dizer o que vai sempre no mais forte | não existia | aba **A sua IA** | 2 |
 | A sessão ajudante: em cada cérebro, perguntar ou abrir | não existia | aba **A sua IA** | 2 |
 | A sessão que caiu: em cada cérebro, esperar o clique ou voltar sozinha | não existia | aba **A sua IA** | 2 |
+| Abrir de longe: deixar aprovar pelo Tenancy a abertura de sessões neste computador | não existia | aba **A sua IA** | 2 |
 | Tema: claro, escuro, sistema | Ajustes, Aparência | aba **Geral** | 2 |
 | Cara nova | Ajustes, Aparência | aba **Geral** | 2 |
 | Tema da Novasce no Claude e no ChatGPT (só no Linux) | Ajustes, Cores das ferramentas | aba **Geral** | 2 |

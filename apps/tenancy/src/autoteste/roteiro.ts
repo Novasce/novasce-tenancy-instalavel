@@ -16,7 +16,7 @@ import { EstadoDaTela, ESTADOS_DA_TELA } from "../casca/estado";
 import { preferenciasNaMemoria, type Escolhas, type Tema } from "../casca/preferencias";
 import { Atualizacao, type Conferida, type MaoDaAtualizacao } from "@novasce/atualizar";
 import { Conta, type Pedido, type Resposta } from "@novasce/tenancy";
-import { filaDeEnsaio, maoDeEnsaio, novoQuadroDeEnsaio, quadroComRespostas, repoNovo, servidorDeEnsaio, telaDeEnsaio } from "../mao/ensaio";
+import { BRAIN, filaDeEnsaio, maoDeEnsaio, novoQuadroDeEnsaio, quadroComRespostas, repoNovo, servidorDeEnsaio, telaDeEnsaio } from "../mao/ensaio";
 import { feitosDeEnsaio } from "../mao/feitos-de-ensaio";
 import { registrosDeEnsaio } from "../mao/registros-de-ensaio";
 
@@ -767,6 +767,69 @@ async function rodarNumaCara(o: OpcoesDeUmaCara): Promise<MedidaDeUmaCara> {
     await esperar();
     await medir(() => tela.raiz, "por cérebro: foco", () => tela.raiz.querySelector<HTMLSelectElement>('select[aria-label="A ajudante: Ateliê"]')?.focus());
     tela.desmontar();
+
+    // Abrir de longe: ligar, mandar, a recusa e desligar, cada uma com a linha dela já reservada.
+    const maoDeLonge = maoDeEnsaio();
+    const deSempre = maoDeLonge.ensaio.conta.responder;
+    const noTenancy: { id: string; chave: string; estado: string; venceEm: string }[] = [];
+    maoDeLonge.ensaio.conta.responder = (q) => {
+      const r = (status: number, data: unknown) => ({ status, corpo: JSON.stringify({ data }) });
+      if (q.url.endsWith("/os/me/maquinas")) return r(201, { maquina: { id: "m-1" }, token: ["nvos", "m", "ensaio"].join("_") });
+      if (!q.url.includes("/os/esta-maquina/sessoes")) return deSempre(q);
+      if (!q.cabecalhos["X-Maquina-Token"]) return r(403, null);
+      if (q.metodo === "GET") return r(200, { pedidos: noTenancy });
+      if (q.corpo) noTenancy.push({ id: "00000001-0000-4000-8000-000000000000", chave: (JSON.parse(q.corpo) as { chave: string }).chave, estado: "ESPERANDO", venceEm: new Date(as14 + 1_800_000).toISOString() });
+      return r(200, noTenancy[0]);
+    };
+    let agora = as14;
+    const deLonge = await montarApp(new Bancada(maoDeLonge, () => agora, undefined, async () => {}), o);
+    const volta = async () => {
+      agora += 15_000;
+      window.dispatchEvent(new Event("tenancy:longe"));
+      await new Promise((f) => setTimeout(f, 60));
+      await assentar();
+    };
+    const tocarEm = (nome: string) => flushSync(() => botao(deLonge.raiz, nome)?.click());
+    await assentar();
+    await esperar();
+    tocarEm("Ajustes");
+    tocarEm("A sua IA");
+    await esperar();
+    const chaveDeLonge = () => deLonge.raiz.querySelector<HTMLButtonElement>("[data-regiao=abrir-de-longe] [role=switch]")!;
+    chaveDeLonge().scrollIntoView?.({ block: "center" });
+    await medir(() => deLonge.raiz, "abrir de longe: ligar", async () => {
+      flushSync(() => chaveDeLonge().click());
+      await new Promise((f) => setTimeout(f, 60));
+      await assentar();
+    });
+    if (chaveDeLonge().getAttribute("aria-checked") !== "true") throw new Error("a chave de longe não ligou");
+    await volta();
+    await maoDeLonge.ensaio.arquivos.trocarDentro(BRAIN, `${BRAIN}/continuar/a-continuar/2026-10-29 Ateliê - peça B/prompt.txt`, null, "Continue a peça B.");
+    tocarEm("Para continuar");
+    await assentar();
+    await esperar();
+    const linhaDeLonge = () => deLonge.raiz.querySelector('[data-pasta$="peça B"] [data-regiao=de-longe]')?.textContent ?? "";
+    await volta();
+    // As regiões se comparam pelo nome, e cada cartão repete as mesmas: mede um por vez, e o último da página é quem acusa um empurrão.
+    const oCartao = () => deLonge.raiz.querySelector('[data-pasta$="peça B"]')!;
+    const oUltimo = () => [...deLonge.raiz.querySelectorAll("[data-pasta]")].at(-1)!;
+    const nosDois = async (nome: string, fazer: () => Promise<void>) => {
+      const ultimo = retratar(oUltimo());
+      await medir(oCartao, nome, fazer);
+      acoes.push({ nome: `${nome}, o último cartão`, ...comparar(ultimo, retratar(oUltimo())) });
+    };
+    await nosDois("abrir de longe: o pedido vai", volta);
+    if (!linhaDeLonge().startsWith("Espera o seu sim")) throw new Error(`o pedido não foi: ${linhaDeLonge()}`);
+    await nosDois("abrir de longe: recusado", async () => {
+      noTenancy[0].estado = "RECUSADO";
+      await volta();
+    });
+    if (!linhaDeLonge().startsWith("Recusado")) throw new Error(`a recusa não chegou: ${linhaDeLonge()}`);
+    tocarEm("Ajustes");
+    tocarEm("A sua IA");
+    await esperar();
+    await medir(() => deLonge.raiz, "abrir de longe: desligar", () => flushSync(() => chaveDeLonge().click()));
+    deLonge.desmontar();
   }
 
   // O Relatório: cada período e cada estado no mesmo lugar, com duas contas e um arquivo que não abre.

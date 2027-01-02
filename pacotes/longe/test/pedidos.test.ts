@@ -307,3 +307,22 @@ describe("quem chega primeiro vence", () => {
     expect([m.api[0].estado, m.abertas]).toEqual(["RECUSADO", ["a daqui"]]);
   });
 });
+
+describe("desligar e falhar", () => {
+  it("desligar retira os vivos uma vez, e nada mais sai nem abre", async () => {
+    const m = mundo();
+    const l = await m.comUm();
+    m.quem = null;
+    await l.desligar();
+    expect([m.api[0].estado, m.disco![0].fim]).toEqual(["RECUSADO", "desligou"]);
+    m.chamadas.length = 0;
+    m.fila.set("b", "outro");
+    await m.volta(l, 3);
+    expect(m.chamadas).toEqual([]);
+    // Ligar de novo não manda o que ficou na fila.
+    m.quem = "pessoa-lia";
+    l.recomecar();
+    await m.volta(l, 3);
+    expect(m.chamadas).toEqual([]);
+  });
+});

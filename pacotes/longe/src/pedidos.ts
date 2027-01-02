@@ -426,4 +426,26 @@ export class PedidosDeLonge<A> {
     }
     await this.anotar();
   }
+
+  /**
+   * A chave foi desligada, e `quem()` já diz null. Os pedidos vivos se gastam aqui, o Tenancy é avisado
+   * uma vez, e daí em diante nada mais sai. O que esperava na fila fica onde estava.
+   */
+  async desligar(): Promise<void> {
+    this.conhecidos = null;
+    this.vistos.clear();
+    this.parada = null;
+    const avisar: Registro<A>[] = [];
+    for (const r of this.registros.filter((x) => !x.fim && !x.gasto)) {
+      r.gasto = true;
+      r.fim = "desligou";
+      if (r.id) avisar.push(r);
+    }
+    for (const r of this.registros) {
+      if (r.retirar && r.id) avisar.push(r);
+      r.retirar = false;
+    }
+    await this.anotar();
+    await Promise.race([Promise.all(avisar.map((r) => this.maos.pedir("POST", rotaDeRetirar(r.id!)))), this.maos.esperar(ESPERA_DO_RETIRAR_MS)]);
+  }
 }
