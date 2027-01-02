@@ -3,6 +3,7 @@
 import { encerrar, linhaDoOrfao, mb as formatarMb, type Orfao } from "@novasce/sessoes";
 import type { Bancada } from "./bancada";
 import { NOME_DO_PROGRAMA } from "./guardas";
+import { oQuePara } from "./param";
 import { maoDeProcessosDe, protegidosDoHost } from "./processos";
 
 function lista(itens: string[]): string {
@@ -11,7 +12,7 @@ function lista(itens: string[]): string {
 
 /** "Sair encerra 3 agentes: 2 Claude e 1 Codex.", ou null sem agente aberto. */
 export function perguntaDeSair(bancada: Bancada): string | null {
-  const agentes = bancada.abertas().filter((s) => s.terminal && NOME_DO_PROGRAMA[s.programa]);
+  const agentes = oQuePara(bancada).daIA;
   if (!agentes.length) return null;
   if (agentes.length === 1) return `Sair encerra o ${NOME_DO_PROGRAMA[agentes[0].programa]} que está aberto.`;
   const contagem = new Map<string, number>();

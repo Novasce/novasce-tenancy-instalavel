@@ -10,3 +10,4 @@ export * from "./meus";
 export * from "./time";
 export * from "./responder";
 export * from "./leitura";
+export * from "./maquinas";
